@@ -44,6 +44,7 @@ In: `mcp/src/instructions.rs`, the tool descriptions in `mcp/src/tools.rs`, the 
 
 
 
+
 Approach: trim text, not behaviour. The instructions and descriptions shrink by moving content to where an agent reads it on demand (the guide, the error), measured before and after; listing pagination uses rmcp's cursor on `resources/list`; the singleton reference is resolved once in core so both fronts gain it. A budget test serialises the instructions and the `tools/list` result exactly as a client receives them.
 
 - S1: the instructions and tool descriptions follow lesson 4597, the authoring rules move to the skill, and a byte budget guards them | files: `mcp/src/instructions.rs`, `mcp/src/tools.rs`, `skills/living-docs/SKILL.md`, `mcp/tests/stdio_server/` | after: none
@@ -56,6 +57,6 @@ Approach: trim text, not behaviour. The instructions and descriptions shrink by 
 - S3: `write set` addresses singleton records | files: `living-docs-core/src/commands/reference.rs`, its tests, `cli/tests/`, `mcp/tests/stdio_server/` | after: none
   - S3.C1 (A5): `write set constitution section "<heading>" --from -` and the MCP `write` operation `set` with reference `constitution` or `constitution.md` replace the section; a missing constitution is a not-found error; an unknown token still names the accepted forms. proof: `cargo test -p living-docs --test set_singleton` @ e80fcab
 - S4: the grouped tools take flat input schemas validated by the server | files: `mcp/src/tools.rs`, the argument types it uses, `mcp/tests/stdio_server/` | after: S1
-  - S4.C1 (A6): `tools/list` shows `write`, `read` and `manage` with no `oneOf`, `anyOf`, `allOf` or `$ref`, an `operation` enum equal to each tool's operations and `required` equal to `["operation"]`, every parameter described once.
-  - S4.C2 (A6): for every operation, a call missing a parameter the operation needs fails with an error naming the operation, the parameter and an example call; a call carrying a parameter of another operation is refused the same way; every valid call of the existing suite still succeeds unchanged.
-  - S4.C3 (A4): the byte budget set by S1 is re-measured and lowered to the flat size in the same commit.
+  - S4.C1 (A6): `tools/list` shows `write`, `read` and `manage` with no `oneOf`, `anyOf`, `allOf` or `$ref`, an `operation` enum equal to each tool's operations and `required` equal to `["operation"]`, every parameter described once. proof: `cargo test -p living-docs-mcp --test stdio_server flat_schema` @ 2baa7f6
+  - S4.C2 (A6): for every operation, a call missing a parameter the operation needs fails with an error naming the operation, the parameter and an example call; a call carrying a parameter of another operation is refused the same way; every valid call of the existing suite still succeeds unchanged. proof: `cargo test -p living-docs-mcp --test stdio_server flat_schema` @ 2baa7f6
+  - S4.C3 (A4): the byte budget set by S1 is re-measured and lowered to the flat size in the same commit. proof: `cargo test -p living-docs-mcp --test stdio_server budget` @ 2baa7f6
