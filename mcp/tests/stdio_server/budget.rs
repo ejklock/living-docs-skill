@@ -4,7 +4,7 @@
 use crate::common::{connect, Era, Scratch};
 
 const INSTRUCTIONS_CEILING: usize = 600;
-const TOOLS_LIST_CEILING: usize = 7_906;
+const TOOLS_LIST_CEILING: usize = 6_517;
 
 #[tokio::test]
 async fn the_instructions_stay_within_their_byte_budget() {

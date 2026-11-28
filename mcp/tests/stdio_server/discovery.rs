@@ -3,12 +3,12 @@ use rmcp::model::ProtocolVersion;
 use serde_json::{json, Value};
 
 fn operations(schema: &Value) -> Vec<String> {
-    schema["oneOf"]
-        .as_array()
-        .map(|variants| {
-            variants
+    schema
+        .pointer("/properties/operation/enum")
+        .and_then(Value::as_array)
+        .map(|names| {
+            names
                 .iter()
-                .filter_map(|variant| variant.pointer("/properties/operation/const"))
                 .filter_map(Value::as_str)
                 .map(str::to_string)
                 .collect()

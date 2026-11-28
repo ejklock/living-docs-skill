@@ -18,6 +18,8 @@ mod empty_topic;
 mod events;
 #[path = "stdio_server/export_view.rs"]
 mod export_view;
+#[path = "stdio_server/flat_schema.rs"]
+mod flat_schema;
 #[path = "stdio_server/guide.rs"]
 mod guide;
 #[path = "stdio_server/legacy_subscriptions.rs"]
