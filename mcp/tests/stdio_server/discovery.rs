@@ -140,3 +140,24 @@ async fn instructions_say_the_bundle_may_not_exist_and_write_new_creates_it() {
         );
     }
 }
+
+#[tokio::test]
+async fn instructions_teach_the_trigger_of_each_optional_record_type_as_a_paragraph_in_both_eras() {
+    let sentence = "Optional record types have triggers: an architecture change earns a `view`, a domain term or business rule a `domain` record, external evidence behind a choice a `research` note, and scope and non-negotiables the `constitution`; `check` advises when one is missing.";
+    for era in [Era::Discover, Era::Initialize] {
+        let scratch = Scratch::new();
+        let client = connect(&scratch.bundle(), era).await;
+        let instructions = client
+            .peer_info()
+            .expect("handshake result retained")
+            .instructions
+            .clone()
+            .expect("instructions");
+        assert!(
+            instructions
+                .split("\n\n")
+                .any(|paragraph| paragraph == sentence),
+            "no paragraph {sentence} in: {instructions}"
+        );
+    }
+}

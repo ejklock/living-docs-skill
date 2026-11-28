@@ -6,9 +6,11 @@ use super::report::report_indexed;
 use crate::output::{self, OutputMode};
 use crate::store::build_store;
 use fs_store::git::seeded_owner;
+use living_docs_core::check::{missing_coverage, Coverage, Gap};
 use living_docs_core::commands;
 use living_docs_core::commands::effective::{self, Asked, Candidate, Query};
 use living_docs_core::commands::new::{NewOptions, BODY_ONLY_INSTRUCTION};
+use living_docs_core::store::DocStore;
 use serde::Serialize;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -71,6 +73,31 @@ fn print_created(
     }
 }
 
+/// What a gap is called to a writer, with the `write new` type that fills it.
+fn gap_label(gap: &Gap) -> &'static str {
+    match gap.coverage {
+        Coverage::Constitution => "constitution (write new constitution)",
+        Coverage::View => "architecture view (write new view)",
+        Coverage::Domain => "domain record (write new domain)",
+    }
+}
+
+/// Prints one stderr line naming the coverage the bundle lacks, in the rule's
+/// order; prints nothing when the bundle lacks none. The caller offers it only
+/// for an ADR, which it knows because `effective::adr_asked` returns `Some`
+/// for the `adr` type alone.
+fn print_coverage_hint(store: &dyn DocStore, bundle: &Path) {
+    let gaps = missing_coverage(store, bundle);
+    if gaps.is_empty() {
+        return;
+    }
+    let list: Vec<&str> = gaps.iter().map(gap_label).collect();
+    eprintln!(
+        "living-docs write new: this bundle has no {}; run living-docs check --advisories",
+        list.join(", ")
+    );
+}
+
 pub(crate) fn run_new(
     docs_dir: &Path,
     doc_type: &str,
@@ -130,6 +157,9 @@ fn create(docs_dir: &Path, record: &Record, opts: &NewOptions, report: Report) -
     match commands::new::write(store.as_ref(), docs_dir, doc_type, title, opts) {
         Ok(created) => {
             print_created(&created, mode, asked.as_ref(), quiet);
+            if asked.is_some() && !mode.is_json() && !quiet {
+                print_coverage_hint(store.as_ref(), docs_dir);
+            }
             report_indexed("write new", &created.indexed, mode, quiet)
         }
         Err(message) => {
