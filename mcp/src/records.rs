@@ -14,7 +14,7 @@ use living_docs_core::doc_type::{self, DocTypeSpec, Identity};
 use living_docs_core::record::ExtractedRecord;
 use living_docs_core::store::DocStore;
 use percent_encoding::{utf8_percent_encode, AsciiSet, CONTROLS};
-use rmcp::model::{ReadResourceResult, Resource, ResourceContents};
+use rmcp::model::{ListResourcesResult, ReadResourceResult, Resource, ResourceContents};
 use rmcp::ErrorData;
 use std::path::Path;
 
@@ -113,6 +113,34 @@ pub(crate) fn resources(docs_dir: &Path) -> Vec<Resource> {
                 .with_mime_type(MIME)
         })
         .collect()
+}
+
+/// How many resources one `resources/list` page holds.
+const PAGE_SIZE: usize = 50;
+
+/// The page of `resources` that `cursor` points at, with the cursor of the
+/// next page when more follow. The cursor is the decimal index of the page's
+/// first resource; no cursor starts at the first page. A cursor this listing
+/// never issued (anything but the canonical decimal text of a later page's
+/// first index, such as `0`, `+50`, `050` or one past the last page) is an
+/// invalid-params error.
+pub(crate) fn page(
+    resources: Vec<Resource>,
+    cursor: Option<&str>,
+) -> Result<ListResourcesResult, ErrorData> {
+    let start = match cursor {
+        None => 0,
+        Some(text) => text
+            .parse::<usize>()
+            .ok()
+            .filter(|start| *start > 0 && *start < resources.len() && start % PAGE_SIZE == 0)
+            .filter(|start| start.to_string() == text)
+            .ok_or_else(|| ErrorData::invalid_params(format!("invalid cursor {text:?}"), None))?,
+    };
+    let end = (start + PAGE_SIZE).min(resources.len());
+    let mut listing = ListResourcesResult::with_all_items(resources[start..end].to_vec());
+    listing.next_cursor = (end < resources.len()).then(|| end.to_string());
+    Ok(listing)
 }
 
 /// The file of the record in force at `uri`; a resource-not-found error for

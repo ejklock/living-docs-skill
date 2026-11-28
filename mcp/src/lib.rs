@@ -180,12 +180,13 @@ impl ServerHandler for BundleServer {
 
     async fn list_resources(
         &self,
-        _request: Option<PaginatedRequestParams>,
+        request: Option<PaginatedRequestParams>,
         _context: RequestContext<RoleServer>,
     ) -> Result<ListResourcesResult, ErrorData> {
         let mut resources = skills::resources();
         resources.extend(records::resources(&self.docs_dir));
-        Ok(ListResourcesResult::with_all_items(resources))
+        let cursor = request.and_then(|request| request.cursor);
+        records::page(resources, cursor.as_deref())
     }
 
     async fn read_resource(
