@@ -13,6 +13,7 @@ use std::path::Path;
 pub mod diagram;
 mod markdown;
 mod page;
+pub mod site;
 
 /// Where the rendered page takes mermaid.js from.
 pub enum MermaidSource {
@@ -85,7 +86,7 @@ impl Graph {
 
     fn card(&self, index: usize) -> Card {
         let rec = &self.recs[index];
-        let resolve = |dest: &str| Some(self.recs[self.target(index, dest)?].id.clone());
+        let resolve = |dest: &str| Some(format!("#{}", self.recs[self.target(index, dest)?].id));
         Card {
             id: rec.id.clone(),
             title: rec.record.title.clone(),

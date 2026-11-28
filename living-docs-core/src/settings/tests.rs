@@ -21,10 +21,10 @@ fn defaults_when_the_file_is_missing() {
     let expected = serde_json::json!({
         "font": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif",
         "light": {
-            "sidebar": "#0a0a0a", "sidebar-text": "#d9dde3", "paper": "#f7f7f5",
+            "sidebar": "#f1f1ef", "sidebar-text": "#1a1a1a", "paper": "#f7f7f5",
             "card": "#ffffff", "text": "#1a1a1a", "muted": "#5f6368", "accent": "#1e56d6",
             "accent-soft": "#e6edfb", "ok": "#1d7f4e", "warn": "#a15c00", "gone": "#6b7280",
-            "line": "rgba(0, 0, 0, .10)", "side-line": "rgba(255, 255, 255, .12)"
+            "line": "rgba(0, 0, 0, .10)", "side-line": "rgba(0, 0, 0, .08)"
         },
         "dark": {
             "sidebar": "#0a0a0a", "sidebar-text": "#d9dde3", "paper": "#111214",
@@ -137,13 +137,13 @@ fn refuses_output_paths_outside_the_bundle() {
 
 #[test]
 fn refuses_values_that_break_out_of_a_declaration() {
-    for bad in ["red;x", "a{", "a}", "<b", "b>", "a\nb", ""] {
-        let colour = format!(
-            r#"{{"theme":{{"dark":{{"text":{}}}}}}}"#,
-            serde_json::json!(bad)
-        );
+    let broken = [
+        "red;x", "a{", "a}", "<b", "b>", "a\nb", "", "a(b", "c)", ")(",
+    ];
+    for bad in broken {
+        let colour = serde_json::json!({"theme": {"dark": {"text": bad}}}).to_string();
         assert_eq!(refused(&colour).key, "theme.dark.text", "{bad:?}");
-        let font = format!(r#"{{"theme":{{"font":{}}}}}"#, serde_json::json!(bad));
+        let font = serde_json::json!({"theme": {"font": bad}}).to_string();
         assert_eq!(refused(&font).key, "theme.font", "{bad:?}");
     }
 }
@@ -151,7 +151,7 @@ fn refuses_values_that_break_out_of_a_declaration() {
 const REFUSED_COLOURS: [&str; 12] = [
     "red;x", "a{", "a}", "<b", "b>", "a\nb", "", "  ", "a\"b", "a'b", "a\\b", "a/*b",
 ];
-const ACCEPTED_COLOURS: [&str; 3] = ["rgba(0, 0, 0, .10)", "#1e56d6", "a/b"];
+const ACCEPTED_COLOURS: [&str; 4] = ["rgba(0, 0, 0, .10)", "#1e56d6", "a/b", "f((x))"];
 #[rustfmt::skip]
 const REFUSED_PATHS: [&str; 14] = [
     "/tmp/x", "../x", "html/../../x", "", "C:\\x", "C:x", ".", "./", "./.", "a/..", "..", "a\\b",

@@ -12,6 +12,9 @@ use std::fmt;
 use std::io;
 use std::path::{Component, Path, PathBuf};
 
+mod palette;
+pub use palette::Palette;
+
 const FILE_NAME: &str = "living-docs.json";
 const SCHEMA_KEY: &str = "$schema";
 const FONT: &str =
@@ -30,25 +33,6 @@ pub enum Locale {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct HtmlSettings {
     pub out: PathBuf,
-}
-
-/// The colour variables of one colour scheme, each a CSS value.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case")]
-pub struct Palette {
-    pub sidebar: String,
-    pub sidebar_text: String,
-    pub paper: String,
-    pub card: String,
-    pub text: String,
-    pub muted: String,
-    pub accent: String,
-    pub accent_soft: String,
-    pub ok: String,
-    pub warn: String,
-    pub gone: String,
-    pub line: String,
-    pub side_line: String,
 }
 
 /// The font and the light and dark palettes of generated pages.
@@ -82,46 +66,12 @@ impl fmt::Display for SettingsError {
 
 impl std::error::Error for SettingsError {}
 
-impl Palette {
-    fn from_values(values: [&str; 13]) -> Self {
-        let [sidebar, sidebar_text, paper, card, text, muted, accent, accent_soft, ok, warn, gone, line, side_line] =
-            values.map(String::from);
-        Self {
-            sidebar,
-            sidebar_text,
-            paper,
-            card,
-            text,
-            muted,
-            accent,
-            accent_soft,
-            ok,
-            warn,
-            gone,
-            line,
-            side_line,
-        }
-    }
-}
-
-#[rustfmt::skip]
-const LIGHT: [&str; 13] = [
-    "#0a0a0a", "#d9dde3", "#f7f7f5", "#ffffff", "#1a1a1a", "#5f6368", "#1e56d6",
-    "#e6edfb", "#1d7f4e", "#a15c00", "#6b7280", "rgba(0, 0, 0, .10)", "rgba(255, 255, 255, .12)",
-];
-
-#[rustfmt::skip]
-const DARK: [&str; 13] = [
-    "#0a0a0a", "#d9dde3", "#111214", "#17191c", "#e8e9eb", "#9aa0a6", "#6d95ff",
-    "#1c2742", "#3fb27f", "#e0a040", "#9aa0a6", "rgba(255, 255, 255, .10)", "rgba(255, 255, 255, .12)",
-];
-
 impl Default for Settings {
     fn default() -> Self {
         let theme = Theme {
             font: FONT.to_string(),
-            light: Palette::from_values(LIGHT),
-            dark: Palette::from_values(DARK),
+            light: Palette::light(),
+            dark: Palette::dark(),
         };
         Self {
             locale: Locale::En,
@@ -242,12 +192,24 @@ fn check_value(text: &str, forbidden: &[char]) -> Result<(), String> {
     if text.trim().is_empty() {
         return Err("must not be empty".to_string());
     }
+    if !balanced_parentheses(text) {
+        return Err("must have balanced parentheses".to_string());
+    }
     match text.chars().find(|c| forbidden.contains(c)) {
         Some(bad) => Err(format!(
             "must not contain {bad:?}: the value is written into a stylesheet"
         )),
         None => Ok(()),
     }
+}
+
+/// Whether every `(` of `text` is closed and no `)` comes before its `(`; an
+/// open one would swallow the rest of the stylesheet.
+fn balanced_parentheses(text: &str) -> bool {
+    let step = |depth: i32, ch: char| {
+        Some(depth + i32::from(ch == '(') - i32::from(ch == ')')).filter(|now| *now >= 0)
+    };
+    text.chars().try_fold(0, step) == Some(0)
 }
 
 /// A contained relative path: no root, drive or backslash (a colon is
