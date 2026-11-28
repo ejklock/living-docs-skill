@@ -39,6 +39,7 @@ In: `mcp/src/instructions.rs`, the tool descriptions in `mcp/src/tools.rs`, the 
 
 
 
+
 Approach: trim text, not behaviour. The instructions and descriptions shrink by moving content to where an agent reads it on demand (the guide, the error), measured before and after; listing pagination uses rmcp's cursor on `resources/list`; the singleton reference is resolved once in core so both fronts gain it. A budget test serialises the instructions and the `tools/list` result exactly as a client receives them.
 
 - S1: the instructions and tool descriptions follow lesson 4597, the authoring rules move to the skill, and a byte budget guards them | files: `mcp/src/instructions.rs`, `mcp/src/tools.rs`, `skills/living-docs/SKILL.md`, `mcp/tests/stdio_server/` | after: none
@@ -47,7 +48,7 @@ Approach: trim text, not behaviour. The instructions and descriptions shrink by 
   - S1.C3 (A2): the `manage` description is at most 300 characters and names each operation once; `export_view` on a composite, concurrent, non-state or unknown view still fails with an error that names the reason and gives a correct example call. proof: `cargo test -p living-docs-mcp --test stdio_server export_view` @ 028d353
   - S1.C4 (A4): a test serialises the instructions and the `tools/list` result as sent and fails when either exceeds its ceiling, set to the measured size after this slice. proof: `cargo test -p living-docs-mcp --test stdio_server budget` @ 028d353
 - S2: `resources/list` is paginated | files: `mcp/src/lib.rs`, `mcp/src/records.rs`, `mcp/tests/stdio_server/` | after: none
-  - S2.C1 (A3): with more resources than one page, the first call returns one page and a `nextCursor`; following the cursors returns every skill and record exactly once, in a stable order; the last page has no cursor; an unknown or malformed cursor is an invalid-params error.
+  - S2.C1 (A3): with more resources than one page, the first call returns one page and a `nextCursor`; following the cursors returns every skill and record exactly once, in a stable order; the last page has no cursor; an unknown or malformed cursor is an invalid-params error. proof: `cargo test -p living-docs-mcp --test stdio_server records` @ dd9c01d
 - S3: `write set` addresses singleton records | files: `living-docs-core/src/commands/reference.rs`, its tests, `cli/tests/`, `mcp/tests/stdio_server/` | after: none
   - S3.C1 (A5): `write set constitution section "<heading>" --from -` and the MCP `write` operation `set` with reference `constitution` or `constitution.md` replace the section; a missing constitution is a not-found error; an unknown token still names the accepted forms.
 - S4: the grouped tools take flat input schemas validated by the server | files: `mcp/src/tools.rs`, the argument types it uses, `mcp/tests/stdio_server/` | after: S1
