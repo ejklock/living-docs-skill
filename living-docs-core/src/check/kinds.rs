@@ -24,6 +24,9 @@ pub const STALE_VIEW: &str = "stale-view";
 pub const STATE_MACHINE: &str = "state-machine";
 pub const DECISION_TABLE: &str = "decision-table";
 pub const SUPERSEDE_CYCLE: &str = "supersede-cycle";
+pub const COVERAGE_CONSTITUTION: &str = "coverage-constitution";
+pub const COVERAGE_VIEW: &str = "coverage-view";
+pub const COVERAGE_DOMAIN: &str = "coverage-domain";
 
 /// Every kind an advisory can carry, in a stable order.
 pub const ALL: &[Kind] = &[
@@ -91,6 +94,18 @@ pub const ALL: &[Kind] = &[
     Kind {
         name: SUPERSEDE_CYCLE,
         meaning: "records name one another in a cycle through superseded_by, so none of them is in force",
+    },
+    Kind {
+        name: COVERAGE_CONSTITUTION,
+        meaning: "the bundle has ADRs in force and no constitution",
+    },
+    Kind {
+        name: COVERAGE_VIEW,
+        meaning: "the bundle has enough Accepted ADRs and no architecture view",
+    },
+    Kind {
+        name: COVERAGE_DOMAIN,
+        meaning: "the bundle has enough ADRs and issues in force and no domain record",
     },
 ];
 

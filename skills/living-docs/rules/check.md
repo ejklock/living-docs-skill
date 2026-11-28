@@ -60,6 +60,12 @@ every advisory in full, and the JSON output always carries them all. The kinds:
 - `SUPERSEDE-CYCLE` (ADR 0104) — records of one directory whose `superseded_by` links loop back on themselves (a hand edit; the
   supersede verb refuses it), so no record of the chain is in force. One advisory per cycle names every member. A chain that
   ends in a retired record or at a number naming no record is not reported; the exit code stays put.
+- `COVERAGE-CONSTITUTION` (ADR 0117) — the bundle has ADRs in force and no constitution. Anchored on the
+  bundle-root `index.md`; the exit code stays put.
+- `COVERAGE-VIEW` (ADR 0117) — the bundle has enough Accepted ADRs and no architecture view (thresholds in `check/coverage.rs`). Anchored on the
+  bundle-root `index.md`; the exit code stays put.
+- `COVERAGE-DOMAIN` (ADR 0117) — the bundle has enough ADRs and issues in force and no domain record (thresholds in `check/coverage.rs`). Anchored on the
+  bundle-root `index.md`; the exit code stays put.
 - `LIVENESS` (`stale-proposed`, ADR 0049, ADR 0079) — an ADR still at its seed status (`Proposed`)
   that an issue already `closed`/`done`/`Superseded` declares it implements: the issue body
   holds `Implements` (any case) followed by a link to the ADR, so the work landed but the record

@@ -2,7 +2,7 @@
 //!
 //! Covers the mechanical invariants: OKF frontmatter/type, index-format, directory-index membership and drift, bundle-root reachability,
 //! supersede-chain integrity, duplicate record numbers, local link/image validity via `pulldown-cmark`, unfilled placeholders, and
-//! ```mermaid``` fence validation. Record liveness (`stale-proposed` only) and supersede cycles are advisory.
+//! ```mermaid``` fence validation. Record liveness (`stale-proposed` only), supersede cycles and missing constitution, architecture view or domain coverage are advisory.
 //!
 //! Every record's content (`records`, `links`) is read through `DocStore::read`, so `check` validates whichever backend
 //! `compile` is given. `index.md`/`log.md` sit outside the record domain by design; `check::graph` reads them from disk.
@@ -10,6 +10,8 @@
 mod callout;
 mod cancellable;
 pub(crate) mod canonical;
+mod coverage;
+pub use coverage::{missing_coverage, Coverage, Gap};
 mod dependencies;
 mod duplicate_numbers;
 mod frontmatter_advice;

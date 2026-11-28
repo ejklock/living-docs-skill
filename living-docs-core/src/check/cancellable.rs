@@ -7,10 +7,10 @@
 
 use super::Report;
 use super::{
-    callout, canonical, decision_table, dependencies, duplicate_numbers, frontmatter_advice, graph,
-    index_drift, line_endings, link_style, links, liveness, mermaid, moved_source, path_missing,
-    placeholder, read_once::ReadOnceStore, records, sections, size, stale_view, state_machine,
-    supersede_cycle, supersede_links, Reporter,
+    callout, canonical, coverage, decision_table, dependencies, duplicate_numbers,
+    frontmatter_advice, graph, index_drift, line_endings, link_style, links, liveness, mermaid,
+    moved_source, path_missing, placeholder, read_once::ReadOnceStore, records, sections, size,
+    stale_view, state_machine, supersede_cycle, supersede_links, Reporter,
 };
 use crate::line_ending::LineEndingStore;
 use crate::store::DocStore;
@@ -80,6 +80,7 @@ const PASSES: &[Pass] = &[
         }
     },
     |r, rep| liveness::check_liveness(r.store, r.bundle, &r.all_md, rep),
+    |r, rep| coverage::check_coverage(r.store, r.bundle, rep),
 ];
 
 fn judge_records(run: &mut Run, reporter: &mut Reporter) {
