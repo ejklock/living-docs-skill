@@ -22,6 +22,8 @@ timestamp: 2026-11-27T19:32:22Z
 
 
 
+
+
 - Layout: a sticky sidebar holding the filter and a tree of types, each with its statuses and record counts, linking to anchors in a running page of records on the right; the sidebar marks the group in view (owner, 2026-11-27). Not taken: one record at a time behind hash navigation; three panes (types, list, record).
 - Style: light and dark themes from `prefers-color-scheme`, a readable line length, coloured status badges, metadata as chips, backlinks and the supersede chain in a record footer, and a print stylesheet that hides the sidebar.
 - Zoom: clicking a diagram or an image opens a full-screen overlay with wheel zoom, drag to pan and Escape to close, in a small inline script (owner, 2026-11-27). Not taken: React, which needs its runtime inlined in every page or a Node build and would supersede ADR 0090's no-template-engine, small-script limit.
@@ -49,6 +51,11 @@ timestamp: 2026-11-27T19:32:22Z
 - `pulldown-cmark` moves from `=0.13.4` to `=0.13.6`, a patch release that `merman` 0.11 requires through `merman-ascii`; the render slice proves `manage html` output byte-identical before and after (session, 2026-11-28). Not taken: depending on `merman-render` and `merman-export` instead of the `merman` facade, which pins two crates where one does.
 
 - The Inter font files and their licence live in `living-docs-core/assets/vendor/inter/` (owner, 2026-11-28), a third-party folder the quality gate excludes by default, because its banner rule reads the dashed separator lines of the verbatim OFL licence as comment banners. Not taken: a `quality.ignore` entry for the licence file in a new `se-gates.config.json`; editing the licence text.
+
+- Dark mode for diagrams (session, 2026-11-28): `merman` rejects CSS custom properties as theme colours (`Unsupported color format`), so diagrams render with the light palette and the site rewrites every exact palette colour in each SVG to `var(--<key>, <light hex>)`; the dark set in `theme.css` then recolours them, while colours merman derives (darkened borders) keep their light value. Not taken: rendering each diagram twice, which doubles the SVG weight; a CSS colour inversion, which breaks the theme colours.
+- Site build order: the site renderer lands beside the single-page renderer, then the `manage html` slice switches the CLI to it and removes the single page, `--mermaid` and `manage install mermaid`, so each slice stays reviewable (session, 2026-11-28).
+
+- Theme choice (owner, 2026-11-28): the site always opens in the light theme, with a light sidebar, and a toggle in the menu switches to the dark theme; the choice is kept in the browser (`localStorage`). The pages never follow `prefers-color-scheme`, which replaces the earlier light and dark themes from `prefers-color-scheme` in the Style bullet. The light palette default sidebar becomes light (`#f1f1ef` with `#1a1a1a` text and a dark hairline) instead of the Klock black; the dark palette keeps the black sidebar. Not taken: following the system with a light sidebar; a three-state light, dark and automatic switch.
 
 ## Acceptance
 
