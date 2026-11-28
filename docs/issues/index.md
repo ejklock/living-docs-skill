@@ -21,6 +21,7 @@ one slice per fresh context, starting from the skeleton.
 * [0168 — An issue's Plan holds each slice's criteria and their proofs](0168-an-issue-s-plan-holds-each-slice-s-criteria-and-their-proofs.md) - open
 * [0169 — Measure cost and benefit per delivered slice before more process work](0169-measure-cost-and-benefit-per-delivered-slice-before-more-process-work.md) - open
 * [0170 — Apply the MCP token-economy lessons to the living-docs server](0170-apply-the-mcp-token-economy-lessons-to-the-living-docs-server.md) - open
+* [0171 — Make the site's SVG scrub read markup the way an HTML parser does](0171-make-the-site-s-svg-scrub-read-markup-the-way-an-html-parser-does.md) - open
 
 ## Closed
 

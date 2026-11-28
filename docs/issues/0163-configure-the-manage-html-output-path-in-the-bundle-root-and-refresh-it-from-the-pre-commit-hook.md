@@ -45,11 +45,12 @@ In: `docs/living-docs.json` and its schema (ADR 0114); `manage html` reading the
 ## Plan
 
 
+
 Approach: the core parses `living-docs.json` once per verb through the `DocStore` port into typed settings, walking the serialized defaults so an unknown key is reported with its JSON path, with no new dependency; `manage html` reads the output directory from it, and the pre-commit hook, a shell script, calls `manage html` and stages the directory only when the settings name `html`.
 
 - S1: `living-docs.json` is parsed into typed settings with defaults and refusals, and the schema describes the same keys | files: `living-docs-core/src/settings.rs`, `schema/living-docs.schema.json` | after: none
   - S1.C1 (A1): a missing file, `{}` and every left-out key load the defaults (locale `en`, no `html`, the Klock palette by key); `{"html":{}}` gives the output `html`; a partial palette changes only the colours it names; a contained `html.out` (`site`, `out/html`, `./html`) is accepted. proof: `cargo test -p living-docs-core settings::tests::defaults` @ 6e1b0a0
-  - S1.C2 (A1): refused with the key path and a reason: an unknown key at any depth, a wrong type, an unsupported locale, malformed JSON, a non-string `$schema`, an `html.out` that is absolute, escaping, empty, a drive path or the bundle root, a colour holding `; { } < > " ' \ /*` or a line break, a font holding `; { } < >` or a line break, a colour or font with unbalanced parentheses, a read error other than not-found. (proof dropped: the unbalanced-parenthesis case is added by issue 0164's S3)
+  - S1.C2 (A1): refused with the key path and a reason: an unknown key at any depth, a wrong type, an unsupported locale, malformed JSON, a non-string `$schema`, an `html.out` that is absolute, escaping, empty, a drive path or the bundle root, a colour holding `; { } < > " ' \ /*` or a line break, a font holding `; { } < >` or a line break, a colour or font with unbalanced parentheses, a read error other than not-found. proof: `cargo test -p living-docs-core settings::tests::refuses` @ 3615ea2
   - S1.C3 (A1): the schema names exactly the settings keys with `additionalProperties: false`, carries the published `$id`, and its patterns agree with the Rust rules on shared accept and refuse tables. proof: `cargo test -p living-docs-core settings::tests::schema` @ 6e1b0a0
 - S2: the pre-commit hook regenerates `docs/html/` and stages it when the settings configure `html` | files: `skills/living-docs/hooks/pre-commit`, its tests | after: 0164-S4
   - S2.C1 (A3): with `html` configured and a staged record change, the hook runs `manage html` and stages exactly the site directory; with no `html` key it runs nothing; unrelated unstaged changes stay unstaged.
