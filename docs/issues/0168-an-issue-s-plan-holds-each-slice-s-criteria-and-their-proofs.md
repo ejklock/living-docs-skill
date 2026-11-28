@@ -31,3 +31,7 @@ In: the issue section guide (`skills/living-docs/rules/issue-workflow.md`) and t
 - A2 — issues 0163, 0164 and 0165 follow the format: Acceptance as `A` bullets, a Plan that opens with the approach, every delivered criterion with its proof, a description and Scope that match their Decision, and no two Decision bullets in force that contradict. Proof: `living-docs check` passes and the three files read as described.
 - A3 — the gate that checks brief criteria against the issue's Plan is requested from the se-configs session, which owns `brief-lint` and `brief-new`. Proof: the message sent, named in the Outcome.
 - A4 — an issue measures cost and benefit per delivered slice (tokens, rounds, criteria, defects review caught that the suite and gate missed) before further process work. Proof: the issue number, named in the Outcome.
+
+### Outcome
+
+- se-configs took the brief gate (A3): its ADR 0062 (Accepted) and issue 0232 (open, not yet built), received 2026-11-28 from the se-configs session; the slice checks run when a task resolves to a living-docs issue whose Plan has `S<n>.C<m>` lines, and every brief gains `<source_acceptance>` with `ac="A<k>"` on each criterion. The session reported that the resolution rule must read the leading `NNNN-` of `<issue>-S<n>` task ids before the branch, since one branch carries several issues.
