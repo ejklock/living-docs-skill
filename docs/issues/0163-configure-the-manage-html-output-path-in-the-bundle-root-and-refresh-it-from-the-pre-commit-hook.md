@@ -19,10 +19,13 @@ timestamp: 2026-11-27T19:27:33Z
 
 ## Decision
 
+
 - Config lives in a `living-docs.json` file at the bundle root (`docs/living-docs.json`), with a published JSON Schema, not in the root `index.md` frontmatter (owner, 2026-11-27); the root index keeps only the `okf_version` marker, and `check` ignores the file because it is not a record. This replaces decision 1 relayed by the se-hub session. Not taken: a `living-docs.json` at the repository root (ambiguous with more than one bundle); the frontmatter key.
 - The default output moves inside the bundle, to `docs/html/index.html` (owner, 2026-11-27), replacing ADR 0090's `.living-docs/html/index.html`; this needs a superseding or amending ADR. Not taken: keeping the default outside the bundle. Open with it: whether that file is ignored by the project's `.gitignore` or committed by the pre-commit hook.
 - With issue 0164's one-file-per-type output, the configured and default output is a directory (`docs/html/`), not a file (owner, 2026-11-27).
-- Open: whether the hook stages the regenerated file when its path is tracked (in se-hub it is gitignored); how the key is validated (contained relative path, no `..`, no absolute path); whether this amends or supersedes ADR 0090's "Output" bullet.
+- `docs/html/` is committed: the pre-commit hook written by `manage install hooks` regenerates it when `docs/living-docs.json` configures `html` and stages the result, so the reading copy in git always matches the records (owner, 2026-11-28). Because the output is deterministic, a commit that changes no record leaves `docs/html/` byte-identical and stages nothing. Not taken: outside git and regenerated on demand, with the folder ignoring itself; outside git with the hook regenerating locally. Cost accepted: each record change also changes its type page in the diff, and the repository grows with the rendered pages.
+- To measure before the hook ships: the render time in process for the largest Klock bundle (relent, 262 diagrams; `merman-cli` took 24 s for 403 diagrams with one process per diagram), since the hook runs it on every commit that touches the bundle.
+- The output path in `living-docs.json` is a relative path contained in the bundle (no `..`, no absolute path), refused otherwise (session, 2026-11-28). A new ADR supersedes ADR 0090 as a whole, since the single file, the default path and the Mermaid rendering all change.
 
 ## Acceptance
 
