@@ -40,11 +40,19 @@ timestamp: 2026-11-27T19:32:22Z
 
 ## Acceptance
 
-- The page renders the sidebar tree with counts that equal the records rendered, and each entry links to an anchor that exists.
-- Output stays byte-identical for an unchanged bundle; the page works offline from `file://`.
-- Clicking a Mermaid diagram or an image opens the zoom overlay; wheel, drag and Escape work offline.
-- The filter still hides non-matching records and empties groups, and the sidebar counts follow it or the sidebar marks hidden groups.
+- `manage html` writes `index.html`, one page per registry type and `assets/` into the configured directory; every sidebar count equals the records on its page and every internal link and fragment resolves.
+- Two runs over the same bundle produce byte-identical trees; the pages work offline from `file://` with no network request.
+- Diagrams are inline SVG in the theme's colours with no label overflowing its shape; a block that cannot render shows its source and the error.
+- Search suggestions, the collapsible and mobile menu and the zoom overlay work offline.
+- The interface strings follow `locale` (English by default, Brazilian Portuguese available); record content is unchanged.
 
 ## Scope
 
-In: `living-docs-core/src/html/` markup, style and script. Out: a server, search index or multi-page site.
+In: `living-docs-core/src/html/`, the Mermaid render, the `manage html` front, the removal of `manage install mermaid` (ADRs 0115 and 0116). Out: a server, a search index, publication.
+
+## Plan
+
+- S1: `check` parses Mermaid with `merman` 0.11 in place of `merman-core` =0.7.0; the conformance corpus, the state-machine proofs and the TLA+ export stay green; `check` over the Klock bundles reports each diagram that newly fails | files: `Cargo.lock`, `living-docs-core/Cargo.toml`, `living-docs-core/src/check/mermaid.rs`, `living-docs-core/src/check/state_machine.rs`, `living-docs-core/src/tla_export.rs` | after: none
+- S2: a Mermaid block renders to an SVG themed by a given Mermaid configuration, labels measured with the embedded Inter font, with a record-derived id; a block that cannot render yields its source and the error | files: `living-docs-core/src/html/diagram.rs` (create), the font asset, `living-docs-core/Cargo.toml` | after: S1
+- S3: the site: `index.html`, one page per registry type with its index and records, `assets/` (style, `app.js`, `theme.css`, font, `data.js`), English and Brazilian Portuguese strings, replacing the single page | files: `living-docs-core/src/html/` | after: S2, 0163-S1
+- S4: `manage html` writes the site to the directory from `living-docs.json` or `--out`; `--mermaid` and `manage install mermaid` are removed; the constitution's scope line and ADR 0013's dependency note are updated | files: `cli/src/commands/html.rs`, `cli/src/commands/install.rs`, `cli/src/args/`, `docs/constitution.md` | after: S3

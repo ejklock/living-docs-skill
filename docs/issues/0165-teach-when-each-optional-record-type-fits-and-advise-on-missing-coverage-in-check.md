@@ -26,3 +26,8 @@ The owner observed on 2026-11-27 that the authoring model uses the optional reco
 ## Scope
 
 In: the session hook line, `mcp/src/instructions.rs`, `write new adr`'s ask, `check` advisories, an ADR. Out: creating records automatically.
+
+## Plan
+
+- S1: `check` reports `COVERAGE-CONSTITUTION`, `COVERAGE-VIEW` and `COVERAGE-DOMAIN` advisories by ADR 0117's rules, leaving the exit code unchanged | files: `living-docs-core/src/check/coverage.rs` (create), `living-docs-core/src/check/mod.rs`, `living-docs-core/src/check/kinds.rs` | after: none
+- S2: the session line and the MCP instructions name each optional type's trigger, and `write new adr` prints the missing-neighbour suggestion on standard error | files: the session hook asset, `mcp/src/instructions.rs`, the `write new` front | after: S1

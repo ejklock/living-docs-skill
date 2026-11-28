@@ -36,3 +36,8 @@ timestamp: 2026-11-27T19:27:33Z
 ## Scope
 
 In: the frontmatter key, `manage html` output resolution, the generated pre-commit hook, an ADR amending ADR 0090. Out: a watcher or server.
+
+## Plan
+
+- S1: `living-docs.json` at the bundle root is parsed into typed settings (`locale`, `html.out`, `theme`) with defaults, refusing an unknown key, a wrong type and an absolute or escaping `html.out`; `schema/living-docs.schema.json` describes the same keys | files: `living-docs-core/src/settings.rs` (create), `schema/living-docs.schema.json` (create) | after: none
+- S2: the pre-commit hook regenerates `docs/html/` when the settings configure `html` and stages it, staging nothing for an unchanged bundle; the render time over the largest Klock bundle is measured | files: `living-docs/hooks/pre-commit`, its tests | after: 0164-S4
