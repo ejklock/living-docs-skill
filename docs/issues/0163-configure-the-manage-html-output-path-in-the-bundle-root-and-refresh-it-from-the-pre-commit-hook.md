@@ -22,6 +22,7 @@ timestamp: 2026-11-27T19:27:33Z
 
 
 
+
 - Config lives in a `living-docs.json` file at the bundle root (`docs/living-docs.json`), with a published JSON Schema, not in the root `index.md` frontmatter (owner, 2026-11-27); the root index keeps only the `okf_version` marker, and `check` ignores the file because it is not a record. This replaces decision 1 relayed by the se-hub session. Not taken: a `living-docs.json` at the repository root (ambiguous with more than one bundle); the frontmatter key.
 - The default output moves inside the bundle, to `docs/html/index.html` (owner, 2026-11-27), replacing ADR 0090's `.living-docs/html/index.html`; this needs a superseding or amending ADR. Not taken: keeping the default outside the bundle. Open with it: whether that file is ignored by the project's `.gitignore` or committed by the pre-commit hook.
 - With issue 0164's one-file-per-type output, the configured and default output is a directory (`docs/html/`), not a file (owner, 2026-11-27).
@@ -31,6 +32,8 @@ timestamp: 2026-11-27T19:27:33Z
 
 - Settings values, from the review of the first slice (session, 2026-11-28): a palette colour also refuses `"`, `'`, `\` and `/*`, so it can sit in an SVG attribute and a stylesheet unescaped; the font keeps `"` (`"Segoe UI"`) and is escaped where the site writes it; `html.out` must name at least one directory under the bundle root (`.` is refused, so the site never lands among the records); the loader keeps its walk over the serialized defaults, which reports the JSON path of an unknown key with no new dependency, over serde's `deny_unknown_fields`, which loses that path; the schema carries the `html.out` rule as a pattern, tested against the Rust rule.
 - A palette colour or the font with unbalanced parentheses is refused too, because an open `(` in a value swallows the rest of `theme.css` (found while building the site, session, 2026-11-28); the rule lands with issue 0164's S3, which already edits the settings defaults. Changes: S1.C2.
+
+- Measured render time for the hook (S2.C4): rendering the relent bundle (262 diagrams) with the site renderer of issue 0164 at 3615ea2, release build on the development host, takes 4.0 s; this repository's bundle takes 0.06 s (session, 2026-11-28). Within the 10 s budget, so the hook can regenerate on every commit that touches the bundle. Changes: none.
 
 ## Acceptance
 
