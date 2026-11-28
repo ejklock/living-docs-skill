@@ -14,11 +14,6 @@ timestamp: 2026-11-27T19:32:22Z
 
 ## Decision
 
-
-
-
-
-
 - Layout: a sidebar of the record types with their counts beside each page; each type page opens on its index table and shows one record at a time (see the index-table bullet) (owner, 2026-11-27; rewritten 2026-11-28 to match it). Not taken: one running page of every record; three panes (types, list, record). Changes: A1, description.
 - Style: coloured status dots and their word, backlinks and the supersede chain in the record's side rail; the theme opens light with a dark toggle (see the theme-choice bullet) (rewritten 2026-11-28). A print stylesheet is out of scope for now (session, 2026-11-28). Changes: A6, Scope, description.
 - Zoom: clicking a diagram or an image opens a full-screen overlay with wheel zoom, drag to pan and Escape to close, in a small inline script (owner, 2026-11-27). Not taken: React, which needs its runtime inlined in every page or a Node build and would supersede ADR 0090's no-template-engine, small-script limit.
@@ -54,6 +49,7 @@ timestamp: 2026-11-27T19:32:22Z
 - Diagram safety and dark text (session, 2026-11-28, after the site review): merman keeps `<img>`, `<image>` and `<a href>` from label HTML, so the site removes every external reference from a diagram's SVG and each page carries a Content-Security-Policy limited to the site's own files; the palette rewrite touches only style rules and colour attributes and prefers content keys, and the near-black text fills merman derives map to `--text`. Changes: S3.C3, S3.C6.
 - The site's Content-Security-Policy allows `'self' file:` for styles, scripts, fonts and images (session, 2026-11-28, after the second site review): Firefox gives a `file://` page a unique origin, so `'self'` alone may block the site's own files there, while a `file:` scheme source matches local files whatever the origin and still blocks every `http` and `https` load; Chrome 157 was verified with `'self'`. The SVG scrub becomes an allowlist of same-document references. Not taken: dropping the policy and relying on the scrub alone. Changes: S3.C6.
 - The site stays a folder of pages opened from disk, portable as a folder or a zip (owner, 2026-11-28, after asking for a format that opens in any browser): classic `<script src>` loads `data.js` and `app.js`, which every browser allows from `file://` because only `fetch` and module scripts are blocked across the opaque file origins; the Firefox run of the site walkthrough is the proof still owed. Not taken: an added single-file `.html` output with everything inlined and hash routes (a later issue if a zip does not serve); a single file replacing the folder.
+- Stale pages (session, 2026-11-28, planning the `manage html` slice): the site writes a manifest, `.living-docs-site`, listing every file it wrote, and a later run removes only the listed files the new site no longer has; a file a person put in the output directory is never removed, and the first run over a directory without a manifest removes nothing. Not taken: emptying the directory before writing; swapping in a freshly built directory, which would drop files the site never wrote. Changes: S4.C2.
 
 ## Acceptance
 
