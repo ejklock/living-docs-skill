@@ -21,6 +21,7 @@ timestamp: 2026-11-27T19:32:22Z
 
 
 
+
 - Layout: a sticky sidebar holding the filter and a tree of types, each with its statuses and record counts, linking to anchors in a running page of records on the right; the sidebar marks the group in view (owner, 2026-11-27). Not taken: one record at a time behind hash navigation; three panes (types, list, record).
 - Style: light and dark themes from `prefers-color-scheme`, a readable line length, coloured status badges, metadata as chips, backlinks and the supersede chain in a record footer, and a print stylesheet that hides the sidebar.
 - Zoom: clicking a diagram or an image opens a full-screen overlay with wheel zoom, drag to pan and Escape to close, in a small inline script (owner, 2026-11-27). Not taken: React, which needs its runtime inlined in every page or a Node build and would supersede ADR 0090's no-template-engine, small-script limit.
@@ -46,6 +47,8 @@ timestamp: 2026-11-27T19:32:22Z
 - `merman-core` 0.11 is built with `all-diagrams`, so `check` also accepts the beta families 0.7 rejected (`wardley-beta`, `agentflow-beta`, `swimlane-beta`, `cynefin-beta`, `usecase-beta`, `railroad-beta`) and the render draws them, though GitHub's mermaid.js may not (owner, 2026-11-28). Not taken: listing only the families 0.7 accepted, which kept the accepted set and a smaller binary. The release binary grows from 18.1 MB to 22.5 MB; serde, serde_json, indexmap and thiserror move by a patch version, forced by the 0.11 minimums.
 
 - `pulldown-cmark` moves from `=0.13.4` to `=0.13.6`, a patch release that `merman` 0.11 requires through `merman-ascii`; the render slice proves `manage html` output byte-identical before and after (session, 2026-11-28). Not taken: depending on `merman-render` and `merman-export` instead of the `merman` facade, which pins two crates where one does.
+
+- The Inter font files and their licence live in `living-docs-core/assets/vendor/inter/` (owner, 2026-11-28), a third-party folder the quality gate excludes by default, because its banner rule reads the dashed separator lines of the verbatim OFL licence as comment banners. Not taken: a `quality.ignore` entry for the licence file in a new `se-gates.config.json`; editing the licence text.
 
 ## Acceptance
 
