@@ -18,6 +18,7 @@ mod line_ending;
 pub mod paths;
 pub mod record;
 mod sections;
+pub mod settings;
 pub mod store;
 pub mod templates;
 pub mod tla_export;
