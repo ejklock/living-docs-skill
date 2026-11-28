@@ -18,9 +18,10 @@ On 2026-11-27 a throwaway test rendered the 401 Mermaid blocks of five Klock bun
 
 ## Decision
 
+
 We will render every Mermaid block to SVG at generation time with the `merman` crate 0.11, in process, and `check` will validate with the same crate.
 
-- **Dependency.** `merman` =0.11.x (MIT OR Apache-2.0) replaces `merman-core` =0.7.0, with only the features the render needs: `svg`, `native-fonts` and the diagram types the conformance corpus covers. The pin changes only by a deliberate upgrade that runs the corpus.
+- **Dependency.** `merman` =0.11.x (MIT OR Apache-2.0) replaces `merman-core` =0.7.0, with only the features the render needs: `svg`, `native-fonts` and the diagram types the conformance corpus covers. The pin changes only by a deliberate upgrade that runs the corpus. *Amended by the owner on 2026-11-28 (issue 0164): the build enables `all-diagrams`, so every family merman parses passes `check`, not only the types the corpus covers.*
 - **One parser.** `check` parses with the `merman` 0.11 core, so a diagram that passes the gate is one the render can draw. ADR 0013's corpus stays the trust anchor and grows to cover each rendered type.
 - **Theme.** The Mermaid configuration passed to the renderer (`theme: base` and its `themeVariables`) is built from the theme in `living-docs.json`, so diagrams take the site's colours.
 - **Text fit.** Labels are measured with the same font file the site ships in `assets/` (Inter by default, SIL Open Font License), embedded in the binary, so a label never overflows its shape in the browser.

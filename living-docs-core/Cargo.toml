@@ -16,7 +16,8 @@ pulldown-cmark = { version = "=0.13.4", default-features = false, features = ["h
 pulldown-cmark-escape = "=0.11.0"
 regex = "1"
 sha2 = "0.11"
-merman-core = "=0.7.0"
+merman-core = { version = "=0.11.0", default-features = false, features = ["all-diagrams", "compat-json"] }
+merman-model = { version = "=0.11.0", default-features = false, features = ["diagram-state"] }
 unicode-normalization = "0.1"
 rust-embed = "8"
 
