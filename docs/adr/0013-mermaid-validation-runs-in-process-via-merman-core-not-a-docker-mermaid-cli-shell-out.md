@@ -60,6 +60,8 @@ Rejected alternatives:
 - **Keep Docker, degrade gracefully.** Rejected: the objective is to remove the runtime Docker
   dependency, not to soften it.
 
+Note (2026-11-28, ADR 0116): the parser is `merman-core` 0.11, and `manage html` renders diagrams with the same 0.11 core through `merman`; parse-only and no rendering still describe `check`, which shares the core with the render but draws nothing.
+
 ## Consequences
 
 **Easier / gained:**
