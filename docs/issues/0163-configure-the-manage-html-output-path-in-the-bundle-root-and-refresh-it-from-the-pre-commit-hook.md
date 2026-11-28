@@ -1,7 +1,7 @@
 ---
 type: Issue
 title: Configure the manage html output path in the bundle root and refresh it from the pre-commit hook
-description: manage html reads its output path from the bundle-root index frontmatter and the generated pre-commit hook regenerates the page, as requested by the se-hub session; awaiting the owner's confirmation.
+description: manage html takes its output directory, locale and theme from docs/living-docs.json, and the pre-commit hook regenerates the committed site and stages it.
 status: open
 timestamp: 2026-11-27T19:27:33Z
 ---
@@ -32,15 +32,24 @@ timestamp: 2026-11-27T19:27:33Z
 
 ## Acceptance
 
-- The owner confirms decisions 1-4 in this repository and settles the open points; an ADR records the config key and the hook behavior before code.
-- `manage html` with no `--out` writes to the path the root `index.md` frontmatter names, refusing a path that escapes the bundle; `--out` overrides it; without the key the default is unchanged.
-- The installed pre-commit hook regenerates the page when the key is present and leaves the tree byte-identical when the bundle did not change.
+- A1 — a bundle may carry `living-docs.json` at its root with the locale, the html output directory and the theme; every key is optional, and invalid content is refused naming the key, against the published schema (ADR 0114). Proof: the criteria of S1 in Plan.
+- A2 — `manage html` without `--out` writes to the configured `html.out`, `--out` overrides it, and without the key the default directory applies; an invalid `living-docs.json` fails the command with the key and exit 1. Proof: the criteria of issue 0164's `manage html` slice (S4).
+- A3 — the pre-commit hook regenerates the site and stages it when `living-docs.json` configures `html`, stages nothing when no record changed, and fails the commit naming the key when the settings are invalid. Proof: the criteria of S2 in Plan.
 
 ## Scope
 
-In: the frontmatter key, `manage html` output resolution, the generated pre-commit hook, an ADR amending ADR 0090. Out: a watcher or server.
+In: `docs/living-docs.json` and its schema (ADR 0114); `manage html` reading the output directory from it, with `--out` overriding; the pre-commit hook written by `manage install hooks` regenerating and staging the site (ADR 0115). Out: a watcher or a server; the site itself (issue 0164).
 
 ## Plan
 
-- S1: `living-docs.json` at the bundle root is parsed into typed settings (`locale`, `html.out`, `theme`) with defaults, refusing an unknown key, a wrong type and an absolute or escaping `html.out`; `schema/living-docs.schema.json` describes the same keys | files: `living-docs-core/src/settings.rs` (create), `schema/living-docs.schema.json` (create) | after: none
-- S2: the pre-commit hook regenerates `docs/html/` when the settings configure `html` and stages it, staging nothing for an unchanged bundle; the render time over the largest Klock bundle is measured | files: `living-docs/hooks/pre-commit`, its tests | after: 0164-S4
+Approach: the core parses `living-docs.json` once per verb through the `DocStore` port into typed settings, walking the serialized defaults so an unknown key is reported with its JSON path, with no new dependency; `manage html` reads the output directory from it, and the pre-commit hook, a shell script, calls `manage html` and stages the directory only when the settings name `html`.
+
+- S1: `living-docs.json` is parsed into typed settings with defaults and refusals, and the schema describes the same keys | files: `living-docs-core/src/settings.rs`, `schema/living-docs.schema.json` | after: none
+  - S1.C1 (A1): a missing file, `{}` and every left-out key load the defaults (locale `en`, no `html`, the Klock palette by key); `{"html":{}}` gives the output `html`; a partial palette changes only the colours it names; a contained `html.out` (`site`, `out/html`, `./html`) is accepted. proof: `cargo test -p living-docs-core settings::tests::defaults` @ 6e1b0a0
+  - S1.C2 (A1): refused with the key path and a reason: an unknown key at any depth, a wrong type, an unsupported locale, malformed JSON, a non-string `$schema`, an `html.out` that is absolute, escaping, empty, a drive path or the bundle root, a colour holding `; { } < > " ' \ /*` or a line break, a font holding `; { } < >` or a line break, a read error other than not-found. proof: `cargo test -p living-docs-core settings::tests::refuses` @ 6e1b0a0
+  - S1.C3 (A1): the schema names exactly the settings keys with `additionalProperties: false`, carries the published `$id`, and its patterns agree with the Rust rules on shared accept and refuse tables. proof: `cargo test -p living-docs-core settings::tests::schema` @ 6e1b0a0
+- S2: the pre-commit hook regenerates `docs/html/` and stages it when the settings configure `html` | files: `skills/living-docs/hooks/pre-commit`, its tests | after: 0164-S4
+  - S2.C1 (A3): with `html` configured and a staged record change, the hook runs `manage html` and stages exactly the site directory; with no `html` key it runs nothing; unrelated unstaged changes stay unstaged.
+  - S2.C2 (A3): a commit whose staged paths hold no file of the bundle skips the render; a commit that changes a record but leaves every page byte-identical stages nothing new.
+  - S2.C3 (A3): an invalid `living-docs.json` fails the commit with the key and the reason and stages nothing; a diagram that cannot render does not fail the commit (the page shows its source).
+  - S2.C4 (A3): `manage html` over the largest Klock bundle (relent, 262 diagrams) completes within 10 s with a release build on the development host, and the measured time is written in the Decision; above that, the hook is held and the owner decides.

@@ -18,6 +18,8 @@ one slice per fresh context, starting from the skeleton.
 * [0165 — Teach when each optional record type fits and advise on missing coverage in check](0165-teach-when-each-optional-record-type-fits-and-advise-on-missing-coverage-in-check.md) - open
 * [0166 — check names a missing bundle by its bare name and ignores paths after the first](0166-check-names-a-missing-bundle-by-its-bare-name-and-ignores-paths-after-the-first.md) - open
 * [0167 — A session line test leaves its scratch directory behind](0167-a-session-line-test-leaves-its-scratch-directory-behind.md) - open
+* [0168 — An issue's Plan holds each slice's criteria and their proofs](0168-an-issue-s-plan-holds-each-slice-s-criteria-and-their-proofs.md) - open
+* [0169 — Measure cost and benefit per delivered slice before more process work](0169-measure-cost-and-benefit-per-delivered-slice-before-more-process-work.md) - open
 
 ## Closed
 

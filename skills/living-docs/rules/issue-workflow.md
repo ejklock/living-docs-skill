@@ -19,9 +19,11 @@ A good issue body states, in order:
 - **What / Why** — the change and its motivation. If it implements a PRD or ADR, link it ("Implements ADR NNNN").
 - **Scope** (required) — what's included; for removals/refactors, what's explicitly kept.
 - **Decision** (optional) — a cheap-to-reverse choice made here, with the option not taken.
-- **Acceptance** (required) — observable, testable conditions for "done".
-- **Plan** (optional) — a short outline (and slicing, for large tasks) so a reader knows the approach.
+- **Acceptance** (required) — the user-observable contract of the whole issue: bullets `A1..An`, seven at most, each an observable, testable condition that names its proof when the issue closes (a test or command through the real caller, or the slice criteria that prove it). A bullet changes only in the same edit as the Decision bullet that changes it, and that edit re-reads the frontmatter `description` and Scope.
+- **Plan** (optional) — opens with the approach: how the issue is done, unsliced, citing the `A` bullets it serves and the contracts its slices share (an approach expensive to reverse is an ADR). When slicing is known, the slice ledger follows: one `S<n>: <behavior> | files: … | after: …` line per slice and, under it, before the slice's first dispatch, its criteria as `S<n>.C<m> (A<k>): behavior with its deciding and hostile cases`; after the delivery passes review each criterion gains `proof: <command> @ <commit>`. The brief of task `<issue>-S<n>` copies `S<n>.C<m>` as its `C<m>`; a repair criterion that names nothing a caller or user can observe takes `R<m>` and stays in the brief; tests never cite the ids. An issue with an obvious approach and one slice has no Plan, and its Acceptance bullets carry the proofs. An older issue adopts this when it gets its first brief; a closed issue is never rewritten.
 - **Outcome** (optional) — what shipped and what was learned.
+
+A change made during the work (an owner decision, a brief fix, a review finding that changes behaviour) enters at the highest layer it alters and is carried down in the same commit, before the next brief: the Decision bullet it reverses is rewritten in place, so no two bullets in force contradict, and ends with `Changes: <A ids, S ids, description, Scope>` or `Changes: none`; the same edit fixes those layers, and a delivered criterion whose behaviour changed loses its `proof:` line. A change that contradicts an Accepted ADR amends or supersedes the ADR first.
 
 `check` enforces Scope and Acceptance on live issues. Scope, Decision and Acceptance are the contract tier; Plan and Outcome are the detail tier. Orient with `living-docs read records --contract`, which omits the detail tier, and open the issue file for the detail.
 
