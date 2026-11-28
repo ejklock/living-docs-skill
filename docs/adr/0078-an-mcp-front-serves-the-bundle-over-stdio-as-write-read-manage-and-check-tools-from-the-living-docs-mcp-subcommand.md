@@ -26,6 +26,7 @@ The MCP specification revision 2026-07-28 is final. It removed the `initialize` 
 
 ## Decision
 
+
 We will add an MCP front: a workspace crate `mcp` that depends on `living-docs-core` and `fs-store` only, served by the `living-docs mcp` subcommand of the same binary over the stdio transport. It exposes four tools grouped as [ADR 0076](0076-the-cli-groups-its-operations-under-write-read-and-manage-as-nested-subcommands-with-check-kept-top-level.md) groups the CLI:
 
 | Tool | `operation` | CLI path |
@@ -51,7 +52,7 @@ Rejected alternatives:
 
 - **Keep the CLI as the only surface and fix the teaching** (the existing pattern). Rejected: it leaves the client without a shell with no path, and a hook reaches only the harness that runs it.
 - **A read-only MCP front** (`read`, `guide`, `check`). Rejected: a client without a shell can then consult the bundle but never author it.
-- **One tool per operation** (`new`, `set`, `supersede`, `index`, `fmt`, `check`, `read`, `guide`). Recommended in the interview for its flat schemas and rejected by the owner, who chose one vocabulary across the CLI and the MCP front; the cost of a `oneOf` schema per tool is accepted and measured.
+- **One tool per operation** (`new`, `set`, `supersede`, `index`, `fmt`, `check`, `read`, `guide`). Recommended in the interview for its flat schemas and rejected by the owner, who chose one vocabulary across the CLI and the MCP front; the cost of a `oneOf` schema per tool is accepted and measured. *Superseded in part by [ADR 0118](0118-each-grouped-mcp-tool-takes-one-flat-parameter-set-with-operation-as-an-enum-validated-by-the-server.md) (owner, 2026-11-28): each grouped tool now takes one flat parameter set with an `operation` enum, validated by the server.*
 - **A separate `living-docs-mcp` binary.** Rejected: a second release asset, npm bin and version site for no consumer that needs them apart.
 - **Client Roots or a per-call `docs_dir` to find the bundle.** Rejected: revision 2026-07-28 deprecates Roots and points to server configuration, and a per-call path puts the bundle root in the public schema.
 - **Ship HTTP, Tasks or subscriptions in the first slice.** Rejected: every operation is local and returns in milliseconds, so a task would never be created, and records are not yet exposed as resources to subscribe to.

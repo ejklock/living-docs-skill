@@ -80,6 +80,7 @@ repo teaches. The decision *log* is this listing plus each record's `status` /
 * [0115 — manage html renders a committed multi-page reading site into docs/html, refreshed by the pre-commit hook](0115-manage-html-renders-a-committed-multi-page-reading-site-into-docs-html-refreshed-by-the-pre-commit-hook.md) - Accepted
 * [0116 — manage html renders Mermaid to SVG in process with merman, and check validates with the same crate](0116-manage-html-renders-mermaid-to-svg-in-process-with-merman-and-check-validates-with-the-same-crate.md) - Accepted
 * [0117 — check advises on missing constitution, architecture view and domain coverage without failing](0117-check-advises-on-missing-constitution-architecture-view-and-domain-coverage-without-failing.md) - Accepted
+* [0118 — Each grouped MCP tool takes one flat parameter set with operation as an enum, validated by the server](0118-each-grouped-mcp-tool-takes-one-flat-parameter-set-with-operation-as-an-enum-validated-by-the-server.md) - Accepted
 
 ## Superseded
 
