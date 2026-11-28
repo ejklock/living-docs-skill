@@ -1,15 +1,15 @@
 use crate::args::{
-    CheckArgs, ExportFormat, ExportViewArgs, FmtArgs, GuideArgs, IndexArgs, ManageArgs, NewArgs,
-    ReadArgs, RecordsArgs, SetArgs, SupersedeArgs, ViewArgs, WriteArgs,
+    CheckArgs, FmtArgs, GuideArgs, IndexArgs, ManageArgs, NewArgs, ReadArgs, RecordsArgs, SetArgs,
+    SupersedeArgs, ViewArgs, WriteArgs,
 };
-use crate::BundleServer;
+use crate::{export_view, BundleServer};
 use fs_store::{git, FsStore};
 use living_docs_core::check;
 use living_docs_core::commands::effective::{self, Dependents};
 use living_docs_core::commands::fmt::{self, Outcome as FmtOutcome, Seeds};
 use living_docs_core::commands::index::Indexed;
 use living_docs_core::commands::{index, missing_bundle, new, set, splice, supersede};
-use living_docs_core::{guide, tla_export};
+use living_docs_core::guide;
 use rmcp::handler::server::wrapper::Parameters;
 use rmcp::model::{CallToolResult, ContentBlock};
 use rmcp::{tool, tool_router};
@@ -216,16 +216,6 @@ fn run_view(docs_dir: &Path, args: &ViewArgs) -> Written {
     indexed(written, &done.indexed)
 }
 
-/// The module of a state view as the tool's text, as `manage view --export tla`
-/// prints it; a refusal is an error result carrying the same message.
-fn run_export_view(docs_dir: &Path, args: &ExportViewArgs) -> CallToolResult {
-    let ExportFormat::Tla = args.format;
-    match tla_export::export_view(&store(docs_dir), docs_dir, &args.view) {
-        Ok(module) => CallToolResult::success(vec![ContentBlock::text(module)]),
-        Err(message) => CallToolResult::error(vec![ContentBlock::text(message)]),
-    }
-}
-
 fn run_index(docs_dir: &Path, args: &IndexArgs) -> Written {
     let written = index::write(&store(docs_dir), docs_dir, args.doc_type.clone())?;
     Ok(json!({ "files": shown_all(&written) }))
@@ -278,7 +268,7 @@ impl BundleServer {
 
     #[tool(
         name = "manage",
-        description = "Maintain the bundle. operation `index` regenerates indexes; `fmt` canonicalizes frontmatter (check_only reports instead of writing); `view` splices Mermaid text (`mermaid`) into an architecture view's (`view`) generated region and stamps it with its input globs (`inputs`) and their hash, with the marker's `command` (required when the view has no region yet); `export_view` returns a flat state view's (`view`) TLA+ module as text (`format`: `tla`), the text `manage view --export tla` prints, and refuses a composite or concurrent diagram, a non-state view or an unknown view with an error."
+        description = "Maintain the bundle. `index` regenerates indexes; `fmt` canonicalizes frontmatter (check_only reports); `view` splices Mermaid text into an architecture view's generated region; `export_view` returns a flat state view's TLA+ module as text."
     )]
     pub(crate) fn manage(&self, Parameters(args): Parameters<ManageArgs>) -> CallToolResult {
         let docs_dir = &self.docs_dir;
@@ -286,7 +276,7 @@ impl BundleServer {
             ManageArgs::Index(args) => shaped(run_index(docs_dir, args)),
             ManageArgs::Fmt(args) => shaped(run_fmt(docs_dir, args)),
             ManageArgs::View(args) => shaped(run_view(docs_dir, args)),
-            ManageArgs::ExportView(args) => run_export_view(docs_dir, args),
+            ManageArgs::ExportView(args) => export_view::run(docs_dir, args),
         }
     }
 

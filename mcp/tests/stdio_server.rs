@@ -4,6 +4,8 @@ mod adr_ask;
 mod authoring;
 #[path = "stdio_server/boundary.rs"]
 mod boundary;
+#[path = "stdio_server/budget.rs"]
+mod budget;
 #[path = "stdio_server/check_and_read.rs"]
 mod check_and_read;
 #[path = "stdio_server/common.rs"]

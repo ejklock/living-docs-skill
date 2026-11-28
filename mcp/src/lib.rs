@@ -7,6 +7,7 @@
 
 mod args;
 mod events;
+mod export_view;
 mod instructions;
 mod legacy_subscriptions;
 mod records;
