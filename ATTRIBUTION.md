@@ -12,6 +12,7 @@ A full, sourced prior-art analysis lives in
 |---|---|---|
 | `skills/okf-knowledge-format/reference/SPEC.md` | [GoogleCloudPlatform/knowledge-catalog](https://github.com/GoogleCloudPlatform/knowledge-catalog) — Open Knowledge Format (OKF) spec v0.1 | Governed by the upstream repository's license (Apache-2.0). Provenance and the pinned `sha256` are recorded in `skills/okf-knowledge-format/reference/SPEC.source.md`; refresh with `scripts/update-spec.sh`. |
 | `skills/living-docs/tests/fixtures/09-okf-canonical/docs/` | [GoogleCloudPlatform/knowledge-catalog](https://github.com/GoogleCloudPlatform/knowledge-catalog) — the `okf/bundles/crypto_bitcoin` example bundle | Apache-2.0. Vendored verbatim as a positive parity fixture (our checker must accept the format author's canonical bundle). Provenance in the fixture's `PROVENANCE.md`. |
+| `living-docs-core/assets/vendor/inter/` | [rsms/inter](https://github.com/rsms/inter) — Inter 4.1 (release zip `Inter-4.1.zip`, sha256 `9883fdd4a49d4fb66bd8177ba6625ef9a64aa45899767dde3d36aa425756b11e`): the Regular and SemiBold TTF and WOFF2 files | SIL Open Font License 1.1; the licence text is `OFL.txt` beside the fonts. Vendored verbatim: the TTFs are embedded in the binary to measure diagram labels, and the WOFF2 files ship in the generated site. |
 
 The OKF spec is vendored **verbatim** so the format rules are usable offline and
 diffable in version control. It is not authored here and is not covered by this

@@ -10,6 +10,7 @@ use page::Card;
 use std::collections::HashMap;
 use std::path::Path;
 
+pub mod diagram;
 mod markdown;
 mod page;
 
