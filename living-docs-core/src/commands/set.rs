@@ -32,9 +32,10 @@ pub struct Applied {
 }
 
 /// A reference is a bare `NNNN`, a `TYPE/NNNN`, or — for the types with no
-/// number — `view/<slug>`, `architecture/<slug>` or `constitution`
-/// ([`find_settable_record`]); those take `description` and `title` only, and
-/// `status` and `owner` are refused ([`refuse_uncarried`]).
+/// number — `view/<slug>`, `architecture/<slug>` or `constitution` (or its
+/// file, `constitution.md`) ([`find_settable_record`]); those take
+/// `description` and `title` only, and `status` and `owner` are refused
+/// ([`refuse_uncarried`]).
 ///
 /// Sets one CLI-owned frontmatter field on a record: `status`, `description`,
 /// `owner`, `title`, or — on an issue only — `tracker`, `labels`,

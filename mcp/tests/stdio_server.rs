@@ -26,6 +26,8 @@ mod legacy_subscriptions;
 mod missing_bundle;
 #[path = "stdio_server/records.rs"]
 mod records;
+#[path = "stdio_server/set_singleton.rs"]
+mod set_singleton;
 #[path = "stdio_server/skills.rs"]
 mod skills;
 #[path = "stdio_server/tasks.rs"]

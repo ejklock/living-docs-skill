@@ -140,15 +140,17 @@ fn leading_number(file_name: &str) -> Option<u32> {
 
 /// [`find_record`] plus the forms `set` alone accepts for the types with no
 /// number: `view/<slug>` or `architecture/<slug>` for an architecture view and
-/// the bare `constitution`; those also return the type's spec. A slug must
-/// already be in slug form, so no reference can step outside the type's
+/// the bare `constitution`, also written as its file (`constitution.md` or
+/// that file's path in the bundle); those also return the type's spec. A slug
+/// must already be in slug form, so no reference can step outside the type's
 /// directory. Numbered references resolve exactly as [`find_record`] does.
 pub(crate) fn find_settable_record(
     store: &dyn DocStore,
     docs_dir: &Path,
     reference: &str,
 ) -> Result<(PathBuf, Option<&'static DocTypeSpec>), String> {
-    let Some((spec, relative)) = named_target(reference)? else {
+    let addressed = singleton_token(docs_dir, reference).unwrap_or(reference);
+    let Some((spec, relative)) = named_target(addressed)? else {
         return find_record(store, docs_dir, reference).map(|path| (path, None));
     };
     let path = docs_dir.join(relative);
@@ -157,6 +159,28 @@ pub(crate) fn find_settable_record(
         return Ok((path, Some(spec)));
     }
     Err(format!("no record found for {reference}"))
+}
+
+/// The type token of the unnumbered singleton whose file a `.md` reference
+/// names (`constitution.md`, or that file's path inside the bundle), so a
+/// singleton is addressed by its path as well as by its token. `None` for
+/// any other reference, a path containing `..` or lying outside the bundle
+/// included, so [`find_record`] refuses it as it always has.
+fn singleton_token(docs_dir: &Path, reference: &str) -> Option<&'static str> {
+    let path = Path::new(reference);
+    if !reference.ends_with(".md") || path.components().any(|part| part == Component::ParentDir) {
+        return None;
+    }
+    let relative = bundle_relative(docs_dir, path)?;
+    let [file_name] = normal_parts(&relative)[..] else {
+        return None;
+    };
+    doc_type::DOC_TYPES
+        .iter()
+        .find_map(|spec| match spec.identity {
+            Identity::Singleton { file } if file == file_name => Some(spec.token),
+            _ => None,
+        })
 }
 
 /// The `DIR/slug` form of a `DIR/slug.md` path whose `DIR` holds a Nested
@@ -228,36 +252,4 @@ fn invalid_type(token: &str) -> String {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_record_path_resolves_by_directory_and_number_prefix() {
-        let parsed = resolve_reference(Path::new("/b/docs"), "issues/0049-any-slug.md");
-        assert_eq!(parsed, Ok((Some("issues"), 49)));
-    }
-
-    #[test]
-    fn a_record_path_under_the_bundle_prefix_resolves() {
-        let parsed = resolve_reference(Path::new("bundle"), "bundle/adr/0001-x.md");
-        assert_eq!(parsed, Ok((Some("adr"), 1)));
-    }
-
-    #[test]
-    fn a_record_path_outside_the_bundle_is_refused() {
-        let err = resolve_reference(Path::new("/b/docs"), "/other/issues/0049-x.md").unwrap_err();
-        assert!(err.contains("outside the bundle"), "got: {err}");
-    }
-
-    #[test]
-    fn a_record_path_without_a_number_is_refused() {
-        let err = resolve_reference(Path::new("/b/docs"), "issues/readme.md").unwrap_err();
-        assert!(err.contains("no record number"), "got: {err}");
-    }
-
-    #[test]
-    fn a_singleton_or_unknown_directory_is_not_a_type_directory() {
-        let err = resolve_reference(Path::new("/b/docs"), "architecture/0001-x.md").unwrap_err();
-        assert!(err.contains("not a type directory"), "got: {err}");
-    }
-}
+mod tests;
