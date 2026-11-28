@@ -16,6 +16,7 @@ timestamp: 2026-11-27T19:32:22Z
 
 
 
+
 - Layout: a sidebar of the record types with their counts beside each page; each type page opens on its index table and shows one record at a time (see the index-table bullet) (owner, 2026-11-27; rewritten 2026-11-28 to match it). Not taken: one running page of every record; three panes (types, list, record). Changes: A1, description.
 - Style: coloured status dots and their word, backlinks and the supersede chain in the record's side rail; the theme opens light with a dark toggle (see the theme-choice bullet) (rewritten 2026-11-28). A print stylesheet is out of scope for now (session, 2026-11-28). Changes: A6, Scope, description.
 - Zoom: clicking a diagram or an image opens a full-screen overlay with wheel zoom, drag to pan and Escape to close, in a small inline script (owner, 2026-11-27). Not taken: React, which needs its runtime inlined in every page or a Node build and would supersede ADR 0090's no-template-engine, small-script limit.
@@ -48,6 +49,7 @@ timestamp: 2026-11-27T19:32:22Z
 - Site build order: the site renderer lands beside the single-page renderer, then the `manage html` slice switches the CLI to it and removes the single page, `--mermaid` and `manage install mermaid`, so each slice stays reviewable (session, 2026-11-28).
 
 - Theme choice (owner, 2026-11-28): the site always opens in the light theme, with a light sidebar, and a toggle in the menu switches to the dark theme; the choice is kept in the browser (`localStorage`). The pages never follow `prefers-color-scheme`, which replaces the earlier light and dark themes from `prefers-color-scheme` in the Style bullet. The light palette default sidebar becomes light (`#f1f1ef` with `#1a1a1a` text and a dark hairline) instead of the Klock black; the dark palette keeps the black sidebar. Not taken: following the system with a light sidebar; a three-state light, dark and automatic switch.
+- Diagram safety and dark text (session, 2026-11-28, after the site review): merman keeps `<img>`, `<image>` and `<a href>` from label HTML, so the site removes every external reference from a diagram's SVG and each page carries a Content-Security-Policy limited to the site's own files; the palette rewrite touches only style rules and colour attributes and prefers content keys, and the near-black text fills merman derives map to `--text`. Changes: S3.C3, S3.C6.
 
 ## Acceptance
 
@@ -64,6 +66,7 @@ timestamp: 2026-11-27T19:32:22Z
 In: `living-docs-core/src/html/`, the Mermaid render, the `manage html` front, the removal of `manage install mermaid` (ADRs 0115 and 0116). Out: a server, a search index, publication, a print stylesheet.
 
 ## Plan
+
 
 Approach: the core renders a pure `Site` (relative path to bytes) from the store and the settings; diagrams come from `html::diagram` (merman 0.11 with the embedded Inter for measurement), record bodies from the existing Markdown renderer with HTML comments dropped; the JavaScript and CSS are embedded assets ported from the owner-accepted prototype, with no template engine and no framework; the CLI front writes the files and owns the output directory. Contracts shared between slices: `settings::load`, `diagram::render`, `diagram::mermaid_config`, `diagram::diagram_id`, `site::render_site`.
 
@@ -82,10 +85,10 @@ Approach: the core renders a pure `Site` (relative path to bytes) from the store
 - S3: the site: overview, one page per registry type, assets, theme with a dark toggle, locale, inline diagrams | files: `living-docs-core/src/html/site.rs`, `living-docs-core/src/html/markdown.rs`, `living-docs-core/src/settings.rs`, `living-docs-core/assets/site/` | after: S2, 0163-S1
   - S3.C1 (A1, A4): the site holds exactly `index.html`, one page per registry type and the six assets; every `href` and `src` resolves; overview counts equal the records per page; an empty type shows its `write new` command; the domain page is the domain glossary.
   - S3.C2 (A1): each record section has its id, title, description, body, status, relative path, backlinks and a link back to its index; a successor links across pages; HTML comments never appear; the title heading is not repeated.
-  - S3.C3 (A3): two Mermaid blocks give two inline SVGs with distinct ids and no mermaid.js; an invalid block shows its escaped source and error; palette colours in the SVG become `var(--key, value)`.
+  - S3.C3 (A3): two Mermaid blocks give two inline SVGs with distinct ids and no mermaid.js; an invalid block shows its escaped source and error; palette colours in the SVG's style rules and colour attributes become `var(--key, value)`, preferring content keys (`text`, `card`, `paper`, `accent`) over sidebar keys when values collide, and never inside label text; the near-black text fills merman derives follow `--text`, so cluster titles stay readable in the dark theme.
   - S3.C4 (A6): `theme.css` holds the light palette on `:root`, the dark one on `[data-theme="dark"]`, the `@font-face` rules and the escaped font stack; a custom accent reaches it; no page reads `prefers-color-scheme`; the toggle and the head script that restores the choice are present; the light sidebar default is `#f1f1ef`.
   - S3.C5 (A5): default settings give `lang="en"` and English strings; `pt-BR` gives `lang="pt-BR"` and Portuguese strings; record titles and bodies are byte-identical in both.
-  - S3.C6 (A2): two renders are byte-identical; no file holds `http://` or `https://` except SVG namespaces, nor the bundle's absolute path.
+  - S3.C6 (A2): two renders are byte-identical; no file holds `http://` or `https://` except SVG namespaces, nor the bundle's absolute path; a diagram label carrying `<img>`, `<image>` or a link to a remote URL renders with no external reference, and each page carries a Content-Security-Policy that allows only the site's own files.
   - S3.C7 (A1): a title holding `</script><script>alert(1)</script>` and quotes and a body holding a raw `<script>` and an `onerror` attribute render escaped in HTML and in `data.js`, with no executable script or handler from the record.
 - S4: `manage html` writes the site to the configured directory, and the single page, `--mermaid` and `manage install mermaid` are removed | files: `cli/src/commands/html.rs`, `cli/src/commands/install.rs`, `cli/src/args/`, `living-docs-core/src/html.rs`, `living-docs-core/src/html/page.rs`, `docs/constitution.md` | after: S3
   - S4.C1 (A1, 0163 A2): without `--out` the site is written to the bundle's `html.out`, or `html` by default; `--out` overrides; an invalid `living-docs.json` exits 1 naming the key and writes nothing; an `--out` that is a regular file is refused.
