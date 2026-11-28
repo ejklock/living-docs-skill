@@ -20,10 +20,13 @@ In: `mcp/src/instructions.rs`, the tool descriptions in `mcp/src/tools.rs`, the 
 ### Decision
 
 
+
 - Each grouped tool takes one flat parameter set with `operation` as an enum, validated by the server (ADR 0118; owner, 2026-11-28, after measuring 6,807 bytes of `oneOf` schemas against 4,025 flat). The owner first kept the `oneOf` of ADR 0078 and reversed it the same day once the measurement showed the flat schema is smaller. Not taken: the `oneOf` schemas; one tool per operation. Changes: Scope, A6, S4.
 - The server instructions say what the server is in searchable words and give one clause per tool saying when to pick it; the authoring rules (record a mid-work choice in the active issue's Decision, the ADR materiality test, the optional record types' triggers) move to the skill the `read` tool's `guide` operation serves, and the instructions point there (session, 2026-11-28). Changes: issue 0165 A3 and S2.C2.
 - `resources/list` pages with a cursor, skills first then records in bundle order, at a fixed page size (session, 2026-11-28).
 - The budget test fixes the measured sizes after the trim as ceilings; a feature that needs room re-measures and resets them in the same commit (lesson 4597 rule 8).
+
+- A refused call (missing or foreign parameter, unknown key or operation) comes back as a tool error result, the channel rmcp 3.12 already uses for its own argument failures, not as a JSON-RPC invalid-params error, so every refusal reaches a client the same way; each refusal carries an example call that succeeds when sent to a seeded bundle (session, 2026-11-28, after review). Changes: none.
 
 ### Acceptance
 
