@@ -1,27 +1,16 @@
-//! Single-file HTML render of a bundle for local reading: read-only, never
-//! served or published, and byte-identical for the same bundle and the same
-//! mermaid.js source.
+//! The records of a bundle read for local HTML reading: the loaded records,
+//! their order and the links between them, shared by the site render.
 
 use crate::check::links::{link_destinations, resolve_destination};
 use crate::record::{self, ExtractedRecord};
 use crate::store::DocStore;
 use crate::{doc_type, frontmatter};
-use page::Card;
 use std::collections::HashMap;
 use std::path::Path;
 
 pub mod diagram;
 mod markdown;
-mod page;
 pub mod site;
-
-/// Where the rendered page takes mermaid.js from.
-pub enum MermaidSource {
-    /// The text of mermaid.js, inlined into the page.
-    Inline(String),
-    /// A script tag for the pinned CDN URL with its subresource-integrity hash.
-    Pinned,
-}
 
 /// A record read from the bundle, with where it sits on the page.
 struct Rec {
@@ -30,27 +19,6 @@ struct Rec {
     full: String,
     kind: String,
     record: ExtractedRecord,
-}
-
-/// Renders every record of the bundle at `bundle` into one self-contained,
-/// deterministic HTML document: records grouped by type then status, each
-/// with its successor and the records that link it. The page never names the
-/// bundle's location.
-pub fn render(store: &dyn DocStore, bundle: &Path, mermaid: &MermaidSource) -> String {
-    let graph = Graph::new(load(store, bundle), &bundle.to_string_lossy());
-    let mut main = String::new();
-    let mut last: Option<(&str, &str)> = None;
-    for (index, rec) in graph.recs.iter().enumerate() {
-        let group = (
-            rec.record.doc_type.as_str(),
-            rec.record.status.as_deref().unwrap_or(""),
-        );
-        main.push_str(&headings(last, Some(group)));
-        last = Some(group);
-        main.push_str(&page::card(&graph.card(index)));
-    }
-    main.push_str(&headings(last, None));
-    page::document(mermaid, &main)
 }
 
 /// The loaded records with the links between them.
@@ -83,69 +51,6 @@ impl Graph {
         let resolved = resolve_destination(&self.recs[index].full, dest, &self.bundle)?;
         self.by_key.get(&resolved).copied()
     }
-
-    fn card(&self, index: usize) -> Card {
-        let rec = &self.recs[index];
-        let resolve = |dest: &str| Some(format!("#{}", self.recs[self.target(index, dest)?].id));
-        Card {
-            id: rec.id.clone(),
-            title: rec.record.title.clone(),
-            meta: meta_of(rec),
-            description: rec.record.description.clone(),
-            successor: successor(&self.recs, index).map(|next| reference(&self.recs[next])),
-            body_html: markdown::to_html(&rec.record.body, &rec.record.title, &resolve),
-            backlinks: self.inbound[index]
-                .iter()
-                .map(|&n| reference(&self.recs[n]))
-                .collect(),
-        }
-    }
-}
-
-/// The group sections closing and opening between `last` and `now` (`None`
-/// at the end of the page). A type section wraps its status sections and each
-/// wraps its records, so the filter can hide a heading with its emptied group.
-fn headings(last: Option<(&str, &str)>, now: Option<(&str, &str)>) -> String {
-    let type_changes = type_of(last) != type_of(now);
-    let status_changes = type_changes || !same_group(last, now.unwrap_or_default());
-    let mut out = String::new();
-    if let Some((_, status)) = last {
-        if status_changes && !status.is_empty() {
-            out.push_str(page::GROUP_CLOSE);
-        }
-        if type_changes {
-            out.push_str(page::GROUP_CLOSE);
-        }
-    }
-    let Some((doc_type, status)) = now else {
-        return out;
-    };
-    if type_changes {
-        out.push_str(&page::group_open(2, doc_type));
-    }
-    if status_changes && !status.is_empty() {
-        out.push_str(&page::group_open(3, status));
-    }
-    out
-}
-
-fn type_of<'a>(group: Option<(&'a str, &str)>) -> Option<&'a str> {
-    group.map(|(doc_type, _)| doc_type)
-}
-
-fn same_group(last: Option<(&str, &str)>, now: (&str, &str)) -> bool {
-    last.is_some_and(|(doc_type, status)| doc_type == now.0 && status.eq_ignore_ascii_case(now.1))
-}
-
-fn reference(rec: &Rec) -> (String, String) {
-    (rec.id.clone(), rec.record.title.clone())
-}
-
-fn meta_of(rec: &Rec) -> String {
-    let mut parts = vec![rec.rel.clone()];
-    parts.extend(rec.record.status.clone().filter(|s| !s.is_empty()));
-    parts.extend(Some(rec.kind.clone()).filter(|k| !k.is_empty()));
-    parts.join(" | ")
 }
 
 /// Every record of the bundle in page order: type by the registry's order,
@@ -283,6 +188,3 @@ fn successor(recs: &[Rec], index: usize) -> Option<usize> {
         })
     })
 }
-
-#[cfg(test)]
-mod tests;

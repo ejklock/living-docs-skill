@@ -33,14 +33,11 @@ pub(crate) enum ManageCmd {
     },
     #[command(about = help::HTML_ABOUT, long_about = None, after_help = help::with_exit_codes(help::HTML_EXAMPLES))]
     Html {
-        /// Where to write the page; default .living-docs/html/index.html
-        /// under the current directory. Parent directories are created.
-        #[arg(long, value_name = "PATH")]
+        /// The directory to write the site into; default the bundle's
+        /// `html.out` setting (`html` below the bundle root). Created when
+        /// missing; a relative path starts at the current directory.
+        #[arg(long, value_name = "DIR")]
         out: Option<PathBuf>,
-        /// The mermaid.js file to inline; without it the installed copy is
-        /// used, else the pinned CDN script tag.
-        #[arg(long, value_name = "PATH")]
-        mermaid: Option<PathBuf>,
     },
     #[command(about = help::VIEW_ABOUT, long_about = None, after_help = help::with_exit_codes(help::VIEW_EXAMPLES))]
     View {

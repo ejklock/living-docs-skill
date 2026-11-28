@@ -1,9 +1,8 @@
-//! Markdown body to HTML for the single-file render and the reading site. Raw
-//! HTML in a body is shown as escaped text, never emitted as markup; images are
-//! reduced to their alt text so the page loads nothing; a link keeps only a
-//! web, mail, fragment or relative destination; a `mermaid` fence becomes a
-//! diagram container holding its escaped source, or, for the site, the drawn
-//! diagram; the site also drops HTML comments.
+//! Markdown body to HTML for the reading site. Raw HTML in a body is shown as
+//! escaped text, never emitted as markup; images are reduced to their alt text
+//! so the page loads nothing; a link keeps only a web, mail, fragment or
+//! relative destination; a `mermaid` fence becomes the drawn diagram; HTML
+//! comments are dropped.
 
 use pulldown_cmark::{
     html::push_html, CodeBlockKind, Event, HeadingLevel, Options, Parser, Tag, TagEnd,
@@ -18,14 +17,6 @@ pub(super) fn escape(text: &str) -> String {
     }
 }
 
-/// Renders `body` for the single-file page: a `mermaid` fence becomes a
-/// container holding its escaped source, and a leading heading equal to
-/// `title` is dropped because the card already shows it. `resolve` maps a
-/// link destination to the href of the bundle record it names, if any.
-pub(super) fn to_html(body: &str, title: &str, resolve: &dyn Fn(&str) -> Option<String>) -> String {
-    convert(body, title, resolve, None, same_title)
-}
-
 /// Renders `body` for the reading site: a `mermaid` fence becomes whatever
 /// `draw` returns for its source, an HTML comment is dropped, and a leading
 /// heading that ends with `title` is dropped because the page shows the
@@ -37,18 +28,6 @@ pub(super) fn to_site_html(
     resolve: &dyn Fn(&str) -> Option<String>,
     draw: &mut dyn FnMut(&str) -> String,
 ) -> String {
-    convert(body, title, resolve, Some(draw), ends_with_title)
-}
-
-type TitleMatch = fn(&str, &str) -> bool;
-
-fn convert<'a>(
-    body: &str,
-    title: &str,
-    resolve: &'a dyn Fn(&str) -> Option<String>,
-    draw: Option<&'a mut dyn FnMut(&str) -> String>,
-    repeats_title: TitleMatch,
-) -> String {
     let options = Options::ENABLE_TABLES | Options::ENABLE_STRIKETHROUGH;
     let parsed = Parser::new_ext(body, options).collect();
     let mut builder = Builder {
@@ -58,7 +37,7 @@ fn convert<'a>(
         fence: None,
         html_block: None,
     };
-    for event in without_repeated_title(parsed, title, repeats_title) {
+    for event in without_repeated_title(parsed, title) {
         builder.push(event);
     }
     let mut out = String::new();
@@ -70,32 +49,21 @@ fn convert<'a>(
 /// being read.
 struct Builder<'a, 'e> {
     resolve: &'a dyn Fn(&str) -> Option<String>,
-    draw: Option<&'a mut dyn FnMut(&str) -> String>,
+    draw: &'a mut dyn FnMut(&str) -> String,
     events: Vec<Event<'e>>,
     fence: Option<String>,
     html_block: Option<String>,
 }
 
 impl<'e> Builder<'_, 'e> {
+    /// A fence's code is collected for drawing and raw HTML is shown as text
+    /// without its comments.
     fn push(&mut self, event: Event<'e>) {
         match event {
             Event::Start(Tag::CodeBlock(CodeBlockKind::Fenced(info))) if is_mermaid(&info) => {
                 self.fence = Some(String::new());
-                if self.draw.is_none() {
-                    self.events
-                        .push(Event::Html("<pre class=\"mermaid\">".into()));
-                }
             }
             Event::End(TagEnd::CodeBlock) if self.fence.is_some() => self.close_fence(),
-            other if self.draw.is_some() => self.push_site(other),
-            other => self.events.extend(neutralise(other, self.resolve)),
-        }
-    }
-
-    /// The site's extra handling: a fence's code is collected for drawing and
-    /// raw HTML is shown as text without its comments.
-    fn push_site(&mut self, event: Event<'e>) {
-        match event {
             Event::Text(text) if self.fence.is_some() => {
                 self.fence.iter_mut().for_each(|code| code.push_str(&text));
             }
@@ -116,11 +84,8 @@ impl<'e> Builder<'_, 'e> {
 
     fn close_fence(&mut self) {
         let code = self.fence.take().unwrap_or_default();
-        let closing = match self.draw.as_mut() {
-            Some(draw) => draw(&code),
-            None => "</pre>\n".to_string(),
-        };
-        self.events.push(Event::Html(closing.into()));
+        let drawn = (self.draw)(&code);
+        self.events.push(Event::Html(drawn.into()));
     }
 
     /// Raw HTML shown as text with its comments removed; nothing when only
@@ -149,10 +114,6 @@ fn without_comments(text: &str) -> String {
     out
 }
 
-fn same_title(heading: &str, title: &str) -> bool {
-    heading.trim() == title.trim()
-}
-
 /// Whether `heading` is the title or the title after a number or label, such
 /// as `0115. <title>`.
 fn ends_with_title(heading: &str, title: &str) -> bool {
@@ -165,12 +126,8 @@ fn ends_with_title(heading: &str, title: &str) -> bool {
     })
 }
 
-/// `events` minus a first heading whose text `repeats_title`.
-fn without_repeated_title<'a>(
-    mut events: Vec<Event<'a>>,
-    title: &str,
-    repeats_title: TitleMatch,
-) -> Vec<Event<'a>> {
+/// `events` minus a first heading whose text ends with `title`.
+fn without_repeated_title<'a>(mut events: Vec<Event<'a>>, title: &str) -> Vec<Event<'a>> {
     if !matches!(events.first(), Some(Event::Start(Tag::Heading { .. }))) {
         return events;
     }
@@ -187,7 +144,7 @@ fn without_repeated_title<'a>(
             _ => None,
         })
         .collect();
-    if repeats_title(&text, title) {
+    if ends_with_title(&text, title) {
         events.drain(..=end);
     }
     events

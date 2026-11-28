@@ -37,6 +37,16 @@ fn deterministic_output_without_external_urls_or_the_bundle_path() {
 }
 
 #[test]
+fn deterministic_output_carries_no_date_or_time() {
+    let files = mixed();
+    let stamp = Regex::new(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}|\d{2}:\d{2}:\d{2}").unwrap();
+    for (path, bytes) in &render(&files).files {
+        let content = String::from_utf8_lossy(bytes);
+        assert!(!stamp.is_match(&content), "{path:?}");
+    }
+}
+
+#[test]
 fn deterministic_diagram_labels_never_reference_a_remote_url() {
     for label in REMOTE_LABELS {
         let body = format!("```mermaid\ngraph TD; A[\"{label}\"]-->B\n```");

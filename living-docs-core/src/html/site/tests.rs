@@ -4,6 +4,7 @@ use crate::test_support::MapStore;
 use regex::Regex;
 use std::collections::BTreeSet;
 
+mod body;
 mod deterministic;
 mod diagrams;
 mod hostile;
