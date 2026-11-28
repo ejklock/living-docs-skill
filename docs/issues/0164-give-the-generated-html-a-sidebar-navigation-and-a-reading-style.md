@@ -20,6 +20,7 @@ timestamp: 2026-11-27T19:32:22Z
 
 
 
+
 - Layout: a sticky sidebar holding the filter and a tree of types, each with its statuses and record counts, linking to anchors in a running page of records on the right; the sidebar marks the group in view (owner, 2026-11-27). Not taken: one record at a time behind hash navigation; three panes (types, list, record).
 - Style: light and dark themes from `prefers-color-scheme`, a readable line length, coloured status badges, metadata as chips, backlinks and the supersede chain in a record footer, and a print stylesheet that hides the sidebar.
 - Zoom: clicking a diagram or an image opens a full-screen overlay with wheel zoom, drag to pan and Escape to close, in a small inline script (owner, 2026-11-27). Not taken: React, which needs its runtime inlined in every page or a Node build and would supersede ADR 0090's no-template-engine, small-script limit.
@@ -43,6 +44,8 @@ timestamp: 2026-11-27T19:32:22Z
 - Measured impact of `merman-core` 0.7.0 to 0.11.0 on `check --mermaid-only` (first slice, 2026-11-28): relent (262 diagrams) gains one rejection, `docs/issues/0040-extract-design-system-package.md:22` (unquoted `@` in a flowchart label); muxy (37) gains three rejections, `docs/developer/architecture/ai-usage.md:7`, `docs/features/source-control.md:5`, `docs/features/tabs-and-splits.md:5` (unquoted `@` or structural characters), and one acceptance; active-collab-cli (26) gains three acceptances; agent-memory (74) and this repository (2) are unchanged. 0.11 also rejects the bare-word arrow target the corpus pinned as a 0.7 leniency, which mermaid.js rejects too. The release notes of the version carrying it name the four new rejections and the fix (quote the label).
 
 - `merman-core` 0.11 is built with `all-diagrams`, so `check` also accepts the beta families 0.7 rejected (`wardley-beta`, `agentflow-beta`, `swimlane-beta`, `cynefin-beta`, `usecase-beta`, `railroad-beta`) and the render draws them, though GitHub's mermaid.js may not (owner, 2026-11-28). Not taken: listing only the families 0.7 accepted, which kept the accepted set and a smaller binary. The release binary grows from 18.1 MB to 22.5 MB; serde, serde_json, indexmap and thiserror move by a patch version, forced by the 0.11 minimums.
+
+- `pulldown-cmark` moves from `=0.13.4` to `=0.13.6`, a patch release that `merman` 0.11 requires through `merman-ascii`; the render slice proves `manage html` output byte-identical before and after (session, 2026-11-28). Not taken: depending on `merman-render` and `merman-export` instead of the `merman` facade, which pins two crates where one does.
 
 ## Acceptance
 
