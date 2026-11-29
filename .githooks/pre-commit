@@ -16,6 +16,15 @@
 # advised, never a reason to fail the commit, and a commit with no finding
 # prints nothing. CI still runs the full gate.
 # LIVING_DOCS_REQUIRE_OWNER=1 requires an owner on the records checked.
+#
+# When the check passes and the commit stages a path of the bundle, the hook
+# then runs `living-docs manage html --only-if-configured`: a bundle whose
+# living-docs.json configures `html` gets its reading site regenerated and
+# that one directory staged with the commit, and a bundle without `html` sees
+# no change. A failing render (an invalid living-docs.json, an unwritable
+# directory) fails the commit with the CLI's message and stages nothing. An
+# unstaged change to the bundle outside the site directory is noted on
+# standard error, since the site follows the working copy.
 
 set -u
 
@@ -29,6 +38,24 @@ resolve_bin() {
   elif command -v living-docs >/dev/null 2>&1; then
     command -v living-docs
   fi
+}
+
+refresh_site() {
+  local out path
+  [ -n "$(git diff --cached --name-only -- "$BUNDLE" 2>/dev/null)" ] || return 0
+  out="$("$BIN" --docs-dir "$BUNDLE" manage html --only-if-configured --plain)" || return 1
+  [ -n "$out" ] || return 0
+  git add -A -- "$out" || return 1
+  while IFS= read -r path; do
+    case "$path" in
+      "$out"/*) ;;
+      *)
+        echo "living-docs pre-commit: the site follows the working copy, which has unstaged changes in $BUNDLE." >&2
+        break
+        ;;
+    esac
+  done < <(git diff --name-only -- "$BUNDLE")
+  return 0
 }
 
 BIN="$(resolve_bin)"
@@ -66,11 +93,17 @@ if [ "${LIVING_DOCS_CHECK_CHANGED_ONLY:-0}" = "1" ]; then
   STATUS=$?
   if [ "$STATUS" -eq 0 ]; then
     case "$REPORT" in
-      *'"violations":[],"advisories":[]'*) exit 0 ;;
+      *'"violations":[],"advisories":[]'*)
+        refresh_site
+        exit $?
+        ;;
     esac
   fi
-  "$BIN" "${ARGS[@]}" --plain ${STAGED[@]+"${STAGED[@]}"} --changed-inputs-from - -- "$BUNDLE" < "$LIST"
+  "$BIN" "${ARGS[@]}" --plain ${STAGED[@]+"${STAGED[@]}"} --changed-inputs-from - -- "$BUNDLE" < "$LIST" || exit $?
+  refresh_site
   exit $?
 fi
 
-exec "$BIN" "${ARGS[@]}" --plain "$BUNDLE"
+"$BIN" "${ARGS[@]}" --plain "$BUNDLE" || exit $?
+refresh_site
+exit $?

@@ -176,6 +176,7 @@ pub(crate) const HTML_ABOUT: &str =
 pub(crate) const HTML_EXAMPLES: &[&str] = &[
     "living-docs manage html",
     "living-docs manage html --out site",
+    "living-docs manage html --only-if-configured",
 ];
 
 pub(crate) const VIEW_ABOUT: &str =

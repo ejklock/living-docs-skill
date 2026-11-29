@@ -120,7 +120,10 @@ fn run_manage(docs_dir: &Path, operation: ManageCmd, mode: OutputMode, quiet: bo
     match operation {
         ManageCmd::Index { doc_type } => commands::index::run_index(docs_dir, doc_type, mode),
         ManageCmd::Fmt { paths, check } => commands::fmt::run_fmt(docs_dir, paths, check, mode),
-        ManageCmd::Html { out } => commands::html::run_html(docs_dir, out, mode),
+        ManageCmd::Html {
+            out,
+            only_if_configured,
+        } => commands::html::run_html(docs_dir, out, only_if_configured, mode),
         ManageCmd::View {
             view,
             export: Some(ExportFormat::Tla),

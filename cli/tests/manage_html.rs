@@ -269,3 +269,32 @@ fn manage_help_lists_html_and_the_root_verbs_are_unchanged() {
         .collect();
     assert_eq!(verbs, ["write", "read", "manage", "check", "mcp"]);
 }
+
+#[test]
+fn only_if_configured_writes_and_prints_nothing_without_an_html_key() {
+    let project = Project::new();
+    for flag in ["--plain", "--json"] {
+        let output = project.html(&["--only-if-configured", flag]);
+
+        assert!(output.status.success(), "{}", stderr_of(&output));
+        assert_eq!(stdout_of(&output), "");
+        assert_eq!(stderr_of(&output), "");
+    }
+    assert!(!project.docs().join("html").exists());
+}
+
+#[test]
+fn only_if_configured_renders_like_manage_html_when_html_is_configured() {
+    let project = Project::new();
+    project.config(r#"{"html":{"out":"site"}}"#);
+    let output = project.html(&["--only-if-configured", "--plain"]);
+    assert!(output.status.success(), "{}", stderr_of(&output));
+    assert!(stdout_of(&output).trim_end().ends_with("site"));
+    assert!(project.docs().join("site/index.html").is_file());
+}
+
+#[test]
+fn only_if_configured_conflicts_with_out() {
+    let output = Project::new().html(&["--only-if-configured", "--out", "x"]);
+    assert_eq!(output.status.code(), Some(2));
+}

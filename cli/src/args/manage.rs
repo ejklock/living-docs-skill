@@ -38,6 +38,10 @@ pub(crate) enum ManageCmd {
         /// missing; a relative path starts at the current directory.
         #[arg(long, value_name = "DIR")]
         out: Option<PathBuf>,
+        /// Write nothing, print nothing and exit 0 when the bundle's settings
+        /// have no `html` key; otherwise behave as without this flag.
+        #[arg(long, conflicts_with = "out")]
+        only_if_configured: bool,
     },
     #[command(about = help::VIEW_ABOUT, long_about = None, after_help = help::with_exit_codes(help::VIEW_EXAMPLES))]
     View {
