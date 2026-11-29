@@ -21,11 +21,12 @@ The owner asks whether the docs still match the code, or wants a drift review be
 From the repository root, with `bash` and `jq` 1.6 or newer on the PATH:
 
 ```
-bash <skill dir>/scripts/drift.sh [--docs-dir DIR] [--root DIR] [--out DIR]
+bash <skill dir>/scripts/drift.sh [--docs-dir DIR] [--root DIR] [--out DIR] [--records PATH[,PATH...]]
 ```
 
 - `--docs-dir`: the bundle (default `<root>/docs`).
 - `--root`: the repository root that code anchors resolve under (default `.`).
+- `--records`: judge only the named records, given as paths relative to the bundle (`adr/0007-x.md`), comma-separated or repeated. Each must be in scope; a name that is missing or out of scope exits `2` before any judge call. Records stay in sorted order whatever the order named.
 - `--out`: where the report goes (default `<root>/.living-docs/drift`, outside the bundle so `check` never sees it; the driver puts a `.gitignore` containing `*` in that default directory when it has none, so git never lists a report).
 
 ## Configuration
@@ -37,9 +38,10 @@ bash <skill dir>/scripts/drift.sh [--docs-dir DIR] [--root DIR] [--out DIR]
 
 One judge call per in-scope record, found by reading the bundle's files directly:
 
-- `anchors` mode: architecture views (`architecture/*.md`), the constitution, and issues whose `status:` is not `closed` or `done`. The report lists each cited anchor's result.
-- `adherence` mode: ADRs with status `Accepted`. The judge asks only whether the code still follows the decision; the report never lists anchor results, because a path an ADR cites is history.
-- Not sent: superseded, deprecated and proposed ADRs, closed and done issues.
+Every record is judged in one mode, `anchors`: the record is kept in place and must describe the code as it is now. The report lists each cited anchor's result.
+
+- In scope: architecture views (`architecture/*.md`), the constitution, ADRs in force (status `Accepted` or `Proposed`; an Accepted ADR is a living record, edited in place) and issues whose `status:` is not `closed` or `done`.
+- Not sent: superseded and deprecated ADRs, closed and done issues.
 
 An anchor is a backticked repository path, optionally followed by ` › ` and a backticked symbol, outside fenced code blocks (at most 20 per record). Results:
 
@@ -57,7 +59,7 @@ Each readable cited file contributes its first 200 lines to the payload (`trunca
 
 ## Read the report
 
-`<out>/<YYYY-MM-DD>-drift-report.md`; a second run the same day replaces it. The header records the full judge command line, so never put a token or secret in that command; pass it through the environment instead. Each record section gives the record path (relative to the bundle), the SHA-256 of the exact payload sent, the anchor results (anchors mode only) and the verdict:
+`<out>/<YYYY-MM-DD>-drift-report.md`; a second run the same day replaces it. The header records the full judge command line, so never put a token or secret in that command; pass it through the environment instead. Each record section gives the record path (relative to the bundle), the SHA-256 of the exact payload sent, the anchor results and the verdict:
 
 - `no_drift`: the judge found nothing.
 - `drift`: findings, each of kind `missing_feature`, `incomplete_model`, `logic_shortcut` or `architectural_divergence`, with a summary and a cited path.

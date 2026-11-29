@@ -35,14 +35,16 @@ pub struct Applied {
 /// number — `view/<slug>`, `architecture/<slug>` or `constitution` (or its
 /// file, `constitution.md`) ([`find_settable_record`]); those take
 /// `description` and `title` only, and `status` and `owner` are refused
-/// ([`refuse_uncarried`]).
+/// ([`refuse_uncarried`]). A domain record or the glossary is also addressed
+/// by its path (`context/…/x.md`, with the bundle prefix, a leading `./` or
+/// absolute).
 ///
 /// Sets one CLI-owned frontmatter field on a record: `status`, `description`,
 /// `owner`, `title`, or — on an issue only — `tracker`, `labels`,
 /// `blocked_by` ([`issue_keys`]: `tracker` is one scalar, the other two take
 /// a comma-separated value written as a flow list). Record resolution
 /// ([`find_settable_record`], which extends `find_record`'s bare `NNNN` and
-/// type-qualified `TYPE/NNNN` references) and the frontmatter
+/// type-qualified `TYPE/NNNN` references, and takes the nested record paths) and the frontmatter
 /// write ([`set_frontmatter_fields_expecting`]) are shared with `supersede`. Only
 /// `status` carries a vocabulary constraint (validated against the record's
 /// own type, `Superseded` reserved for `supersede`); `description`/`owner`
@@ -143,8 +145,10 @@ fn settle_in_place(
 /// heading is matched the way `check` matches a required section. The
 /// frontmatter is not touched; the callout is reconciled and the type's index
 /// refreshed like every other key. A blank or multi-line `heading` is
-/// refused before anything is written, and so is a replacement that would
-/// drop child headings the new text does not carry.
+/// refused before anything is written, and so is a heading the record holds
+/// twice at one level, one it holds only in an extended `Name (…)` form, and a
+/// replacement that would drop child headings the new text does not carry. A
+/// leading copy of the heading in `text` is dropped.
 pub fn apply_section(
     store: &dyn DocStore,
     docs_dir: &Path,
@@ -160,8 +164,13 @@ pub fn apply_section(
     let store: &dyn DocStore = &LineEndingStore::new(store, false);
     let contents = store.read(&path).map_err(|e| e.to_string())?;
     refuse_unparseable_contents(&path, &contents)?;
-    refuse_dropped_children(&contents, heading.trim(), text)?;
-    let updated = sections::replace_or_append_section(&contents, heading.trim(), text);
+    let heading = heading.trim();
+    if let Some(reason) = sections::section_refusal(&contents, heading) {
+        return Err(reason);
+    }
+    let text = sections::without_leading_heading(&contents, heading, text);
+    refuse_dropped_children(&contents, heading, text)?;
+    let updated = sections::replace_or_append_section(&contents, heading, text);
     store.write(&path, &updated).map_err(|e| e.to_string())?;
     settle_in_place(store, docs_dir, path)
 }

@@ -26,7 +26,9 @@ pub(crate) enum WriteCmd {
         /// Reads the value, or for `section` the text under the heading, from
         /// this file or from standard input for `-`. `section` replaces the
         /// named body section or appends it when absent; a section with child
-        /// headings is refused, exit 2, unless the text carries each of them.
+        /// headings is refused, exit 2, unless the text carries each of them,
+        /// and so is a heading present twice at one level or only extended as
+        /// `Name (…)`. A first line repeating the heading is dropped.
         #[arg(long, value_name = "PATH")]
         from: Option<String>,
     },

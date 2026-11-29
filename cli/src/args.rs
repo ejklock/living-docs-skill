@@ -16,6 +16,8 @@ mod help;
 mod help_json;
 #[path = "args/manage.rs"]
 mod manage;
+#[path = "removed_verbs.rs"]
+mod removed_verbs;
 #[path = "split_reference.rs"]
 pub(crate) mod split_reference;
 #[path = "args/sub.rs"]
@@ -48,9 +50,11 @@ fn exit_with(err: &clap::Error, command: &clap::Command, argv: &[std::ffi::OsStr
             std::process::exit(err.exit_code());
         }
     }
-    let hint = (err.kind() == ErrorKind::UnknownArgument)
-        .then(|| split_reference::hint(argv))
-        .flatten();
+    let hint = match err.kind() {
+        ErrorKind::UnknownArgument => split_reference::hint(argv),
+        ErrorKind::InvalidSubcommand => removed_verbs::hint(argv),
+        _ => None,
+    };
     if let Some(hint) = hint {
         let _ = err.print();
         eprintln!("{hint}");

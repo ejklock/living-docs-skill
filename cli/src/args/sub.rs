@@ -65,8 +65,9 @@ pub(crate) struct CheckArgs {
     pub(crate) changed_inputs_from: Option<String>,
     /// Lists every advisory after the per-kind summary instead of the
     /// summary alone, and prints the arm-the-hooks hint on stderr when no
-    /// pre-commit doc-gate is armed (also in JSON mode); the JSON output
-    /// itself is unaffected.
+    /// pre-commit doc-gate is armed, and notes each installed hook that
+    /// differs from the copy this binary ships (also in JSON mode); the JSON
+    /// output itself is unaffected.
     #[arg(long)]
     pub(crate) advisories: bool,
 }

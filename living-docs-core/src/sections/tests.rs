@@ -284,6 +284,15 @@ fn a_carried_copy_in_another_case_consumes_one_of_two_same_named_children() {
 }
 
 #[test]
+fn a_fenced_heading_is_no_repeat_and_repeat_lines_are_the_file_lines() {
+    let fenced = "## D\n\n```\n## D\n```\n";
+    assert_eq!(section_refusal(fenced, "D"), None);
+    assert_eq!(replace_or_append_section(fenced, "D", "n"), "## D\n\nn\n");
+    let reason = section_refusal("# T\n\n## D\n\na\n\n## D\n", "D").unwrap();
+    assert!(reason.contains("on lines 3, 7;"), "{reason}");
+}
+
+#[test]
 fn a_carried_copy_at_one_level_does_not_consume_the_same_name_at_another_level() {
     let section = "s\n\n#### Example\n\nx\n\n##### Example\n\ny\n";
     assert_eq!(missing(section, "n\n\n#### Example\n"), ["##### Example"]);

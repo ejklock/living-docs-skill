@@ -211,3 +211,90 @@ fn contract_failing_bundle_keeps_stdout_and_exit_one_with_and_without_a_gate() {
     assert_eq!(armed.status.code(), Some(1));
     assert_eq!(bare.stdout, armed.stdout);
 }
+
+const STALE_HOOK: &str = ".living-docs/hooks/session-context.sh";
+fn installed_repo(label: &str) -> Scratch {
+    let dir = repo(label);
+    let out = living_docs(&dir, &["manage", "install", "hooks"]);
+    assert!(out.status.success());
+    dir
+}
+
+fn assert_silent(dir: &Path, args: &[&str]) {
+    let err = stderr(&living_docs(dir, args));
+    assert!(!err.contains(HINT), "stderr: {err}");
+}
+
+fn make_stale(repo: &Path, relative: &str) {
+    let path = repo.join(relative);
+    let body = fs::read_to_string(&path).unwrap();
+    fs::write(&path, body + "# edited by an older release\n").unwrap();
+}
+
+#[test]
+fn installed_hook_matching_the_embedded_copy_prints_no_note() {
+    let dir = installed_repo("hook-identical");
+    assert_silent(&dir, &["check", "--advisories", "docs"]);
+}
+
+#[test]
+fn installed_hook_that_differs_prints_one_note_naming_the_file() {
+    let dir = installed_repo("hook-stale");
+    make_stale(&dir, STALE_HOOK);
+    let err = stderr(&living_docs(&dir, &["check", "--advisories", "docs"]));
+    assert_eq!(err.matches(HINT).count(), 1, "stderr: {err}");
+    assert!(err.contains("session-context.sh"), "stderr: {err}");
+}
+
+#[test]
+fn installed_hook_that_differs_prints_nothing_without_advisories() {
+    let dir = installed_repo("hook-stale-plain");
+    make_stale(&dir, STALE_HOOK);
+    assert_silent(&dir, &["check", "docs"]);
+}
+
+#[test]
+fn installed_hook_note_keeps_the_json_report_and_exit_code() {
+    let dir = installed_repo("hook-json");
+    let args = ["check", "--json", "--advisories", "docs"];
+    let fresh = living_docs(&dir, &args);
+    make_stale(&dir, STALE_HOOK);
+    let stale = living_docs(&dir, &args);
+    assert!(stderr(&stale).contains(HINT));
+    assert_eq!(fresh.stdout, stale.stdout);
+    assert_eq!(fresh.status.code(), stale.status.code());
+}
+
+#[test]
+fn installed_hook_note_is_silenced_by_quiet() {
+    let dir = installed_repo("hook-quiet");
+    make_stale(&dir, STALE_HOOK);
+    assert_silent(&dir, &["--quiet", "check", "--advisories", "docs"]);
+}
+
+#[test]
+fn installed_hook_note_covers_the_pre_commit_copy() {
+    let dir = installed_repo("hook-pre-commit");
+    make_stale(&dir, ".githooks/pre-commit");
+    let err = stderr(&living_docs(&dir, &["check", "--advisories", "docs"]));
+    assert_eq!(err.matches(HINT).count(), 1, "stderr: {err}");
+    assert!(err.contains(".githooks/pre-commit"), "stderr: {err}");
+}
+
+#[test]
+fn installed_hook_note_skips_a_hand_written_pre_commit() {
+    let dir = installed_repo("hook-foreign-pre-commit");
+    fs::write(dir.join(".githooks/pre-commit"), RUNS_CHECK).unwrap();
+    assert_silent(&dir, &["check", "--advisories", "docs"]);
+}
+
+#[test]
+fn installed_hook_absent_when_no_hooks_are_installed_or_outside_git() {
+    let dir = repo("hook-none");
+    write_pre_commit(&dir, RUNS_CHECK);
+    assert_silent(&dir, &["check", "--advisories", "docs"]);
+    let outside = temp_dir("hook-no-git");
+    fs::create_dir_all(outside.join(".living-docs/hooks")).unwrap();
+    fs::write(outside.join(STALE_HOOK), "#!/bin/sh\n").unwrap();
+    assert_silent(&outside, &["check", "--advisories", "docs"]);
+}

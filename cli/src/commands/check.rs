@@ -53,6 +53,7 @@ pub(crate) fn run_check(
     }
     if verbosity.list_advisories {
         note_missing_doc_gate(&bundle, verbosity.quiet);
+        note_stale_hooks(&bundle, verbosity.quiet);
     }
     if report.ok {
         ExitCode::SUCCESS
@@ -78,6 +79,18 @@ fn note_missing_doc_gate(bundle: &Path, quiet: bool) {
         output::note(
             quiet,
             "living-docs check: no pre-commit doc-gate is armed in this repository; run `living-docs manage install hooks` to enforce it at commit",
+        );
+    }
+}
+
+/// Names on stderr each installed hook file whose bytes differ from the copy
+/// this binary embeds and suggests `manage install hooks`; `run_check` asks
+/// only under `--advisories`. Silent outside a git repository and under `--quiet`.
+fn note_stale_hooks(bundle: &Path, quiet: bool) {
+    for hook in crate::doc_gate::stale_hooks(bundle) {
+        output::note(
+            quiet,
+            &format!("living-docs check: installed hook {hook} differs from this binary's copy; run `living-docs manage install hooks` to refresh it"),
         );
     }
 }
