@@ -116,20 +116,14 @@ fn set_help_names_the_keys_and_every_registered_status_vocabulary() {
         );
         assert!(help.contains(&expected), "missing '{expected}':\n{help}");
     }
-    assert!(
-        help.contains("Superseded is set only by `write supersede`"),
-        "{help}"
-    );
+    assert!(help.contains("retire a record with `Deprecated`"), "{help}");
 }
 
 #[test]
-fn set_and_supersede_help_state_the_three_reference_forms() {
-    for verb in ["set", "supersede"] {
-        let help = plain_help(&["write", verb]);
-        assert!(help.contains("NNNN"), "{verb}:\n{help}");
-        assert!(help.contains("TYPE/NNNN"), "{verb}:\n{help}");
-        assert!(help.contains("directory name"), "{verb}:\n{help}");
-        assert!(help.contains(".md"), "{verb}:\n{help}");
+fn set_help_states_the_three_reference_forms() {
+    let help = plain_help(&["write", "set"]);
+    for form in ["NNNN", "TYPE/NNNN", "directory name", ".md"] {
+        assert!(help.contains(form), "{form}:\n{help}");
     }
 }
 

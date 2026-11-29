@@ -40,9 +40,6 @@ fn quotes_a_scalar_that_would_read_as_another_type() {
         let scalar = format_scalar(value);
         assert!(scalar.starts_with('"'), "{value}: {scalar}");
         assert_eq!(read_string(&format!("k: {scalar}")).as_deref(), Some(value));
-        let list = format_flow_list(&[value]);
-        assert!(list.starts_with("[\""), "{value}: {list}");
-        assert_eq!(read_string(&format!("k: {list}")).as_deref(), Some(value));
     }
 }
 
@@ -68,7 +65,6 @@ fn a_value_the_previous_writer_accepted_keeps_its_bytes() {
 fn leaves_integers_zero_padded_digits_and_words_unquoted() {
     for value in LEFT_PLAIN {
         assert_eq!(format_scalar(value), value);
-        assert_eq!(format_flow_list(&[value]), format!("[{value}]"));
         assert_eq!(format_strict_flow_list(&[value]), format!("[{value}]"));
     }
 }
@@ -76,13 +72,9 @@ fn leaves_integers_zero_padded_digits_and_words_unquoted() {
 #[test]
 fn quotes_digits_beyond_what_a_number_can_hold_and_reads_them_back() {
     for value in ["12345678901234567890123", "18446744073709551616"] {
-        for list in [
-            format_flow_list(&[value]),
-            format_strict_flow_list(&[value]),
-        ] {
-            assert_eq!(list, format!("[\"{value}\"]"));
-            assert_eq!(read_string(&format!("k: {list}")).as_deref(), Some(value));
-        }
+        let list = format_strict_flow_list(&[value]);
+        assert_eq!(list, format!("[\"{value}\"]"));
+        assert_eq!(read_string(&format!("k: {list}")).as_deref(), Some(value));
     }
     assert_eq!(
         format_strict_flow_list(&["18446744073709551615"]),

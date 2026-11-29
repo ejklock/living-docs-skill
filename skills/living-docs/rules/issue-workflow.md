@@ -23,7 +23,7 @@ A good issue body states, in order:
 - **Plan** (optional) — opens with the approach: how the issue is done, unsliced, citing the `A` bullets it serves and the contracts its slices share (an approach expensive to reverse is an ADR). When slicing is known, the slice ledger follows: one `S<n>: <behavior> | files: … | after: …` line per slice and, under it, before the slice's first dispatch, its criteria as `S<n>.C<m> (A<k>): behavior with its deciding and hostile cases`; after the delivery passes review each criterion gains `proof: <command> @ <commit>`. The brief of task `<issue>-S<n>` copies `S<n>.C<m>` as its `C<m>`; a repair criterion that names nothing a caller or user can observe takes `R<m>` and stays in the brief; tests never cite the ids. An issue with an obvious approach and one slice has no Plan, and its Acceptance bullets carry the proofs. An older issue adopts this when it gets its first brief; a closed issue is never rewritten.
 - **Outcome** (optional) — what shipped and what was learned.
 
-A change made during the work (an owner decision, a brief fix, a review finding that changes behaviour) enters at the highest layer it alters and is carried down in the same commit, before the next brief: the Decision bullet it reverses is rewritten in place, so no two bullets in force contradict, and ends with `Changes: <A ids, S ids, description, Scope>` or `Changes: none`; the same edit fixes those layers, and a delivered criterion whose behaviour changed loses its `proof:` line. A change that contradicts an Accepted ADR amends or supersedes the ADR first.
+A change made during the work (an owner decision, a brief fix, a review finding that changes behaviour) enters at the highest layer it alters and is carried down in the same commit, before the next brief: the Decision bullet it reverses is rewritten in place, so no two bullets in force contradict, and ends with `Changes: <A ids, S ids, description, Scope>` or `Changes: none`; the same edit fixes those layers, and a delivered criterion whose behaviour changed loses its `proof:` line. A change that contradicts an Accepted ADR edits the ADR in place, or retires it with `write set <ref> status Deprecated`, first.
 
 `check` enforces Scope and Acceptance on live issues. Scope, Decision and Acceptance are the contract tier; Plan and Outcome are the detail tier. Orient with `living-docs read records --contract`, which omits the detail tier, and open the issue file for the detail.
 
@@ -37,10 +37,10 @@ Two issues that share a number (two branches each ran `write new`) are repaired 
 
 ## Rules
 
-1. **Number consistently** with the project's scheme; every issue is indexed (`write new`, `write set` and `write supersede` keep the index current; `living-docs manage index` repairs a hand-edited or merged bundle).
+1. **Number consistently** with the project's scheme; every issue is indexed (`write new` and `write set` keep the index current; `living-docs manage index` repairs a hand-edited or merged bundle).
 2. **Link bidirectionally** — body links to its PRD/ADR; the PRD/ADR's decision log or the issue index links back.
 3. **Closing keywords** belong in the PR that resolves the issue (`Closes #NN`), not scattered in the body.
-4. **Historical issue bodies are not rewritten** when superseded — set the frontmatter `status` (e.g. `superseded`) and annotate the `index.md` row, leaving the body as closed history.
+4. **Historical issue bodies are not rewritten** when retired — set the frontmatter `status` with `write set` and annotate the `index.md` row, leaving the body as closed history.
 
 ## Why docs-first
 

@@ -64,11 +64,37 @@ fn no_args_prints_the_default_skills_full_body() {
     );
     assert!(
         stdout.contains(
-            "Write ONLY the body below the closing ---. Frontmatter and indexes are CLI-owned: `living-docs write set` / `write supersede`."
+            "Write ONLY the body below the closing ---. Frontmatter and indexes are CLI-owned: `living-docs write set`."
         ),
         "got:\n{stdout}"
     );
     assert!(stdout.contains("# Living Docs"), "got:\n{stdout}");
+}
+
+#[test]
+fn every_guide_topic_teaches_in_place_edits_and_deprecation_without_the_supersede_verb() {
+    let listing = stdout_of(&run_guide(&["--list", "--plain"]));
+    let named = listing.split("living-docs: ").nth(1).unwrap_or("");
+    let topics: Vec<&str> = named.lines().next().unwrap_or("").split(", ").collect();
+    assert!(topics.len() > 10, "got:\n{listing}");
+    for topic in topics.into_iter().map(Some).chain([None]) {
+        let args: Vec<&str> = topic.into_iter().chain(["--plain"]).collect();
+        let output = run_guide(&args);
+        let stdout = stdout_of(&output);
+        let served = output.status.success() && !stdout.is_empty();
+        assert!(served, "{topic:?} not served: {}", stderr_of(&output));
+        let old = "write supersede|amends or supersedes|supersedes the ADR|before a supersede";
+        for phrase in old.split('|') {
+            assert!(!stdout.contains(phrase), "{phrase} in {topic:?}:\n{stdout}");
+        }
+    }
+    let adr = stdout_of(&run_guide(&["adr", "--plain"]));
+    assert!(adr.contains("links the replacement"), "got:\n{adr}");
+    let spine = stdout_of(&run_guide(&["spine", "--plain"]));
+    assert!(!spine.contains("mark the old record superseded"), "{spine}");
+    assert!(spine.contains("status Deprecated"), "got:\n{spine}");
+    let skill = stdout_of(&run_guide(&["--plain"]));
+    assert!(skill.contains("status Deprecated"), "got:\n{skill}");
 }
 
 #[test]

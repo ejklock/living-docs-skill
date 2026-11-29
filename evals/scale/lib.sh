@@ -61,7 +61,7 @@ EOF
 scale_apply() { # scale_apply <op> <a> <b> <c> <d> <e>: one manifest line
 	case "$1" in
 	adr) scale_adr "$2" "$3" "$4" "$5" "$6" ;;
-	supersede) living-docs write supersede "adr/$(scale_padded "$2")" "adr/$(scale_padded "$3")" >/dev/null ;;
+	supersede) eval_link_superseded "adr/$(scale_padded "$2")" "adr/$(scale_padded "$3")" >/dev/null ;;
 	deprecate) living-docs write set "adr/$(scale_padded "$2")" status Deprecated >/dev/null ;;
 	*) echo "scale: unknown manifest operation $1" >&2 && return 1 ;;
 	esac

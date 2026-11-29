@@ -1,5 +1,6 @@
 pub mod effective;
 pub mod fmt;
+pub(crate) mod frontmatter_write;
 pub mod in_force;
 pub mod index;
 pub(crate) mod journal;
@@ -9,4 +10,3 @@ pub mod next;
 pub(crate) mod reference;
 pub mod set;
 pub mod splice;
-pub mod supersede;

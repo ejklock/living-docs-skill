@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use std::process::Output;
 
 mod common;
-use common::{living_docs, run_new, run_supersede, temp_bundle};
+use common::{living_docs, run_new, temp_bundle};
 
 const TOKENS: [&str; 6] = ["adr", "prd", "issue", "research", "view", "constitution"];
 
@@ -71,15 +71,11 @@ fn alias_directory_name_creates_and_indexes_the_record() {
 }
 
 #[test]
-fn alias_directory_name_qualifies_set_and_supersede_references() {
+fn alias_directory_name_qualifies_set_references() {
     let (docs, issue) = bundle_with_issue_0049("alias-ref");
     let set = run_set(&docs, "issues/0049");
     assert!(set.status.success(), "{}", stderr_of(&set));
     assert_closed(&issue);
-
-    assert!(run_new(&docs, "issue", "Second").status.success());
-    let superseded = run_supersede(&docs, "issues/0049", "issues/0050");
-    assert!(superseded.status.success(), "{}", stderr_of(&superseded));
 }
 
 #[test]

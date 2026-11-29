@@ -39,7 +39,7 @@ successor.
 
 - Drafting a record body or a Decision bullet: the session writes both.
 - Review: the session reviews its own drafts and any other agent's findings.
-- Mechanical edits the CLI owns: frontmatter, indexes, supersede links (`living-docs write`,
+- Mechanical edits the CLI owns: frontmatter, indexes, retired-record status and callouts (`living-docs write`,
   `living-docs manage`).
 
 ## Model and agent definition

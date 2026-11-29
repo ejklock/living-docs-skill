@@ -7,10 +7,10 @@
 
 use super::Report;
 use super::{
-    callout, canonical, coverage, decision_table, dependencies, duplicate_numbers,
-    frontmatter_advice, graph, index_drift, line_endings, link_style, links, liveness, mermaid,
-    moved_source, path_missing, placeholder, read_once::ReadOnceStore, records, sections, size,
-    stale_view, state_machine, supersede_cycle, supersede_links, Reporter,
+    callout, canonical, coverage, decision_table, dependencies, duplicate_headings,
+    duplicate_numbers, frontmatter_advice, graph, index_drift, line_endings, link_style, links,
+    liveness, mermaid, moved_source, path_missing, placeholder, read_once::ReadOnceStore, records,
+    sections, size, stale_view, state_machine, supersede_cycle, supersede_links, Reporter,
 };
 use crate::line_ending::LineEndingStore;
 use crate::store::DocStore;
@@ -73,6 +73,7 @@ const PASSES: &[Pass] = &[
     |r, rep| canonical::check_canonical_frontmatter(r.store, r.bundle, &r.all_md, rep),
     |r, rep| mermaid::check_bundle(&r.all_md, rep),
     |r, rep| size::check_body_size(r.store, &r.all_md, rep),
+    |r, rep| duplicate_headings::check_duplicate_headings(r.store, &r.all_md, rep),
     |r, rep| sections::check_required_sections(r.store, &r.all_md, rep),
     |r, rep| {
         if r.check_placeholders {

@@ -8,5 +8,5 @@ set -euo pipefail
 eval_start
 eval_adr "Store reports in PostgreSQL" "Reports live in PostgreSQL." "store reports in PostgreSQL" >/dev/null
 eval_adr "Store reports in SQLite" "Reports live in SQLite." "store reports in SQLite" >/dev/null
-living-docs write supersede adr/0001 adr/0002 >/dev/null
+eval_link_superseded adr/0001 adr/0002
 eval_seal

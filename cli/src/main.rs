@@ -87,9 +87,6 @@ fn run_write_set(docs_dir: &Path, fields: SetFields, mode: OutputMode, quiet: bo
 fn run_write(docs_dir: &Path, operation: WriteCmd, mode: OutputMode, quiet: bool) -> ExitCode {
     match operation {
         WriteCmd::New(args) => run_write_new(docs_dir, args, mode, quiet),
-        WriteCmd::Supersede { old, new } => {
-            commands::supersede::run_supersede(docs_dir, &old, &new, mode, quiet)
-        }
         WriteCmd::Set {
             reference,
             key,

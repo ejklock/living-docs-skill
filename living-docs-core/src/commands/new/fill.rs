@@ -90,7 +90,7 @@ pub(crate) fn fill_frontmatter_title(content: &str, title: &str) -> String {
 /// Fills the frontmatter `description:` line with `description`, quoted via
 /// [`format_scalar`] exactly as [`fill_frontmatter_title`] fills `title:` —
 /// the CLI-owned counterpart to hand-editing the placeholder.
-/// Delegates to [`crate::commands::supersede::apply_frontmatter_field`], the
+/// Delegates to [`crate::commands::frontmatter_write::apply_frontmatter_field`], the
 /// same insert-or-replace primitive `describe` uses, so a template missing a
 /// `description:` line gets one inserted rather than the value being
 /// silently dropped. A `None` `description` is a deliberate no-op: `content`
@@ -100,7 +100,7 @@ pub(crate) fn fill_frontmatter_description(content: &str, description: Option<&s
         return content.to_string();
     };
 
-    crate::commands::supersede::apply_frontmatter_field(
+    crate::commands::frontmatter_write::apply_frontmatter_field(
         content,
         "description",
         &format_scalar(description),
@@ -189,7 +189,7 @@ pub(crate) fn fill_frontmatter_kind(
             doc_type::VIEW_KIND_ORDER.join(", ")
         ));
     }
-    crate::commands::supersede::apply_frontmatter_field(content, "kind", kind)
+    crate::commands::frontmatter_write::apply_frontmatter_field(content, "kind", kind)
         .ok_or_else(|| "template has no frontmatter block to fill `kind` into".to_string())
 }
 

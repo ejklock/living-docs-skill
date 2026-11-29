@@ -16,9 +16,9 @@ mod repair;
 
 use crate::callout;
 use crate::check::is_retired_record;
+use crate::commands::frontmatter_write::guard::{refusal_message, unwritable_key};
 use crate::commands::missing_bundle;
 use crate::commands::set::retitle::number_prefix;
-use crate::commands::supersede::guard::{refusal_message, unwritable_key};
 use crate::frontmatter::read_scalar_from_str as frontmatter_scalar;
 use crate::frontmatter::{has_unparseable_frontmatter, UNPARSEABLE_MESSAGE};
 use crate::line_ending::{refuse_mixed, LineEndingStore};

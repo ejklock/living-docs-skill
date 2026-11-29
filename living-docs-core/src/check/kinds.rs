@@ -26,6 +26,7 @@ pub const SUPERSEDE_CYCLE: &str = "supersede-cycle";
 pub const COVERAGE_CONSTITUTION: &str = "coverage-constitution";
 pub const COVERAGE_VIEW: &str = "coverage-view";
 pub const COVERAGE_DOMAIN: &str = "coverage-domain";
+pub const DUPLICATE_HEADING: &str = "duplicate-heading";
 
 /// Every kind an advisory can carry, in a stable order.
 pub const ALL: &[Kind] = &[
@@ -101,6 +102,10 @@ pub const ALL: &[Kind] = &[
     Kind {
         name: COVERAGE_DOMAIN,
         meaning: "the bundle has enough ADRs and issues in force and no domain record",
+    },
+    Kind {
+        name: DUPLICATE_HEADING,
+        meaning: "a record holds the same heading text twice at one level under one parent section",
     },
 ];
 

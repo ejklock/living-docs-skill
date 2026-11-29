@@ -56,9 +56,8 @@ pub struct DocTypeSpec {
     /// The values `living-docs status` is willing to set on this type's
     /// records, in seed order — `status_vocabulary[0]` is what `new`
     /// seed a fresh record with (ADR 0029). `Superseded` is deliberately
-    /// never a member of any row: it is reachable only through
-    /// `living-docs write supersede`, which also wires the
-    /// `supersedes`/`superseded_by` links.
+    /// never a member of any row: no verb sets it, and a record that already
+    /// carries it keeps it with its `supersedes`/`superseded_by` links.
     pub status_vocabulary: &'static [&'static str],
     /// Whether `check` treats a missing `owner:` frontmatter value on this
     /// type's records as a finding. A finding is a warning by default and an
@@ -68,8 +67,8 @@ pub struct DocTypeSpec {
     /// The values, case-insensitive, that mark a record of this type as
     /// closed for good — consulted by the moved-source clearing rule to
     /// decide whether a dependent record still needs to react to a linked
-    /// record's status change. `Superseded` reaches every type through
-    /// `supersede` and never needs to be listed here.
+    /// record's status change. `Superseded` is terminal for every type and
+    /// never needs to be listed here.
     pub terminal_statuses: &'static [&'static str],
     /// The body sections this type declares, in template order; empty for a
     /// type that declares none. `check` requires the `Required` ones on live

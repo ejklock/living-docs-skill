@@ -92,20 +92,8 @@ fn refuse_owner_set_over_a_folded_scalar() {
 }
 
 #[test]
-fn refuse_supersede_leaves_both_records_untouched_when_the_second_draft_fails() {
-    let (docs, one, two) = two_adrs("fold-supersedes");
-    fold(&two, "supersedes");
-    let stderr = refused(
-        &docs,
-        &["write", "supersede", "0001", "0002"],
-        &[&one, &two],
-    );
-    assert!(stderr.contains("supersedes"), "got: {stderr}");
-}
-
-#[test]
 fn refuse_leaves_ordinary_writes_accepted() {
-    let (docs, one, two) = two_adrs("accepted");
+    let (docs, one, _) = two_adrs("accepted");
     assert!(run(&docs, &["write", "set", "0001", "status", "Accepted"])
         .status
         .success());
@@ -121,12 +109,6 @@ fn refuse_leaves_ordinary_writes_accepted() {
         .status
         .success());
     assert_eq!(line(&one, "owner"), "a@b.c");
-    assert!(run(&docs, &["write", "supersede", "0001", "0002"])
-        .status
-        .success());
-    assert_eq!(line(&one, "status"), "Superseded");
-    assert_eq!(line(&one, "superseded_by"), "0002");
-    assert_eq!(line(&two, "supersedes"), "0001");
 }
 
 #[test]
@@ -162,28 +144,6 @@ fn comment_opener_values_are_quoted_and_stay_canonical() {
         .status
         .success());
     assert_eq!(line(&one, "description"), "a#b");
-}
-
-#[test]
-fn refuse_supersede_of_a_record_by_itself() {
-    let (docs, one, _) = two_adrs("self-supersede");
-    let index = docs.join("adr/index.md");
-    let before = (
-        fs::read_to_string(&one).unwrap(),
-        fs::read_to_string(&index).unwrap(),
-    );
-    for (old, new) in [
-        ("0001", "0001"),
-        ("adr/0001", "adr/0001"),
-        ("0001", "adr/0001"),
-    ] {
-        let out = run(&docs, &["write", "supersede", old, new]);
-        assert_eq!(out.status.code(), Some(2), "{old} {new}: {out:?}");
-        let stderr = String::from_utf8_lossy(&out.stderr);
-        assert!(stderr.contains("0001-one.md"), "got: {stderr}");
-        assert_eq!(fs::read_to_string(&one).unwrap(), before.0);
-        assert_eq!(fs::read_to_string(&index).unwrap(), before.1);
-    }
 }
 
 #[path = "set_read_back/crlf.rs"]

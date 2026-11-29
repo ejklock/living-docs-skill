@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
 mod common;
-use common::{new_two_adrs_and_supersede, Scratch};
+use common::Scratch;
 
 fn living_docs() -> Command {
     Command::new(env!("CARGO_BIN_EXE_living-docs"))
@@ -50,14 +50,6 @@ fn copy_dir_recursive(src: &Path, dst: &Path) {
             fs::copy(entry.path(), &dst_path).unwrap();
         }
     }
-}
-
-fn run_supersede(docs: &Path, old: &str, new: &str) -> Output {
-    living_docs()
-        .args(["--docs-dir", docs.to_str().unwrap()])
-        .args(["write", "supersede", old, new])
-        .output()
-        .expect("failed to run living-docs supersede")
 }
 
 fn run_status(docs: &Path, number: &str, new_status: &str) -> Output {
@@ -528,81 +520,6 @@ fn run_new(docs: &Path, doc_type: &str, title: &str) -> Output {
 }
 
 #[test]
-#[allow(clippy::too_many_lines)]
-fn supersede_wires_status_and_both_links_bidirectionally() {
-    let docs = temp_dir("supersede-bidirectional");
-    new_two_adrs_and_supersede(&docs);
-
-    let old_contents = fs::read_to_string(docs.join("adr/0001-old-decision.md")).unwrap();
-    let new_contents = fs::read_to_string(docs.join("adr/0002-new-decision.md")).unwrap();
-
-    assert!(
-        old_contents.contains("status: Superseded"),
-        "got: {old_contents}"
-    );
-    assert!(
-        old_contents.contains("superseded_by: 0002"),
-        "got: {old_contents}"
-    );
-    assert!(
-        new_contents.contains("supersedes: 0001"),
-        "got: {new_contents}"
-    );
-
-    assert!(
-        old_contents.contains("We will {{DECISION}}"),
-        "body lost: {old_contents}"
-    );
-    assert!(
-        new_contents.contains("We will {{DECISION}}"),
-        "body lost: {new_contents}"
-    );
-    assert!(
-        old_contents.contains("{{REJECTED_ALTERNATIVES:"),
-        "hinted slot lost: {old_contents}"
-    );
-}
-
-#[test]
-fn supersede_inserts_a_missing_supersedes_key_into_the_frontmatter_block() {
-    let docs = temp_dir("supersede-insert");
-    assert!(run_new(&docs, "prd", "Old Behavior").status.success());
-    assert!(run_new(&docs, "prd", "New Behavior").status.success());
-
-    let output = run_supersede(&docs, "0001", "0002");
-    assert!(
-        output.status.success(),
-        "stderr: {}",
-        String::from_utf8_lossy(&output.stderr)
-    );
-
-    let new_contents = fs::read_to_string(docs.join("prd/0002-new-behavior.md")).unwrap();
-    assert!(
-        new_contents.contains("supersedes: 0001"),
-        "got: {new_contents}"
-    );
-    let fence_lines = new_contents.lines().filter(|line| *line == "---").count();
-    assert_eq!(fence_lines, 2, "frontmatter fence broken: {new_contents}");
-    assert_eq!(
-        new_contents.matches("supersedes:").count(),
-        1,
-        "key inserted more than once: {new_contents}"
-    );
-}
-
-#[test]
-fn supersede_fails_when_a_record_number_does_not_exist() {
-    let docs = temp_dir("supersede-missing");
-    assert!(run_new(&docs, "adr", "Only Decision").status.success());
-
-    let output = run_supersede(&docs, "0001", "0099");
-
-    assert!(!output.status.success());
-    let stderr = String::from_utf8_lossy(&output.stderr);
-    assert!(stderr.contains("no record found"), "got: {stderr}");
-}
-
-#[test]
 fn status_sets_the_field_and_preserves_body_and_other_frontmatter() {
     let docs = temp_dir("status-set");
     assert!(run_new(&docs, "adr", "A Decision").status.success());
@@ -627,7 +544,7 @@ fn status_sets_the_field_and_preserves_body_and_other_frontmatter() {
 }
 
 #[test]
-fn status_rejects_superseded_and_points_to_the_supersede_command_leaving_the_file_unchanged() {
+fn status_rejects_superseded_and_points_to_the_deprecated_status_leaving_the_file_unchanged() {
     let docs = temp_dir("status-reject-superseded");
     assert!(run_new(&docs, "adr", "A Decision").status.success());
     let before = fs::read_to_string(docs.join("adr/0001-a-decision.md")).unwrap();
@@ -636,10 +553,7 @@ fn status_rejects_superseded_and_points_to_the_supersede_command_leaving_the_fil
 
     assert!(!output.status.success());
     let stderr = String::from_utf8_lossy(&output.stderr);
-    assert!(
-        stderr.contains("living-docs write supersede"),
-        "got: {stderr}"
-    );
+    assert!(stderr.contains("status Deprecated"), "got: {stderr}");
 
     let after = fs::read_to_string(docs.join("adr/0001-a-decision.md")).unwrap();
     assert_eq!(before, after, "file must be left unchanged");

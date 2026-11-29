@@ -113,8 +113,7 @@ fn no_command_is_named_in_what_the_cli_writes_for_a_retired_record() {
     for title in ["Old", "New", "Gone"] {
         assert!(common::run_new(&bundle, "adr", title).status.success());
     }
-    let superseded = common::run_supersede(&bundle, "0001", "0002");
-    assert!(superseded.status.success());
+    common::link_superseded(&bundle, "0001", "0002");
     run_ok(&bundle, &["write", "set", "0003", "status", "Deprecated"]);
     run_ok(&bundle, &["manage", "index", "adr"]);
     let read = |prefix: &str| fs::read_to_string(bundle.join(adr_file(&bundle, prefix))).unwrap();

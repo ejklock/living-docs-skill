@@ -43,7 +43,7 @@ fn each_former_top_level_name_is_an_unknown_subcommand() {
 #[test]
 fn a_bare_verb_prints_its_operations_and_exits_2() {
     for (verb, operations) in [
-        ("write", ["new", "set", "supersede"].as_slice()),
+        ("write", ["new", "set"].as_slice()),
         ("read", ["records", "guide"].as_slice()),
         (
             "manage",

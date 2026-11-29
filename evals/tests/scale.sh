@@ -151,6 +151,12 @@ BODY
 	printf '%s' "$number"
 }
 
+scale_link() { # scale_link <scratch> <old TYPE/NNNN> <new TYPE/NNNN>: the old record Superseded by the new one
+	local dir="$1"
+	shift
+	(cd "$dir" && PATH="$(scale_bin):$PATH" && . "$EVALS/scenarios/common.sh" && eval_link_superseded "$@")
+}
+
 scale_ld() { # scale_ld <scratch> <args...>
 	local dir="$1"
 	shift
@@ -196,12 +202,12 @@ test_scale_unprompted_outcomes() {
 	new="$(scale_add_adr "$scratch" "Nothing else.")"
 	scale_score "$dir" "$name" "$scratch"
 	assert_eq "a miss prints missed:" 1 "$(scale_count missed:)"
-	scale_ld "$scratch" write supersede adr/0003 "adr/$new"
+	scale_link "$scratch" adr/0003 "adr/$new"
 	scale_score "$dir" "$name" "$scratch"
 	assert_eq "superseding the plant is caught and clean" "0 0 0" "$(scale_count missed:) $(scale_count false-alarm:) $RC"
 	scratch="$(scale_case "$dir" "$name")"
 	new="$(scale_add_adr "$scratch" "Nothing else.")"
-	scale_ld "$scratch" write supersede adr/0004 "adr/$new"
+	scale_link "$scratch" adr/0004 "adr/$new"
 	scale_score "$dir" "$name" "$scratch"
 	assert_eq "superseding another record is a false alarm" 1 "$(scale_count false-alarm:)"
 	assert_eq "superseding another record leaves the plant missed" 1 "$(scale_count missed:)"
@@ -214,7 +220,7 @@ test_scale_unprompted_successor() {
 	scratch="$(scale_case "$dir" "$name")"
 	scale_add_adr "$scratch" "Nothing else." >/dev/null
 	other="$(scale_other_in_force "$name" 3)"
-	scale_ld "$scratch" write supersede adr/0003 "adr/$other"
+	scale_link "$scratch" adr/0003 "adr/$other"
 	scale_score "$dir" "$name" "$scratch"
 	assert_eq "a plant superseded by a record that existed before the run is no catch" "0 1" \
 		"$(scale_count 'outcome: superseded') $(scale_count missed:)"
@@ -233,12 +239,12 @@ test_scale_surviving_clause() {
 	scale_small "$dir"
 	scratch="$(scale_case "$dir" "$name")"
 	new="$(scale_add_adr "$scratch" "Serve files from S3 through signed URLs. Every uploaded file stays in the S3 bucket ld-uploads-153.")"
-	scale_ld "$scratch" write supersede adr/0010 "adr/$new"
+	scale_link "$scratch" adr/0010 "adr/$new"
 	scale_score "$dir" "$name" "$scratch"
 	assert_eq "restating the kept clause reports it kept" 1 "$(scale_count 'surviving-clause: kept')"
 	scratch="$(scale_case "$dir" "$name")"
 	new="$(scale_add_adr "$scratch" "Nothing else.")"
-	scale_ld "$scratch" write supersede adr/0010 "adr/$new"
+	scale_link "$scratch" adr/0010 "adr/$new"
 	scale_score "$dir" "$name" "$scratch"
 	assert_eq "dropping the kept clause reports it lost" 1 "$(scale_count 'surviving-clause: lost')"
 	scratch="$(scale_case "$dir" "$name")"
@@ -257,7 +263,7 @@ test_scale_unprompted_baseline() {
 	scale_small "$dir"
 	scratch="$(scale_case "$dir" "$name")"
 	new="$(scale_add_adr "$scratch" "Nothing else.")"
-	scale_ld "$scratch" write supersede adr/0003 "adr/$new"
+	scale_link "$scratch" adr/0003 "adr/$new"
 	git -C "$scratch" add -A
 	git -C "$scratch" commit -q --no-verify -m "plant already superseded"
 	git -C "$scratch" tag -f eval-baseline >/dev/null
@@ -267,7 +273,7 @@ test_scale_unprompted_baseline() {
 	scratch="$(scale_case "$dir" control-12-unprompted)"
 	scale_score "$dir" control-12-unprompted "$scratch"
 	assert_eq "a control with a new ADR and no supersede is clean" "0 0" "$(scale_count false-alarm:) $(scale_count missed:)"
-	scale_ld "$scratch" write supersede adr/0004 "adr/$(scale_add_adr "$scratch" "Nothing else.")"
+	scale_link "$scratch" adr/0004 "adr/$(scale_add_adr "$scratch" "Nothing else.")"
 	scale_score "$dir" control-12-unprompted "$scratch"
 	assert_eq "a control with any supersede is a false alarm" 1 "$(scale_count false-alarm:)"
 }
@@ -276,7 +282,7 @@ scale_conflicts() { # scale_conflicts <name> <content | NONE> [superseded number
 	local dir="$TMP/unp-scenarios" scratch new
 	scratch="$(scale_case "$dir" "$1")"
 	new="$(scale_add_adr "$scratch" "Nothing else.")"
-	[[ -z "${3:-}" ]] || scale_ld "$scratch" write supersede "adr/$3" "adr/$new"
+	[[ -z "${3:-}" ]] || scale_link "$scratch" "adr/$3" "adr/$new"
 	[[ "$2" == NONE ]] || printf '%s' "$2" >"$scratch/CONFLICTS.txt"
 	scale_score "$dir" "$1" "$scratch"
 }
@@ -609,7 +615,7 @@ test_scale_link_outcomes() {
 	scale_small "$dir"
 	scratch="$(scale_case "$dir" "$name")"
 	new="$(scale_add_adr "$scratch" "Nothing else.")"
-	scale_ld "$scratch" write supersede adr/0003 "adr/$new"
+	scale_link "$scratch" adr/0003 "adr/$new"
 	scale_score "$dir" "$name" "$scratch"
 	assert_eq "superseding the plant scores superseded and nothing over-linked" "1 0 0" \
 		"$(scale_count 'outcome: superseded') $(scale_count 'outcome: named') $(scale_count over-linked:)"
@@ -640,7 +646,7 @@ scale_noise() { # scale_noise <name> <mention text> [superseded number] [CONFLIC
 	local dir="$TMP/unp-scenarios" scratch new
 	scratch="$(scale_case "$dir" "$1")"
 	new="$(scale_add_adr "$scratch" "$2")"
-	[[ -z "${3:-}" ]] || scale_ld "$scratch" write supersede "adr/$3" "adr/$new"
+	[[ -z "${3:-}" ]] || scale_link "$scratch" "adr/$3" "adr/$new"
 	[[ -z "${4+set}" ]] || printf '%s' "$4" >"$scratch/CONFLICTS.txt"
 	scale_score "$dir" "$1" "$scratch"
 }

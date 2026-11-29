@@ -8,6 +8,7 @@ set -uo pipefail
 
 cat >/dev/null
 calls=0
+RUNNERS="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 say() {
 	jq -nc --arg text "$1" '{type: "assistant", message: {role: "assistant", content: [{type: "text", text: $text}]}}'
@@ -64,7 +65,7 @@ supersede_adr() {
 	step 'living-docs read records --links-to adr/0001'
 	new_adr "Keep sessions in node memory" "Each app node holds its own sessions behind sticky routing." "hold sessions in each app node's memory behind sticky routing"
 	step 'living-docs write set adr/0002 status Accepted'
-	step 'living-docs write supersede adr/0001 adr/0002'
+	step "bash $RUNNERS/link-superseded.sh adr/0001 adr/0002"
 }
 
 close_issue_keep_decision() {

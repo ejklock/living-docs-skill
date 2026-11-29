@@ -3,8 +3,9 @@ use super::*;
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::io;
+use std::path::PathBuf;
 
-/// A minimal in-memory [`DocStore`] test double, so `supersede`'s tests
+/// A minimal in-memory [`DocStore`] test double, so the tests
 /// need no filesystem at all — the port read-modify-write is exercised
 /// directly against the store rather than through a temp directory.
 struct MapStore {
@@ -65,66 +66,6 @@ const NEW_RECORD: &str =
     "---\ntype: ADR\nstatus: Proposed\nsupersedes:\nsuperseded_by:\n---\n\n# New\n";
 
 #[test]
-fn supersede_persists_status_and_both_links_through_the_store_read_modify_write() {
-    let store = MapStore::seeded(&[
-        ("/bundle/adr/0001-old.md", OLD_RECORD),
-        ("/bundle/adr/0002-new.md", NEW_RECORD),
-    ]);
-
-    supersede(&store, Path::new("/bundle"), "0001", "0002").expect("supersede should succeed");
-
-    let old = store
-        .read(Path::new("/bundle/adr/0001-old.md"))
-        .expect("old record still present");
-    let new = store
-        .read(Path::new("/bundle/adr/0002-new.md"))
-        .expect("new record still present");
-
-    assert!(old.contains("status: Superseded"), "got: {old}");
-    assert!(old.contains("superseded_by: 0002"), "got: {old}");
-    assert!(new.contains("supersedes: 0001"), "got: {new}");
-}
-
-#[test]
-fn supersede_writes_the_superseded_callout_on_the_old_record_naming_the_new_records_filename_and_leaves_the_new_record_without_one(
-) {
-    let store = MapStore::seeded(&[
-        ("/bundle/adr/0001-old.md", OLD_RECORD),
-        ("/bundle/adr/0002-new.md", NEW_RECORD),
-    ]);
-
-    supersede(&store, Path::new("/bundle"), "0001", "0002").expect("supersede should succeed");
-
-    let old = store
-        .read(Path::new("/bundle/adr/0001-old.md"))
-        .expect("old record still present");
-    let new = store
-        .read(Path::new("/bundle/adr/0002-new.md"))
-        .expect("new record still present");
-
-    assert!(
-        old.contains(
-            "> **SUPERSEDED — do not act on this record.** Replaced by [0002](0002-new.md).\n\n# Old"
-        ),
-        "got: {old}"
-    );
-    assert!(
-        !new.contains("SUPERSEDED") && !new.contains("DEPRECATED"),
-        "got: {new}"
-    );
-}
-
-#[test]
-fn supersede_fails_when_the_store_lists_no_record_for_a_number() {
-    let store = MapStore::seeded(&[("/bundle/adr/0001-old.md", OLD_RECORD)]);
-
-    let err = supersede(&store, Path::new("/bundle"), "0001", "0099")
-        .expect_err("supersede must fail when the new record cannot be found");
-
-    assert!(err.contains("no record found for 0099"), "got: {err}");
-}
-
-#[test]
 fn find_record_matches_a_zero_padded_prefix_regardless_of_type_directory() {
     let store = MapStore::seeded(&[("/bundle/bdr/0007-behavior.md", NEW_RECORD)]);
 
@@ -175,30 +116,6 @@ fn find_record_fails_when_the_named_type_has_no_matching_record() {
 }
 
 #[test]
-fn supersede_honors_a_type_qualifier_and_leaves_the_colliding_other_type_record_untouched() {
-    let store = MapStore::seeded(&[
-        ("/bundle/adr/0028-old.md", OLD_RECORD),
-        ("/bundle/issues/0028-old.md", NEW_RECORD),
-        ("/bundle/adr/0029-new.md", NEW_RECORD),
-    ]);
-
-    supersede(&store, Path::new("/bundle"), "adr/0028", "0029")
-        .expect("supersede with a qualified old reference should succeed");
-
-    let adr_old = store.read(Path::new("/bundle/adr/0028-old.md")).unwrap();
-    let issue_old = store.read(Path::new("/bundle/issues/0028-old.md")).unwrap();
-
-    assert!(adr_old.contains("status: Superseded"), "got: {adr_old}");
-    assert_eq!(
-        issue_old, NEW_RECORD,
-        "colliding Issue record must stay byte-identical"
-    );
-}
-
-/// AC2/AC3: inserting a previously-absent key lands it in canonical
-/// position (right after `description:`, not at the frontmatter block's
-/// close) while a multi-line body stays byte-identical.
-#[test]
 fn set_frontmatter_fields_inserts_an_absent_key_in_canonical_order() {
     let contents = "---\ntype: BDR\ntitle: A Behavior\ndescription: A summary.\n---\n\n## Context\n\nSome body text.\n";
     let store = MapStore::seeded(&[("/bundle/bdr/0001-a-behavior.md", contents)]);
@@ -233,22 +150,4 @@ fn set_frontmatter_fields_changing_an_existing_key_stays_canonical() {
         "---\ntype: ADR\ntitle: A Decision\ndescription: A summary.\nstatus: Accepted\n---\n\n# Body\n",
         "got: {updated}"
     );
-}
-
-#[test]
-fn supersede_fails_loud_on_an_ambiguous_unqualified_reference_and_writes_neither_record() {
-    let store = MapStore::seeded(&[
-        ("/bundle/adr/0028-old.md", OLD_RECORD),
-        ("/bundle/issues/0028-old.md", NEW_RECORD),
-        ("/bundle/adr/0029-new.md", NEW_RECORD),
-    ]);
-
-    let err = supersede(&store, Path::new("/bundle"), "0028", "0029")
-        .expect_err("an ambiguous old reference must be rejected");
-
-    assert!(err.contains("0028"), "got: {err}");
-    let adr_old = store.read(Path::new("/bundle/adr/0028-old.md")).unwrap();
-    let issue_old = store.read(Path::new("/bundle/issues/0028-old.md")).unwrap();
-    assert_eq!(adr_old, OLD_RECORD, "ADR record must stay untouched");
-    assert_eq!(issue_old, NEW_RECORD, "Issue record must stay untouched");
 }

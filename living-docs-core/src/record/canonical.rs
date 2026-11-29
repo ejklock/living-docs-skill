@@ -145,32 +145,6 @@ fn is_special_tail_key(key: &str) -> bool {
     [TRACKER_KEY, TIMESTAMP_KEY, SUPERSEDES_KEY, TAGS_KEY].contains(&key)
 }
 
-/// Renders `items` as a flow sequence (`[a, b]`), each quoted when the
-/// `needs_quoting` rules say so or its plain form, read back in a flow
-/// sequence, would give different text (`+4`, `1e3`, `null`, a number beyond
-/// `u64`); an item such as `true` or `1.5` that reads back as the same text
-/// stays plain.
-pub(crate) fn format_flow_list<S: AsRef<str>>(items: &[S]) -> String {
-    let render = |item: &str| {
-        if needs_quoting(item) || !reads_back_as_flow_text(item) {
-            quoted(item)
-        } else {
-            item.to_owned()
-        }
-    };
-    let items: Vec<String> = items.iter().map(|i| render(i.as_ref())).collect();
-    format!("[{}]", items.join(", "))
-}
-
-fn reads_back_as_flow_text(value: &str) -> bool {
-    match serde_yaml::from_str::<Value>(&format!("[{value}]")) {
-        Ok(Value::Sequence(items)) => {
-            items.first().and_then(scalar_to_string).as_deref() == Some(value)
-        }
-        _ => false,
-    }
-}
-
 /// Renders `items` as a flow sequence whose every non-integer item reads back
 /// as that exact string, so a number, boolean or null look-alike is quoted.
 pub(crate) fn format_strict_flow_list<S: AsRef<str>>(items: &[S]) -> String {

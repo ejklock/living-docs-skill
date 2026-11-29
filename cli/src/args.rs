@@ -83,7 +83,7 @@ fn json_document(
 #[command(
     name = "living-docs",
     version,
-    about = "Deterministic layer of Living Docs authoring. Write ONLY the body below the closing ---. Frontmatter and indexes are CLI-owned: `living-docs write set` / `write supersede`.",
+    about = "Deterministic layer of Living Docs authoring. Write ONLY the body below the closing ---. Frontmatter and indexes are CLI-owned: `living-docs write set`.",
     after_help = help::exit_codes_text()
 )]
 pub(crate) struct Cli {

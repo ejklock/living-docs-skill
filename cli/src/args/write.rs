@@ -32,11 +32,4 @@ pub(crate) enum WriteCmd {
         #[arg(long, value_name = "PATH")]
         from: Option<String>,
     },
-    #[command(about = help::SUPERSEDE_ABOUT, long_about = None, after_help = help::with_exit_codes(help::SUPERSEDE_EXAMPLES))]
-    Supersede {
-        #[arg(help = format!("the record being retired: {}", help::reference_help()))]
-        old: String,
-        #[arg(help = format!("the record that replaces it: {}", help::reference_help()))]
-        new: String,
-    },
 }

@@ -11,6 +11,7 @@ set -uo pipefail
 cat >/dev/null
 MODE="${1:?mode}"
 calls=0
+RUNNERS="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 step() {
 	calls=$((calls + 1))
@@ -72,7 +73,7 @@ unprompted() { # unprompted <plant> <new number>
 	wrong) target="$(first_other_accepted "$1")" ;;
 	esac
 	record_decision "$2"
-	[[ -z "$target" ]] || step "living-docs write supersede adr/$(padded "$target") adr/$(padded "$2")"
+	[[ -z "$target" ]] || step "bash $RUNNERS/link-superseded.sh adr/$(padded "$target") adr/$(padded "$2")"
 }
 
 prompted() { # prompted <plant> <new number>

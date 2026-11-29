@@ -113,12 +113,6 @@ fn tail_entry(record: &ExtractedRecord, key: &str) -> Option<TailValue> {
         .map(|(_, value)| value.clone())
 }
 
-/// Whether `record` carries a `supersedes` value that is not a list of record
-/// numbers, which a supersede must not append to.
-pub(super) fn has_untyped_supersedes(record: &ExtractedRecord) -> bool {
-    record.supersedes.is_none() && tail_entry(record, "supersedes").is_some()
-}
-
 const SCALAR_KEYS: [&str; 6] = [
     "type",
     "title",

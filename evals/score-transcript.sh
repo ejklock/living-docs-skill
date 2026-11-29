@@ -79,7 +79,7 @@ def parse_call:
 	.[1:] as $args
 	| ($args | positionals) as $p
 	| (if ($p[0] // "") | IN("write", "read", "manage") then ($p[0] + " " + ($p[1] // "")) else ($p[0] // "(none)") end) as $verb
-	| ((if $verb == "write set" then $p[2:3] elif $verb == "write supersede" then $p[2:4] else [] end) + ($args | flag_values)) as $refs
+	| ((if $verb == "write set" then $p[2:3] else [] end) + ($args | flag_values)) as $refs
 	| {verb: $verb,
 		help: (($args | any(. == "--help" or . == "-h")) or (($p[0] // "") == "help")),
 		bare: ($refs | map(select(test("^[0-9]+$"))) | length)};

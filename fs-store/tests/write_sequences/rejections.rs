@@ -26,7 +26,7 @@ fn two_adrs_one_superseding_the_other(scratch: &Scratch) -> PathBuf {
     let steps = [
         Op::NewAdr,
         Op::NewAdr,
-        Op::Supersede {
+        Op::LegacySupersede {
             old: "adr/0001",
             new: "adr/0002",
         },
@@ -249,42 +249,4 @@ fn contract_rejects_a_status_taken_by_a_superseded_record() {
     assert_eq!(breach.part, Part::StatusChangedOnSuperseded);
     assert!(breach.detail.contains("0001"), "{}", breach.detail);
     assert!(contract::status_step_is_legal(&before, "ADR", 2).is_ok());
-}
-
-#[test]
-fn contract_rejects_a_supersede_step_that_rewrote_an_existing_link() {
-    let scratch = Scratch::new("rewrote-link");
-    let bundle = built(&scratch, &[Op::NewAdr, Op::NewAdr, Op::NewAdr]);
-    ops::apply(supersede("adr/0001", "adr/0002"), &bundle, 4).expect("first supersede");
-    let before = snapshot::take(&bundle);
-    rewrite(&first_adr(&bundle), |text| {
-        text.replace("superseded_by: 0002", "superseded_by: 0003")
-    });
-    let breach = contract::supersede_step_is_legal(&before, &bundle, "adr/0003")
-        .expect_err("a rewritten successor link is rejected");
-    assert_eq!(breach.part, Part::SupersedeRewroteLink);
-    assert!(breach.detail.contains("0001"), "{}", breach.detail);
-}
-
-fn supersede(old: &'static str, new: &'static str) -> Op {
-    Op::Supersede { old, new }
-}
-
-#[test]
-fn contract_rejects_a_supersede_step_whose_new_record_is_already_retired() {
-    let scratch = Scratch::new("retired-new");
-    let bundle = built(&scratch, &[Op::NewAdr, Op::NewAdr, Op::NewAdr]);
-    ops::apply(supersede("adr/0001", "adr/0003"), &bundle, 4).expect("first supersede");
-    let before = snapshot::take(&bundle);
-    rewrite(&second_adr(&bundle), |text| {
-        text.replacen(
-            "status: Proposed",
-            "status: Superseded\nsuperseded_by: 0001",
-            1,
-        )
-    });
-    let breach = contract::supersede_step_is_legal(&before, &bundle, "adr/0001")
-        .expect_err("a retired new record is rejected");
-    assert_eq!(breach.part, Part::SupersedeEndsRetired);
-    assert!(breach.detail.contains("0001"), "{}", breach.detail);
 }

@@ -21,7 +21,7 @@ views), never *what* technology a project uses.
 
 The mechanical half of that discipline is owned end-to-end by the bundled
 **`living-docs` CLI** — one self-contained Rust binary with four verbs (`write`, `read`, `manage`, `check`) that
-**scaffolds records** (`write new`), **drives their lifecycle** (`write set`, `write supersede`),
+**scaffolds records** (`write new`), **drives their lifecycle** (`write set`),
 **rebuilds indexes** (`manage index`, `manage fmt`), **stamps generated diagrams** (`manage view --splice`), **validates the invariants** (`check`),
 **compiles the in-force view an agent reads** (`read records`), and **serves the skill
 corpus and the enforcement hooks** (`read guide`, `manage install`, `manage uninstall`); a fifth command, `mcp`, serves the same
@@ -53,9 +53,11 @@ every action from:
    drift waiting to happen.
 3. **Indexed or it doesn't exist.** Every doc is reachable from an `index.md`.
    No orphan files.
-4. **Supersede, never rewrite history.** Decisions are append-only. When
-   something changes, mark the old record superseded and write a new one —
-   never silently edit the past.
+4. **Edit in place, retire with Deprecated, never delete.** An Accepted ADR is a
+   living record: when the code moves, edit it so it states what is true now
+   (version control keeps the history), and retire a dead decision with
+   `write set <ref> status Deprecated` (ADR 0119). Records written as
+   `Superseded` earlier stay readable.
 5. **No structural change without its doc.** New module, moved files, schema
    change, new data flow → update the relevant doc *and its diagram* in the
    same change. No "I'll document it later."
@@ -107,8 +109,8 @@ task needs:
 | [`skills/okf-knowledge-format/`](skills/okf-knowledge-format/) | The **format** standard the docs use — Open Knowledge Format (OKF): markdown + YAML frontmatter, required `type`, reserved `index.md`/`log.md`, relative links. The OKF spec is **vendored verbatim** from Google Cloud Platform. |
 | [`skills/research-artifacts/`](skills/research-artifacts/) | The research-note format and source discipline that feeds ADRs (the `docs/research/` half of the trail). |
 | [`skills/living-docs-drift/`](skills/living-docs-drift/) | **Doc-to-code drift, advisory**: `scripts/drift.sh` resolves the code anchors live records cite, asks a configurable LLM judge (default `claude -p --tools ""`) whether the code still matches each record, and writes a dated report outside the bundle. Runs outside the binary and is never a gate (ADR 0075). |
-| [`cli/`](cli/) (authoring verbs) | **Deterministic authoring**: `write new` scaffolds a record with CLI-owned numbering, frontmatter and title heading, and every body section as a `{{SLOT: hint}}` the agent replaces with prose. `write new --body PATH|-` takes the body from a file or stdin. `write set` sets the lifecycle fields (`write set <ref> <key> --from PATH|-` reads any value from a file or stdin; `write set <ref> section "<heading>" --from PATH|-` replaces or appends one body section), `write set <path> number next` renumbers a record (the repair for two records sharing a number) with its heading, in-bundle links and index, `write supersede` wires both link directions and writes the retired-record callout; all three leave the index of every type they touched current, and `manage index` rebuilds every index as the repair for a hand-edited or merged bundle. `write new` also writes a missing bundle-root `index.md` (link-less when the first record is the constitution) and `manage index` writes one when a type index exists; both append one link line for each type index the root does not yet reach and add the `okf_version` frontmatter to a root that lacks it (ADR 0113), never rewriting a line already there, so a bundle built only through the CLI passes `check` from its first record; `write new constitution "<title>"` seeds `status: Draft` and the given title as its heading, `manage fmt` canonicalizes frontmatter and repairs the CLI-owned fields of a hand-written record: it seeds a missing `timestamp` from the commit that added the file, seeds a missing required `owner` from git config, and aligns the title heading with the frontmatter title, changing no other prose (`manage fmt --check` lists the records it would change and writes nothing). Architecture is a first-class doc type: `write new view "<name>" --kind <context\|container\|component\|flow\|sequence\|state\|data-model\|deployment>` scaffolds one view per concern in `docs/architecture/`, and the generated index sorts them in C4/arc42 zoom order. `manage view <view> --splice --inputs <glob>...` writes Mermaid from standard input into the view's generated region, stamped with the command and a hash of its inputs, so `check` advises `stale-view` when an input changes; `skills/living-docs/scripts/regen-views.sh [--check]` reruns each marker's command and, with `--check`, fails in CI when a region would change. `write new domain "<title>" --dir <a/b>` writes a domain record under `docs/context`, nested by bounded context at any depth (ADR 0099), and `manage view <view> --export tla` prints a flat state view as a TLA+ module for your own model checker (ADR 0103). A `write supersede` or `write set status` that would leave a record with two successors, close a supersede cycle, be made by a retired record, or change the status of a superseded one is refused with exit 2 and writes nothing (ADR 0104). |
-| [`cli/`](cli/) (`living-docs read records`) | **The agent-facing read**: active records only, supersede chains collapsed to the head with a one-line lineage, retired records withheld and counted. `--topic <term>` filters, `--contract` prints each record's contract sections (an issue's Scope and Acceptance, an ADR's Context, Decision and Consequences), `--full` prints whole bodies, `--links-to` and `--impact` list the live records that link a record directly or through a chain (the check before a supersede or an edit). An agent reads this, never `index.md`. |
+| [`cli/`](cli/) (authoring verbs) | **Deterministic authoring**: `write new` scaffolds a record with CLI-owned numbering, frontmatter and title heading, and every body section as a `{{SLOT: hint}}` the agent replaces with prose. `write new --body PATH|-` takes the body from a file or stdin. `write set` sets the lifecycle fields (`write set <ref> <key> --from PATH|-` reads any value from a file or stdin; `write set <ref> section "<heading>" --from PATH|-` replaces or appends one body section), `write set <path> number next` renumbers a record (the repair for two records sharing a number) with its heading, in-bundle links and index, `write set <ref> status Deprecated` retires a record and writes its retired-record callout; all of these leave the index of every type they touched current, and `manage index` rebuilds every index as the repair for a hand-edited or merged bundle. `write new` also writes a missing bundle-root `index.md` (link-less when the first record is the constitution) and `manage index` writes one when a type index exists; both append one link line for each type index the root does not yet reach and add the `okf_version` frontmatter to a root that lacks it (ADR 0113), never rewriting a line already there, so a bundle built only through the CLI passes `check` from its first record; `write new constitution "<title>"` seeds `status: Draft` and the given title as its heading, `manage fmt` canonicalizes frontmatter and repairs the CLI-owned fields of a hand-written record: it seeds a missing `timestamp` from the commit that added the file, seeds a missing required `owner` from git config, and aligns the title heading with the frontmatter title, changing no other prose (`manage fmt --check` lists the records it would change and writes nothing). Architecture is a first-class doc type: `write new view "<name>" --kind <context\|container\|component\|flow\|sequence\|state\|data-model\|deployment>` scaffolds one view per concern in `docs/architecture/`, and the generated index sorts them in C4/arc42 zoom order. `manage view <view> --splice --inputs <glob>...` writes Mermaid from standard input into the view's generated region, stamped with the command and a hash of its inputs, so `check` advises `stale-view` when an input changes; `skills/living-docs/scripts/regen-views.sh [--check]` reruns each marker's command and, with `--check`, fails in CI when a region would change. `write new domain "<title>" --dir <a/b>` writes a domain record under `docs/context`, nested by bounded context at any depth (ADR 0099), and `manage view <view> --export tla` prints a flat state view as a TLA+ module for your own model checker (ADR 0103). `write set status` on a `Superseded` record is refused with exit 2 and writes nothing (ADR 0104); there is no verb that creates a new supersede link (ADR 0119). |
+| [`cli/`](cli/) (`living-docs read records`) | **The agent-facing read**: active records only, supersede chains collapsed to the head with a one-line lineage, retired records withheld and counted. `--topic <term>` filters, `--contract` prints each record's contract sections (an issue's Scope and Acceptance, an ADR's Context, Decision and Consequences), `--full` prints whole bodies, `--links-to` and `--impact` list the live records that link a record directly or through a chain (the check before an edit or a retirement). An agent reads this, never `index.md`. |
 | [`cli/`](cli/) (`living-docs check`) | The **deterministic checker** for the mechanical invariants — frontmatter/`type`, indexing + reachability, link resolution, supersede integrity and the retired-record callout, unfilled `{{SLOT}}` placeholders and a `description` still left as the template placeholder, required sections on live records (each type's schema in the registry), and Mermaid fences (in-process via the pure-Rust [`merman-core`](https://crates.io/crates/merman-core) parser — no Docker, no daemon). `anchor-missing` (a link to a heading anchor that does not exist) is a **violation** (ADR 0120). Every other rule new in v0.32.0 is an **advisory** that never changes the exit code (ADR 0095): `stale-view` (a generated diagram whose inputs changed since it was stamped), `state-machine` (a state view with an unreachable state, a dead end, several initial transitions, or what it could not prove), `decision-table` (a marked table with a missing combination, a contradiction, a shadowed row, a value outside its domain, or a table too large to prove (over 4096 combinations)) and `supersede-cycle` (`superseded_by` links that loop back, so no record is in force). `--changed-inputs-from -` reads NUL-separated paths on stdin and matches them only against view inputs. A single self-contained binary: native `serde_yaml` frontmatter parsing and native `pulldown-cmark` link extraction — no host tools needed. *A constraint without an instrument is a vibe*; this is the instrument. It runs at commit and in CI. |
 | [`cli/`](cli/) (`living-docs read guide` / `manage install` / `manage uninstall`) | The skill corpus travels **inside the binary** and is served on demand (`read guide --list`, `read guide adr`); `manage install hooks` materializes the session-teaching hook and the pre-commit doc-gate into a project, `manage install skills` places the corpus into a harness's skills directory. |
 | [`references/prior-art-landscape.md`](references/prior-art-landscape.md) | The sourced prior-art analysis — every part of Living Docs mapped to its established originator, so every "credit, not invention" claim has a checkable citation. |
@@ -173,18 +175,13 @@ A flat `kind: state` view becomes a byte-stable TLA+ module. The file name must 
 living-docs manage view architecture/order-lifecycle --export tla > order_lifecycle.tla
 ```
 
-### The supersede refusals
+### Superseded records stay readable
 
-These calls now exit 2 and write nothing:
-
-| Call | Before v0.32.0 | Now |
-|---|---|---|
-| `write supersede adr/0001 adr/0002`, then `write supersede adr/0001 adr/0003` | rewrote the link | refused: 0001 already has a successor |
-| `write supersede adr/0001 adr/0002`, then `write supersede adr/0002 adr/0001` | accepted | refused: it would close a cycle |
-| `write supersede adr/0004 adr/0003` when 0003 is `Deprecated` or `Superseded` | accepted | refused: a retired record cannot supersede |
-| `write set adr/0001 status Accepted` when 0001 is `Superseded` | accepted | refused: undo the supersede first |
-
-Repeating the exact recorded supersede still exits 0 and changes nothing.
+The `write` surface has no `supersede` verb (ADR 0119): an Accepted ADR is
+edited in place and a decision is retired with `write set <ref> status Deprecated`.
+Records already `Superseded` stay valid and read as before: their `status`,
+`superseded_by` link, retired-record callout and index successor remain, and
+`read records` collapses the chain to its head with a one-line lineage.
 
 ### Pre-commit on what the commit touched
 
@@ -329,7 +326,7 @@ living-docs read guide adr                              # just the adr topic's r
 ```
 
 Output is **context-aware** — for `read guide` and every other data verb (`check`, `read records`,
-`manage index`, `manage fmt`, `manage view --splice`, `write new`, `write set`, `write supersede`): piped or otherwise non-TTY output defaults
+`manage index`, `manage fmt`, `manage view --splice`, `write new`, `write set`): piped or otherwise non-TTY output defaults
 to minified single-line JSON (the machine-friendly shape another agent parses); a real
 terminal gets human-readable, colored plain text. `--json` and `--plain` override the
 autodetection in either direction and are mutually exclusive; `--color=auto|always|never`
@@ -513,7 +510,7 @@ See [Installation](#installation).
 Living Docs is not a generator and not a hosting tool. It is a *discipline* — five
 no-drift governance invariants plus a doc trail (constitution → PRD → ADR →
 issues → code). The agent **follows** the discipline as it works; a deterministic
-CLI **authors** the mechanical half (`living-docs write new` / `write set` / `write supersede` /
+CLI **authors** the mechanical half (`living-docs write new` / `write set` /
 `manage index`) and **verifies** it (`living-docs check`) at commit and in CI. Prompt-level
 guidance plus a machine check — not one pretending to be the other. Your docs live
 in the repo, in Git, next to the code.

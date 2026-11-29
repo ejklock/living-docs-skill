@@ -218,7 +218,7 @@ fn only_the_index_verb_warns_about_a_mixed_record() {
             &docs,
             &["write", "set", "adr/0001", "status", "Proposed", "--plain"],
         ),
-        verb(&docs, &["write", "supersede", "0001", "0003", "--plain"]),
+        verb(&docs, &["write", "set", "adr/0003", "status", "Deprecated"]),
     ];
     for run in &runs {
         assert!(!stderr_of(run).contains(MIXED_TEXT), "{}", stderr_of(run));

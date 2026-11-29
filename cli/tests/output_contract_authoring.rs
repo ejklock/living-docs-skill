@@ -185,46 +185,6 @@ fn set_section_json_reports_the_key_and_the_heading() {
     assert!(parsed.indexed.is_empty(), "got: {:?}", parsed.indexed);
 }
 
-#[derive(Deserialize)]
-struct SupersedeJson {
-    old: String,
-    new: String,
-    indexed: Vec<String>,
-}
-
 fn new_adr(docs: &str, title: &str) {
     run(&["--docs-dir", docs, "write", "new", "adr", title, "--plain"]);
-}
-
-#[test]
-fn supersede_json_matches_the_documented_shape() {
-    let docs = temp_bundle("output-contract", "supersede");
-    let docs = docs.to_str().unwrap();
-    new_adr(docs, "Old Decision");
-    new_adr(docs, "New Decision");
-
-    let output = run(&[
-        "--docs-dir",
-        docs,
-        "write",
-        "supersede",
-        "0001",
-        "0002",
-        "--json",
-    ]);
-    let stdout = stdout_of(&output);
-    assert!(output.status.success(), "got:\n{stdout}");
-    let parsed: SupersedeJson = serde_json::from_str(stdout.trim_end())
-        .unwrap_or_else(|e| panic!("supersede --json emits valid JSON: {e}\ngot:\n{stdout}"));
-    assert!(
-        parsed.old.ends_with("0001-old-decision.md"),
-        "got: {}",
-        parsed.old
-    );
-    assert!(
-        parsed.new.ends_with("0002-new-decision.md"),
-        "got: {}",
-        parsed.new
-    );
-    assert_names_the_adr_index(&parsed.indexed);
 }

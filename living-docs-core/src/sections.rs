@@ -26,6 +26,22 @@ pub(crate) fn heading_names(contents: &str) -> Vec<String> {
     names
 }
 
+/// Every heading outside a fenced code block as (file line, level, text),
+/// the title heading included, in order. Lines count from 1 in the whole
+/// file, frontmatter included.
+pub(crate) fn heading_lines(contents: &str) -> Vec<(usize, usize, String)> {
+    let body = body_of(contents);
+    let offset = contents.len() - body.len();
+    let first = contents[..offset].matches('\n').count() + 1;
+    classified(body)
+        .into_iter()
+        .enumerate()
+        .filter_map(|(index, (_, heading))| {
+            heading.map(|(level, text)| (index + first, level, text))
+        })
+        .collect()
+}
+
 /// A heading's text with its leading heading marks and the `NNNN. ` number
 /// prefix the templates write stripped, so it compares against a bare title.
 pub(crate) fn heading_text(heading: &str) -> &str {

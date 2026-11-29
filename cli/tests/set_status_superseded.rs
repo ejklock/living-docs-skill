@@ -1,7 +1,7 @@
 mod common;
 
 use common::{
-    living_docs, new_two_adrs_and_supersede, run_new, run_supersede, stdout_of, temp_bundle,
+    link_superseded, living_docs, new_two_adrs_with_one_superseded, run_new, stdout_of, temp_bundle,
 };
 use std::fs;
 use std::io::Write;
@@ -37,7 +37,7 @@ fn set_section(docs: &Path, reference: &str, text: &str) -> Output {
 
 fn superseded_adrs(label: &str) -> common::Scratch {
     let docs = temp_bundle("set-status-superseded", label);
-    new_two_adrs_and_supersede(&docs);
+    new_two_adrs_with_one_superseded(&docs);
     docs
 }
 
@@ -117,7 +117,7 @@ fn refuses_a_status_on_a_superseded_issue() {
     let docs = temp_bundle("set-status-superseded", "issue");
     assert!(run_new(&docs, "issue", "Old").status.success());
     assert!(run_new(&docs, "issue", "New").status.success());
-    succeeded(&run_supersede(&docs, "issue/0001", "issue/0002"));
+    link_superseded(&docs, "issue/0001", "issue/0002");
     assert_refused(&docs, "issue/0001", "closed", "0002");
 }
 
@@ -166,12 +166,14 @@ fn still_sets_the_replacement_that_only_carries_supersedes() {
 }
 
 #[test]
-fn still_sets_superseded_with_the_pointer_to_supersede() {
+fn refuses_superseded_pointing_to_the_deprecated_status() {
     let docs = temp_bundle("set-status-superseded", "pointer");
     assert!(run_new(&docs, "adr", "Plain").status.success());
     let out = set(&docs, &["adr/0001", "status", "Superseded"]);
     assert_eq!(out.status.code(), Some(2));
-    assert!(String::from_utf8_lossy(&out.stderr).contains("write supersede"));
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(stderr.contains("status Deprecated"), "{stderr}");
+    assert!(!stderr.contains("write supersede"), "{stderr}");
 }
 
 #[test]

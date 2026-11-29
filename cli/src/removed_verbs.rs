@@ -1,6 +1,6 @@
-//! The hint for a top-level verb the grouped command surface removed
-//! (`living-docs set …`). The CLI never runs the old name and keeps clap's
-//! exit code; the hint shows the grouped command that replaces it, built
+//! The hint for a verb the grouped command surface removed (`living-docs set
+//! …`, `living-docs write supersede …`). The CLI never runs the old name and
+//! keeps clap's exit code; the hint shows the command that replaces it, built
 //! from the process argv with the caller's remaining arguments kept.
 
 use crate::args::split_reference::{argv_words, first_positional, shell_quote};
@@ -11,7 +11,7 @@ use std::ffi::OsString;
 fn grouped(verb: &str) -> Option<&'static [&'static str]> {
     match verb {
         "new" => Some(&["write", "new"]),
-        "set" | "supersede" => Some(&["write", "set"]),
+        "set" => Some(&["write", "set"]),
         "guide" => Some(&["read", "guide"]),
         "index" => Some(&["manage", "index"]),
         "fmt" => Some(&["manage", "fmt"]),
@@ -22,27 +22,47 @@ fn grouped(verb: &str) -> Option<&'static [&'static str]> {
     }
 }
 
-/// The one-line hint for a removed top-level verb, or `None` when the first
-/// positional word of argv is not one. Global options before the verb are
-/// kept. `supersede <old> <new>` maps to retiring `<old>` with
-/// `write set <old> status Deprecated`.
+fn quoted(words: &[&str]) -> Vec<String> {
+    words.iter().map(|word| shell_quote(word)).collect()
+}
+
+fn hint_line(verb: &str, command: &[String]) -> String {
+    format!(
+        "hint: `{verb}` was removed; use: living-docs {}",
+        command.join(" ")
+    )
+}
+
+/// The hint for a retirement verb: `supersede <old> <new>`, at the top level
+/// or below `write`, maps to retiring `<old>` with
+/// `write set <old> status Deprecated`; `<ref>` stands in for an absent `<old>`.
+fn retire_hint(verb: &str, before: &[&str], rest: &[&str]) -> String {
+    let mut command = quoted(before);
+    command.extend(["write".to_string(), "set".to_string()]);
+    let reference = rest.iter().find(|word| !word.starts_with('-'));
+    command.push(reference.map_or("<ref>".to_string(), |word| shell_quote(word)));
+    command.extend(["status".to_string(), "Deprecated".to_string()]);
+    hint_line(verb, &command)
+}
+
+/// The one-line hint for a removed verb, or `None` when the argv holds none.
+/// Global options before the verb are kept.
 pub(crate) fn hint(argv: &[OsString]) -> Option<String> {
     let words = argv_words(argv)?;
     let at = first_positional(&words)?;
     let verb = words[at];
-    let mut fixed: Vec<&str> = words[..at].to_vec();
-    fixed.extend(grouped(verb)?);
-    let rest = &words[at + 1..];
-    let mut command: Vec<String> = fixed.iter().map(|word| shell_quote(word)).collect();
     if verb == "supersede" {
-        let reference = rest.iter().find(|word| !word.starts_with('-'));
-        command.push(reference.map_or("<ref>".to_string(), |word| shell_quote(word)));
-        command.extend(["status".to_string(), "Deprecated".to_string()]);
-    } else {
-        command.extend(rest.iter().map(|word| shell_quote(word)));
+        return Some(retire_hint(verb, &words[..at], &words[at + 1..]));
     }
-    Some(format!(
-        "hint: `{verb}` was removed; use: living-docs {}",
-        command.join(" ")
-    ))
+    if verb == "write" && words.get(at + 1) == Some(&"supersede") {
+        return Some(retire_hint(
+            "write supersede",
+            &words[..at],
+            &words[at + 2..],
+        ));
+    }
+    let mut command = quoted(&words[..at]);
+    command.extend(quoted(grouped(verb)?));
+    command.extend(quoted(&words[at + 1..]));
+    Some(hint_line(verb, &command))
 }

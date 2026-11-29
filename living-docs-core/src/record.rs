@@ -293,7 +293,7 @@ fn strip_number<'a>(text: &'a str, separator: &str) -> Option<&'a str> {
 pub(crate) mod canonical;
 mod tail;
 pub use canonical::to_canonical_markdown;
-pub(crate) use canonical::{format_flow_list, format_scalar, kept_tag, record_numbers};
+pub(crate) use canonical::{format_scalar, kept_tag, record_numbers};
 use tail::extract_frontmatter_tail;
 
 #[cfg(test)]

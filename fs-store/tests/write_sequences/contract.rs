@@ -6,7 +6,6 @@ use crate::snapshot::{self, Entry, Snapshot};
 use fs_store::FsStore;
 use living_docs_core::check;
 use living_docs_core::commands::{effective, index};
-use living_docs_core::doc_type::spec_for_frontmatter;
 use living_docs_core::record::extract_record;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -26,9 +25,7 @@ pub enum Part {
     InForceWithItsSuccessor,
     InForceViewUnreadable,
     FmtThenIndexChangedBytes,
-    SupersedeRewroteLink,
     SupersedeCycle,
-    SupersedeEndsRetired,
     StatusChangedOnSuperseded,
 }
 
@@ -224,24 +221,6 @@ fn successor_links(texts: &[(PathBuf, String)]) -> BTreeMap<String, String> {
     links
 }
 
-fn is_retired(doc_type: &str, status: &str) -> bool {
-    spec_for_frontmatter(doc_type).is_some_and(|spec| spec.is_retired(status))
-}
-
-/// The labels of the records whose status retires them.
-fn retired_labels(texts: &[(PathBuf, String)]) -> BTreeSet<String> {
-    texts
-        .iter()
-        .map(|(path, text)| extract_record(path, text))
-        .filter(|r| {
-            r.status
-                .as_deref()
-                .is_some_and(|st| is_retired(&r.doc_type, st))
-        })
-        .filter_map(|record| Some(format!("{} {:04}", record.doc_type, record.number?)))
-        .collect()
-}
-
 /// The record where following successor links from `start` closes a loop,
 /// when it does.
 fn loop_closing(links: &BTreeMap<String, String>, start: &str) -> Option<String> {
@@ -276,25 +255,6 @@ pub fn status_step_is_legal(before: &Snapshot, doc_type: &str, number: u32) -> R
             Part::StatusChangedOnSuperseded,
             format!("{label} took a status"),
         );
-    }
-    Ok(())
-}
-
-/// Judges an accepted `write supersede` by the step alone: no existing
-/// successor link changed, the chain is acyclic and a link added ends live.
-pub fn supersede_step_is_legal(before: &Snapshot, bundle: &Path, new: &str) -> Result<(), Breach> {
-    let earlier = successor_links(&texts_in(before));
-    let now = successor_links(&record_texts(bundle));
-    if let Some((record, successor)) = earlier.iter().find(|(r, s)| now.get(*r) != Some(s)) {
-        let detail = format!("{record} named {successor}, now {:?}", now.get(record));
-        return breach(Part::SupersedeRewroteLink, detail);
-    }
-    successor_chains_are_acyclic(&FsStore::rooted(bundle), bundle)?;
-    let label = new.replace('/', " ");
-    let retired = retired_labels(&record_texts(bundle));
-    let repeat = earlier.len() == now.len();
-    if !repeat && retired.iter().any(|own| own.eq_ignore_ascii_case(&label)) {
-        return breach(Part::SupersedeEndsRetired, format!("{new} is retired"));
     }
     Ok(())
 }

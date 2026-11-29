@@ -1,7 +1,7 @@
 use crate::callout;
+use crate::commands::frontmatter_write::set_frontmatter_fields_expecting;
 use crate::commands::index::{refresh_for_records, Indexed};
 use crate::commands::reference::find_settable_record;
-use crate::commands::supersede::set_frontmatter_fields_expecting;
 use crate::doc_type::{self, DocTypeSpec, Identity};
 use crate::frontmatter::{has_unparseable_frontmatter, UNPARSEABLE_MESSAGE};
 use crate::lifecycle;
@@ -47,9 +47,9 @@ pub struct Applied {
 /// a comma-separated value written as a flow list). Record resolution
 /// ([`find_settable_record`], which extends `find_record`'s bare `NNNN` and
 /// type-qualified `TYPE/NNNN` references, and takes the nested record paths) and the frontmatter
-/// write ([`set_frontmatter_fields_expecting`]) are shared with `supersede`. Only
+/// write ([`set_frontmatter_fields_expecting`]) are shared with the other record verbs. Only
 /// `status` carries a vocabulary constraint (validated against the record's
-/// own type, `Superseded` reserved for `supersede`); `description`/`owner`
+/// own type, `Superseded` is refused and `Deprecated` retires); `description`/`owner`
 /// accept any string, quoted via [`format_scalar`]. `title` is the one key
 /// that reaches beyond the record's frontmatter — it rewrites the heading,
 /// renames the file and repoints every in-bundle reference, and is refused on
@@ -276,7 +276,7 @@ fn validate_status(new_status: &str, spec: &DocTypeSpec) -> Result<(), String> {
     }
     if new_status.eq_ignore_ascii_case("superseded") {
         return Err(
-            "'Superseded' must be set via `living-docs write supersede <old> <new>`, which also wires the supersedes/superseded_by links".to_string(),
+            "'Superseded' cannot be set; retire the record with `living-docs write set <ref> status Deprecated`".to_string(),
         );
     }
     Err(format!(

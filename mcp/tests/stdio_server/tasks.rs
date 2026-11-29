@@ -198,7 +198,7 @@ async fn check_task_threshold_ignores_a_retired_record() {
     let scratch = Scratch::new();
     let client = connect_with_threshold(&scratch.bundle(), 3, true).await;
     adrs(&client, 3).await;
-    let args = json!({"operation": "supersede", "old": "adr/0001", "new": "adr/0002"});
+    let args = json!({"operation": "set", "reference": "adr/0001", "key": "status", "value": "Deprecated"});
     let superseded = call_inline(&client, "write", args).await;
     assert!(!is_error(&superseded), "{}", message(&superseded));
     expect_inline(check_once(&client, "check", json!({})).await);

@@ -25,7 +25,7 @@ Split when a doc passes ~200 lines or starts mixing unrelated concerns.
 
 ## Reading the corpus — the in-force view, not the raw index
 
-The corpus is append-only (supersede, never rewrite): right for history, wrong as the thing an agent reads. An `index.md` lists **everything**, including superseded links and stale records, and leaves supersede-chain resolution to the reader — who then plans on whichever record they opened first.
+The corpus keeps every record (edited in place, retired with `Deprecated`, never deleted; older `Superseded` records remain): right for history, wrong as the thing an agent reads. An `index.md` lists **everything**, including superseded links and stale records, and leaves supersede-chain resolution to the reader — who then plans on whichever record they opened first.
 
 **Agents read `living-docs read records`, never `index.md` directly** (ADR 0050). It compiles the in-force view: active records only (superseded, deprecated, closed and done records withheld; `--all` includes them), supersede chains collapsed to the head with a one-line lineage (`supersedes 0131 via 0133`), grouped **constitution and PRDs first, then ADRs, then the rest** by number, so the reader orients before drilling in.
 

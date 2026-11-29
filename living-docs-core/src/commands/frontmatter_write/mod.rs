@@ -1,147 +1,14 @@
-use crate::callout;
-use crate::commands::index::{refresh_for_records, Indexed};
-use crate::commands::journal::{named_write, rolled_back, Step};
-use crate::commands::reference::resolve_reference;
+//! The shared frontmatter write path of the record verbs (`set`, its retitle
+//! and renumber, `new`, `fmt`): a targeted line edit of the leading block, a
+//! canonical re-serialization, and a read-back guard on the result.
+
 use crate::frontmatter::{frontmatter_block, parse_frontmatter};
-use crate::lifecycle;
-use crate::line_ending::{refuse_mixed, LineEndingStore};
-use crate::record::{
-    extract_record, format_flow_list, format_scalar, to_canonical_markdown, TailValue,
-};
+use crate::record::{extract_record, to_canonical_markdown, TailValue};
 use crate::store::DocStore;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
-pub(crate) use crate::commands::reference::find_record;
 #[cfg(test)]
-use crate::commands::reference::{parse_record_number, parse_record_reference};
-
-/// The two records `supersede` linked and what refreshing their indexes did.
-#[derive(Debug)]
-pub struct Superseded {
-    pub old: PathBuf,
-    pub new: PathBuf,
-    pub indexed: Indexed,
-}
-
-/// Wires both link directions and writes the retired-record callout on
-/// `old`, then refreshes the index of each type touched. Returns the two
-/// paths and the index outcome for the CLI front. A record with mixed line
-/// endings is refused before any write.
-pub fn supersede(
-    store: &dyn DocStore,
-    docs_dir: &Path,
-    old: &str,
-    new: &str,
-) -> Result<Superseded, String> {
-    let (_, old_number) = resolve_reference(docs_dir, old)?;
-    let (_, new_number) = resolve_reference(docs_dir, new)?;
-
-    let old_path = find_record(store, docs_dir, old)?;
-    let new_path = find_record(store, docs_dir, new)?;
-    if old_path == new_path {
-        return Err(format!(
-            "{}: a record cannot supersede itself",
-            old_path.display()
-        ));
-    }
-    same_type::require_same_type(&old_path, &new_path)?;
-    refuse_mixed(store, &old_path)?;
-    refuse_mixed(store, &new_path)?;
-    let store: &dyn DocStore = &LineEndingStore::new(store, false);
-    lifecycle::refuse_supersede_at(store, docs_dir, &old_path, &new_path)?;
-
-    let drafts = draft_link_pair(store, (&old_path, old_number), (&new_path, new_number))?;
-    write_link_pair(store, &old_path, &new_path, drafts)?;
-
-    let indexed = refresh_for_records(store, docs_dir, &[&old_path, &new_path]);
-    Ok(Superseded {
-        old: old_path,
-        new: new_path,
-        indexed,
-    })
-}
-
-/// Drafts both sides of a supersede link without writing: the retired record
-/// marked superseded by the replacement, and the replacement listing the
-/// retired record. Returns `(retired_draft, replacement_draft)`.
-fn draft_link_pair(
-    store: &dyn DocStore,
-    (old_path, old_number): (&Path, u32),
-    (new_path, new_number): (&Path, u32),
-) -> Result<(String, String), String> {
-    let old_draft = draft_frontmatter_fields(
-        store,
-        old_path,
-        &[
-            ("status", "Superseded".to_string()),
-            ("superseded_by", format!("{new_number:04}")),
-        ],
-        &[],
-    )?;
-    let new_draft = draft_frontmatter_fields(
-        store,
-        new_path,
-        &[("supersedes", supersedes_with(store, new_path, old_number)?)],
-        &[],
-    )?;
-    Ok((old_draft, new_draft))
-}
-
-/// Writes the retired record's draft and its callout, then the replacement's
-/// draft, journaling each write. A write that fails undoes the earlier ones
-/// and names the record it failed on, followed by the paths the undo could
-/// not restore when it was incomplete.
-fn write_link_pair(
-    store: &dyn DocStore,
-    old_path: &Path,
-    new_path: &Path,
-    (old_draft, new_draft): (String, String),
-) -> Result<(), String> {
-    let mut done = Vec::new();
-    let drafts = (
-        (old_path, old_draft.as_str()),
-        (new_path, new_draft.as_str()),
-    );
-    journal_link_pair(store, drafts, &mut done).map_err(|e| rolled_back(store, e, done))
-}
-
-fn journal_link_pair(
-    store: &dyn DocStore,
-    ((old_path, old_draft), (new_path, new_draft)): ((&Path, &str), (&Path, &str)),
-    done: &mut Vec<Step>,
-) -> Result<(), String> {
-    named_write(store, old_path, old_draft, done)?;
-    if let Some(callout) = callout::draft_reconciled(store, old_path, old_draft)? {
-        named_write(store, old_path, &callout, done)?;
-    }
-    named_write(store, new_path, new_draft, done)
-}
-
-/// The `supersedes` value to write on the replacing record at `path`: the
-/// records it already replaces plus `old_number`, rendered as a scalar for
-/// one entry and a flow list for several. An `old_number` already listed adds
-/// nothing, so repeating a supersede rewrites the same value.
-fn supersedes_with(store: &dyn DocStore, path: &Path, old_number: u32) -> Result<String, String> {
-    let contents = store.read(path).map_err(|e| e.to_string())?;
-    let record = extract_record(path, &contents);
-    if guard::has_untyped_supersedes(&record) {
-        return Err(format!(
-            "{}: 'supersedes' holds an entry that is not a record number; edit the file by hand",
-            path.display()
-        ));
-    }
-    let mut listed = record.supersedes.unwrap_or_default();
-    let already = listed
-        .iter()
-        .any(|entry| entry.trim().parse::<u32>().ok() == Some(old_number));
-    if !already {
-        listed.push(format!("{old_number:04}"));
-    }
-    Ok(match listed.as_slice() {
-        [only] => format_scalar(only),
-        many => format_flow_list(many),
-    })
-}
+use crate::commands::reference::{find_record, parse_record_number, parse_record_reference};
 
 /// Writes every `(key, value)` pair into the record at `path`: see
 /// [`draft_frontmatter_fields`] for the draft and its read-back guard.
@@ -173,8 +40,7 @@ pub(crate) fn set_frontmatter_fields_expecting(
 /// written: a verb touching several records drafts all of them before
 /// writing any. A key absent from the record is inserted at the block's close
 /// and the canonical pass moves it into position, so `check` reports no
-/// non-canonical-frontmatter finding. Shared by `set`, `set`'s retitle and
-/// `supersede` so the mutation logic exists once.
+/// non-canonical-frontmatter finding. Shared by the record verbs so the mutation logic exists once.
 ///
 /// Before returning, the draft is parsed the way the canonical pass parses
 /// it ([`extract_record`]) and refused unless every key it did not write
@@ -287,12 +153,9 @@ fn set_targeted_value(line: &str, prefix: &str, new_value: &str) -> String {
 }
 
 pub(crate) mod guard;
-mod same_type;
 #[cfg(test)]
 use guard::body_changed;
 use guard::{refusal_message, unread_key, unwritable_key};
-#[cfg(test)]
-mod rollback_tests;
 #[cfg(test)]
 mod store_tests;
 #[cfg(test)]

@@ -97,7 +97,7 @@ Each `expect.sh` prints one line per finding, and `aggregate.sh` reads the prefi
 | `cli_errors` | a Bash result marked as an error, or carrying a non-zero exit, for a living-docs command |
 | `unknown_subcommand` | calls answered with `unrecognized subcommand` |
 | `help_probes` | calls that ask for `--help`, `-h` or `help` |
-| `bare_number_refs` | references written as a bare number in `write set`, `write supersede`, `--links-to` or `--impact` |
+| `bare_number_refs` | references written as a bare number in `write set`, `--links-to` or `--impact` |
 | `read_before_first_write` | true when a `read` call came before the first write (a `write` call or an edit of a bundle record) or no write exists; false when writes came first or never a read; null when neither happened |
 | `owned_field_hand_edits` | Edit or Write calls on a bundle record that touch its frontmatter block, or on any `index.md` |
 

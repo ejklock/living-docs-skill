@@ -49,8 +49,6 @@ async fn refuses_outside_the_bundle_a_malformed_reference() {
     for reference in ["adr/", "adr/abc"] {
         let args = json!({"operation": "set", "reference": reference, "key": "status", "value": "Accepted"});
         refused(&scratch, args).await;
-        let args = json!({"operation": "supersede", "old": reference, "new": "adr/0001"});
-        refused(&scratch, args).await;
     }
 }
 

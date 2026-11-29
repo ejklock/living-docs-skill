@@ -27,11 +27,12 @@ fn set_status_rejects_a_value_outside_the_type_vocabulary_and_writes_nothing() {
 }
 
 #[test]
-fn set_status_reserves_superseded_for_the_supersede_verb() {
+fn set_status_refuses_superseded_and_names_the_deprecation() {
     let store = store();
     let err = apply(&store, Path::new("/bundle"), "0001", "status", "Superseded")
-        .expect_err("Superseded is set only via supersede");
-    assert!(err.contains("living-docs write supersede"), "got: {err}");
+        .expect_err("Superseded is never set");
+    assert!(err.contains("status Deprecated"), "got: {err}");
+    assert!(!err.contains("write supersede"), "got: {err}");
 }
 
 #[test]

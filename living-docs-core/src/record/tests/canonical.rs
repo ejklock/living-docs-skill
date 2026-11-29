@@ -198,11 +198,6 @@ fn format_scalar_quotes_an_inner_line_break_and_escapes_it() {
 }
 
 #[test]
-fn format_flow_list_keeps_a_plain_reading_item_unquoted() {
-    assert_eq!(format_flow_list(&["a#b", "a b"]), "[a#b, a b]");
-}
-
-#[test]
 fn a_value_with_a_comment_opener_round_trips_whole_as_title_and_list_item() {
     let mut record = issue_record_with_list_valued_tail();
     record.title = "Fix a #b".to_owned();

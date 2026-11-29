@@ -4,7 +4,7 @@
 
 mod common;
 
-use common::{living_docs, run_new, run_supersede, temp_bundle, Scratch};
+use common::{link_superseded, living_docs, run_new, temp_bundle, Scratch};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Output;
@@ -59,66 +59,9 @@ fn assert_refused(docs: &Path, before: &Snapshot, output: &Output, names: &[&str
 }
 
 #[test]
-fn a_record_with_a_successor_is_not_superseded_again() {
-    let docs = bundle("re-supersede", 3);
-    succeeded(&run_supersede(&docs, "adr/0001", "adr/0002"));
-    let before = snapshot(&docs);
-    let output = run_supersede(&docs, "adr/0001", "adr/0003");
-    assert_refused(
-        &docs,
-        &before,
-        &output,
-        &["0001", "0002", "already superseded"],
-    );
-}
-
-#[test]
-fn a_supersede_that_closes_a_cycle_is_refused() {
-    let docs = bundle("cycle", 2);
-    succeeded(&run_supersede(&docs, "adr/0001", "adr/0002"));
-    let before = snapshot(&docs);
-    let output = run_supersede(&docs, "adr/0002", "adr/0001");
-    assert_refused(&docs, &before, &output, &["0001", "0002", "cycle"]);
-}
-
-#[test]
-fn a_cycle_through_a_longer_chain_is_refused() {
-    let docs = bundle("long-cycle", 3);
-    succeeded(&run_supersede(&docs, "adr/0001", "adr/0002"));
-    succeeded(&run_supersede(&docs, "adr/0002", "adr/0003"));
-    let before = snapshot(&docs);
-    let output = run_supersede(&docs, "adr/0003", "adr/0001");
-    assert_refused(&docs, &before, &output, &["0001", "0002", "0003", "cycle"]);
-}
-
-#[test]
-fn a_deprecated_successor_is_refused() {
-    let docs = bundle("deprecated-successor", 2);
-    succeeded(&set_status(&docs, "adr/0002", "Deprecated"));
-    let before = snapshot(&docs);
-    let output = run_supersede(&docs, "adr/0001", "adr/0002");
-    assert_refused(&docs, &before, &output, &["0001", "0002", "retired"]);
-}
-
-#[test]
-fn a_superseded_successor_is_refused() {
-    let docs = bundle("superseded-successor", 3);
-    succeeded(&run_supersede(&docs, "adr/0002", "adr/0003"));
-    let before = snapshot(&docs);
-    let output = run_supersede(&docs, "adr/0001", "adr/0002");
-    assert_refused(&docs, &before, &output, &["0001", "0002", "retired"]);
-}
-
-#[test]
-fn a_proposed_successor_is_accepted() {
-    let docs = bundle("proposed-successor", 2);
-    succeeded(&run_supersede(&docs, "adr/0001", "adr/0002"));
-}
-
-#[test]
 fn every_status_on_a_superseded_record_is_refused() {
     let docs = bundle("status-on-superseded", 2);
-    succeeded(&run_supersede(&docs, "adr/0001", "adr/0002"));
+    link_superseded(&docs, "adr/0001", "adr/0002");
     for status in ["Accepted", "Proposed", "Deprecated"] {
         let before = snapshot(&docs);
         let output = set_status(&docs, "adr/0001", status);
@@ -139,50 +82,6 @@ fn reopening_stays_legal_for_an_adr_and_an_issue() {
 #[test]
 fn a_record_that_superseded_another_may_be_deprecated() {
     let docs = bundle("deprecate-successor", 2);
-    succeeded(&run_supersede(&docs, "adr/0001", "adr/0002"));
+    link_superseded(&docs, "adr/0001", "adr/0002");
     succeeded(&set_status(&docs, "adr/0002", "Deprecated"));
-}
-
-fn crlf_bundle(label: &str, adrs: usize) -> Scratch {
-    let docs = bundle(label, adrs);
-    for (path, bytes) in snapshot(&docs.join("adr")) {
-        let text = String::from_utf8(bytes).unwrap();
-        fs::write(path, text.replace('\n', "\r\n")).unwrap();
-    }
-    docs
-}
-
-#[test]
-fn a_crlf_bundle_refuses_a_re_supersede() {
-    let docs = crlf_bundle("crlf-re-supersede", 3);
-    succeeded(&run_supersede(&docs, "adr/0001", "adr/0002"));
-    let before = snapshot(&docs);
-    let output = run_supersede(&docs, "adr/0001", "adr/0003");
-    assert_refused(
-        &docs,
-        &before,
-        &output,
-        &["0001", "0002", "already superseded"],
-    );
-}
-
-#[test]
-fn a_crlf_bundle_refuses_a_cycle() {
-    let docs = crlf_bundle("crlf-cycle", 2);
-    succeeded(&run_supersede(&docs, "adr/0001", "adr/0002"));
-    let before = snapshot(&docs);
-    let output = run_supersede(&docs, "adr/0002", "adr/0001");
-    assert_refused(&docs, &before, &output, &["0001", "0002", "cycle"]);
-}
-
-#[test]
-fn repeating_the_same_supersede_exits_zero_and_changes_no_file() {
-    let docs = bundle("identical-repeat", 2);
-    succeeded(&run_supersede(&docs, "adr/0001", "adr/0002"));
-    let before = snapshot(&docs);
-    succeeded(&run_supersede(&docs, "adr/0001", "adr/0002"));
-    assert!(
-        snapshot(&docs) == before,
-        "an identical repeat changed a file"
-    );
 }
