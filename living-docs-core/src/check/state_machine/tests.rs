@@ -1,9 +1,10 @@
 use super::{check_state_machine, findings_in, Reporter};
 use crate::test_support::MapStore;
-use merman_core::{Engine, ParseOptions, RenderSemanticModel};
+use merman_core::{MermaidEngine, ParseOptions};
+use merman_model::presentation::RenderSemanticModel;
 
 fn findings(body: &str) -> Vec<String> {
-    findings_in(&Engine::new(), body)
+    findings_in(&MermaidEngine::new(), body)
 }
 
 fn unreachable(state: &str) -> String {
@@ -174,12 +175,12 @@ fn a_record_outside_the_architecture_directory_is_not_judged() {
     assert_eq!(run("notes/life.md", &view("state", OPEN_ENDED)), vec![]);
 }
 
-fn model_of(text: &str) -> merman_core::diagrams::state::StateDiagramRenderModel {
-    let parsed = Engine::new()
+fn model_of(text: &str) -> merman_model::families::state::StateDiagramRenderModel {
+    let parsed = MermaidEngine::new()
         .parse_diagram_for_render_model_sync(text, ParseOptions::strict())
         .unwrap()
         .unwrap();
-    let RenderSemanticModel::State(model) = parsed.model else {
+    let RenderSemanticModel::State(model) = parsed.into_parts().1 else {
         panic!("a stateDiagram parses to the state model");
     };
     model

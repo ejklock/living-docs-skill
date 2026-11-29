@@ -2,14 +2,14 @@
 //!
 //! Extracts every fenced ```mermaid``` block (optional indent, one open line +
 //! one close line) and validates each one in-process through `merman-core`'s
-//! `Engine::parse_diagram_sync`, the real Mermaid grammar parser — not a
+//! `MermaidEngine::parse_diagram_sync`, the real Mermaid grammar parser — not a
 //! hand-rolled check and no external process of any kind. Parity with
 //! mermaid.js is bounded by the conformance corpus exercised in tests, not
 //! unbounded: a known parser leniency outside that corpus is pinned in its
 //! own test instead of being silently accepted here.
 
 use super::{collect_md_files, Reporter};
-use merman_core::{Engine, ParseOptions};
+use merman_core::{MermaidEngine, ParseOptions};
 use serde::Serialize;
 use std::collections::HashSet;
 use std::fs;
@@ -224,18 +224,18 @@ fn extract_from_file(file: &Path) -> Vec<Diagram> {
     diagrams
 }
 
-/// Validates every diagram against one shared `Engine`:
+/// Validates every diagram against one shared `MermaidEngine`:
 /// `Ok(Some(_))` passes, `Err(_)`/`Ok(None)` produce a `Failure` carrying the
 /// parser's own error (or a no-diagram note) as `detail`.
 fn validate_all(diagrams: &[Diagram]) -> Vec<Failure> {
-    let engine = Engine::new();
+    let engine = MermaidEngine::new();
     diagrams
         .iter()
         .filter_map(|d| validate_one(&engine, d))
         .collect()
 }
 
-fn validate_one(engine: &Engine, diagram: &Diagram) -> Option<Failure> {
+fn validate_one(engine: &MermaidEngine, diagram: &Diagram) -> Option<Failure> {
     let detail = match engine.parse_diagram_sync(&diagram.body, ParseOptions::strict()) {
         Ok(Some(_)) => return None,
         Ok(None) => "no mermaid diagram recognized in fence body".to_string(),

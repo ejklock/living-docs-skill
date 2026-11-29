@@ -179,3 +179,11 @@ fn hook_teaches_recording_a_mid_work_choice_in_the_active_issues_decision_sectio
     assert!(!out.contains("set <NNNN>"), "{out}");
     assert_eq!(out.trim_end_matches('\n').lines().count(), 1, "{out}");
 }
+
+#[test]
+fn hook_teaches_the_trigger_of_each_optional_record_type_on_its_one_line() {
+    let out = hook_output();
+    assert_eq!(out.trim_end_matches('\n').lines().count(), 1, "{out}");
+    let sentence = "Optional record types have triggers: an architecture change earns a `view`, a domain term or business rule a `domain` record, external evidence behind a choice a `research` note, and scope and non-negotiables the `constitution`; `check` advises when one is missing.";
+    assert!(out.contains(sentence), "no {sentence} in: {out}");
+}

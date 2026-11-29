@@ -3,9 +3,12 @@ type: ADR
 title: manage install mermaid fetches the pinned mermaid.js with curl and manage html inlines it when installed
 description: Replace embedding mermaid.js in the binary with an on-demand, hash-verified install through curl, inlined by manage html when present and falling back to the pinned CDN URL with an integrity hash
 owner: Evaldo Klock
-status: Proposed
+status: Superseded
+superseded_by: 0116
 timestamp: 2026-11-15T17:30:13Z
 ---
+
+> **SUPERSEDED — do not act on this record.** Replaced by [0116](0116-manage-html-renders-mermaid-to-svg-in-process-with-merman-and-check-validates-with-the-same-crate.md).
 
 # 0091. manage install mermaid fetches the pinned mermaid.js with curl and manage html inlines it when installed
 

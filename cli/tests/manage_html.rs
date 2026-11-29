@@ -1,16 +1,15 @@
-//! `manage html` writes the bundle as one local HTML file, taking mermaid.js
-//! from `--mermaid`, else the installed hash-verified copy, else the pinned
-//! CDN tag, and names the source it used on stderr.
+//! `manage html` writes the reading site into a directory, touching only the
+//! files whose bytes changed and removing only stale files it wrote before.
 
 mod common;
 
 use common::{living_docs, run_new, Scratch};
 use serde_json::Value;
+use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Output};
-
-const PINNED_URL: &str = "https://cdn.jsdelivr.net/npm/mermaid@12.3.0/dist/mermaid.min.js";
+use std::process::Output;
+use std::time::SystemTime;
 
 struct Project {
     root: Scratch,
@@ -32,28 +31,21 @@ impl Project {
         self.root.to_path_buf()
     }
 
-    fn data_home(&self) -> PathBuf {
-        self.root.root().join("data")
+    fn docs(&self) -> PathBuf {
+        self.dir().join("docs")
     }
 
-    fn installed_file(&self) -> PathBuf {
-        self.data_home()
-            .join("living-docs/mermaid/12.3.0/mermaid.min.js")
+    fn config(&self, text: &str) {
+        fs::write(self.docs().join("living-docs.json"), text).unwrap();
     }
 
     fn html(&self, args: &[&str]) -> Output {
         living_docs()
             .current_dir(self.dir())
-            .env("HOME", self.root.root().join("home"))
-            .env("XDG_DATA_HOME", self.data_home())
             .args(["--docs-dir", "docs", "manage", "html"])
             .args(args)
             .output()
             .expect("failed to run living-docs manage html")
-    }
-
-    fn default_output(&self) -> PathBuf {
-        self.dir().join(".living-docs/html/index.html")
     }
 }
 
@@ -65,64 +57,194 @@ fn stdout_of(output: &Output) -> String {
     String::from_utf8_lossy(&output.stdout).into_owned()
 }
 
-fn snapshot(dir: &Path) -> Vec<(PathBuf, Vec<u8>)> {
-    let mut found = Vec::new();
+fn tree(dir: &Path) -> BTreeMap<PathBuf, (Vec<u8>, SystemTime)> {
+    let mut found = BTreeMap::new();
     for entry in fs::read_dir(dir).unwrap().flatten() {
         let path = entry.path();
         if path.is_dir() {
-            found.extend(snapshot(&path));
+            found.extend(tree(&path));
         } else {
-            found.push((path.clone(), fs::read(&path).unwrap()));
+            let modified = fs::metadata(&path).unwrap().modified().unwrap();
+            found.insert(path.clone(), (fs::read(&path).unwrap(), modified));
         }
     }
-    found.sort();
     found
 }
 
+fn counts(output: &Output) -> Value {
+    serde_json::from_str(stdout_of(output).trim()).unwrap()
+}
+
 #[test]
-fn writes_every_record_title_to_the_default_file() {
+fn without_configuration_the_site_goes_to_the_html_directory_of_the_bundle() {
     let project = Project::new();
 
     let output = project.html(&[]);
 
     assert_eq!(output.status.code(), Some(0), "{}", stderr_of(&output));
-    let page = fs::read_to_string(project.default_output()).unwrap();
-    assert!(page.contains("Cache Strategy Decision"), "{page}");
-    assert!(page.contains("Flaky Upload Fix"), "{page}");
+    assert!(project.docs().join("html/index.html").is_file());
+    assert!(project.docs().join("html/assets/app.js").is_file());
 }
 
 #[test]
-fn running_twice_yields_byte_identical_files() {
+fn the_configured_directory_replaces_the_default() {
     let project = Project::new();
+    project.config(r#"{"html":{"out":"site"}}"#);
 
-    project.html(&[]);
-    let first = fs::read(project.default_output()).unwrap();
-    project.html(&[]);
-    let second = fs::read(project.default_output()).unwrap();
-
-    assert_eq!(first, second);
-}
-
-#[test]
-fn the_page_never_contains_the_project_path() {
-    let project = Project::new();
-
-    project.html(&[]);
-
-    let page = fs::read_to_string(project.default_output()).unwrap();
-    let absolute = project.dir().to_string_lossy().into_owned();
-    assert!(!page.contains(&absolute), "page names {absolute}");
-}
-
-#[test]
-fn out_writes_to_the_given_path_creating_parents() {
-    let project = Project::new();
-
-    let output = project.html(&["--out", "deep/er/page.html"]);
+    let output = project.html(&[]);
 
     assert_eq!(output.status.code(), Some(0), "{}", stderr_of(&output));
-    assert!(project.dir().join("deep/er/page.html").is_file());
-    assert!(!project.default_output().exists());
+    assert!(project.docs().join("site/index.html").is_file());
+    assert!(!project.docs().join("html").exists());
+}
+
+#[test]
+fn out_overrides_the_configured_directory() {
+    let project = Project::new();
+    project.config(r#"{"html":{"out":"site"}}"#);
+
+    let output = project.html(&["--out", "elsewhere"]);
+
+    assert_eq!(output.status.code(), Some(0), "{}", stderr_of(&output));
+    assert!(project.dir().join("elsewhere/index.html").is_file());
+    assert!(!project.docs().join("site").exists());
+}
+
+#[test]
+fn an_invalid_setting_exits_1_naming_the_key_and_writes_nothing() {
+    for (config, key) in [
+        (r#"{"html":{"out":"../x"}}"#, "html.out"),
+        (r#"{"locale":"xx"}"#, "locale"),
+    ] {
+        let project = Project::new();
+        project.config(config);
+
+        let output = project.html(&[]);
+
+        assert_eq!(output.status.code(), Some(1), "{config}");
+        assert!(stderr_of(&output).contains(key), "{}", stderr_of(&output));
+        assert!(!project.docs().join("html").exists());
+        assert!(!project.dir().join("x").exists());
+    }
+}
+
+#[test]
+fn an_out_that_is_a_regular_file_is_refused_and_left_unchanged() {
+    let project = Project::new();
+    fs::write(project.dir().join("taken"), "mine").unwrap();
+
+    let output = project.html(&["--out", "taken"]);
+
+    assert_eq!(output.status.code(), Some(2));
+    assert!(!stderr_of(&output).is_empty());
+    assert_eq!(
+        fs::read_to_string(project.dir().join("taken")).unwrap(),
+        "mine"
+    );
+}
+
+#[test]
+fn a_write_failure_after_the_directory_exists_exits_2_and_leaves_no_partial_file() {
+    let project = Project::new();
+    fs::create_dir_all(project.dir().join("site/index.html")).unwrap();
+
+    let output = project.html(&["--out", "site"]);
+
+    assert_eq!(output.status.code(), Some(2));
+    assert!(
+        stderr_of(&output).contains("index.html"),
+        "{}",
+        stderr_of(&output)
+    );
+    let partial = |dir: PathBuf| {
+        fs::read_dir(dir)
+            .unwrap()
+            .flatten()
+            .any(|entry| entry.file_name().to_string_lossy().ends_with(".part"))
+    };
+    assert!(!partial(project.dir().join("site")));
+    assert!(!partial(project.dir().join("site/assets")));
+}
+
+#[test]
+fn json_output_reports_the_directory_and_the_four_counts() {
+    let project = Project::new();
+
+    let first = counts(&project.html(&["--json", "--out", "site"]));
+    let second = counts(&project.html(&["--json", "--out", "site"]));
+
+    assert_eq!(first["out"], "site");
+    assert!(first["written"].as_u64().unwrap() > 0, "{first}");
+    assert_eq!(first["unchanged"], 0);
+    assert_eq!(first["removed"], 0);
+    assert_eq!(second["written"], 0, "{second}");
+    assert_eq!(second["unchanged"], first["written"]);
+}
+
+#[test]
+fn plain_output_names_the_directory() {
+    let project = Project::new();
+
+    let output = project.html(&["--plain", "--out", "site"]);
+
+    assert_eq!(stdout_of(&output).trim(), "site");
+}
+
+#[test]
+fn a_second_run_leaves_every_file_and_its_modification_time_unchanged() {
+    let project = Project::new();
+    project.html(&["--out", "site"]);
+    let first = tree(&project.dir().join("site"));
+
+    let output = project.html(&["--out", "site"]);
+
+    assert_eq!(output.status.code(), Some(0), "{}", stderr_of(&output));
+    assert_eq!(tree(&project.dir().join("site")), first);
+}
+
+#[test]
+fn a_changed_record_rewrites_only_the_files_whose_bytes_changed() {
+    let project = Project::new();
+    project.html(&["--out", "site"]);
+    let before = tree(&project.dir().join("site"));
+    assert!(run_new(&project.docs(), "adr", "Another Decision")
+        .status
+        .success());
+
+    project.html(&["--out", "site"]);
+
+    let after = tree(&project.dir().join("site"));
+    let font = project.dir().join("site/assets/Inter-Regular.woff2");
+    assert_eq!(after[&font], before[&font]);
+    let page = project.dir().join("site/adr.html");
+    assert_ne!(after[&page].0, before[&page].0);
+}
+
+#[test]
+fn the_bundle_is_never_written_when_the_site_goes_elsewhere() {
+    let project = Project::new();
+    let before = tree(&project.docs());
+
+    project.html(&["--out", "site"]);
+
+    assert_eq!(tree(&project.docs()), before);
+}
+
+#[test]
+fn the_single_page_render_and_the_mermaid_download_no_longer_exist() {
+    let project = Project::new();
+
+    assert_eq!(project.html(&["--mermaid", "x.js"]).status.code(), Some(2));
+    let install = living_docs()
+        .args(["manage", "install", "mermaid"])
+        .output()
+        .unwrap();
+    assert_eq!(install.status.code(), Some(2));
+    for args in [&["manage", "--help"][..], &["manage", "install", "--help"]] {
+        let help = living_docs().args(args).output().unwrap();
+        let text = format!("{}{}", stdout_of(&help), stderr_of(&help));
+        assert!(!text.contains("mermaid"), "{text}");
+    }
 }
 
 #[test]
@@ -149,151 +271,30 @@ fn manage_help_lists_html_and_the_root_verbs_are_unchanged() {
 }
 
 #[test]
-fn without_an_installed_copy_the_page_carries_the_pinned_tag() {
+fn only_if_configured_writes_and_prints_nothing_without_an_html_key() {
     let project = Project::new();
+    for flag in ["--plain", "--json"] {
+        let output = project.html(&["--only-if-configured", flag]);
 
-    let output = project.html(&[]);
-
-    let page = fs::read_to_string(project.default_output()).unwrap();
-    assert!(page.contains(PINNED_URL), "{page}");
-    assert!(page.contains("integrity="), "{page}");
-    assert!(
-        stderr_of(&output).contains(PINNED_URL),
-        "{}",
-        stderr_of(&output)
-    );
+        assert!(output.status.success(), "{}", stderr_of(&output));
+        assert_eq!(stdout_of(&output), "");
+        assert_eq!(stderr_of(&output), "");
+    }
+    assert!(!project.docs().join("html").exists());
 }
 
 #[test]
-fn a_tampered_installed_copy_exits_2_and_writes_no_file() {
+fn only_if_configured_renders_like_manage_html_when_html_is_configured() {
     let project = Project::new();
-    fs::create_dir_all(project.installed_file().parent().unwrap()).unwrap();
-    fs::write(project.installed_file(), "not the pinned bytes").unwrap();
+    project.config(r#"{"html":{"out":"site"}}"#);
+    let output = project.html(&["--only-if-configured", "--plain"]);
+    assert!(output.status.success(), "{}", stderr_of(&output));
+    assert!(stdout_of(&output).trim_end().ends_with("site"));
+    assert!(project.docs().join("site/index.html").is_file());
+}
 
-    let output = project.html(&[]);
-
+#[test]
+fn only_if_configured_conflicts_with_out() {
+    let output = Project::new().html(&["--only-if-configured", "--out", "x"]);
     assert_eq!(output.status.code(), Some(2));
-    assert!(
-        stderr_of(&output).contains("does not match"),
-        "{}",
-        stderr_of(&output)
-    );
-    assert!(!project.default_output().exists());
-}
-
-#[test]
-fn mermaid_path_is_inlined_and_named_on_stderr() {
-    let project = Project::new();
-    fs::write(project.dir().join("m.js"), "/*local-mermaid-marker*/").unwrap();
-
-    let output = project.html(&["--mermaid", "m.js"]);
-
-    assert_eq!(output.status.code(), Some(0), "{}", stderr_of(&output));
-    let page = fs::read_to_string(project.default_output()).unwrap();
-    assert!(page.contains("/*local-mermaid-marker*/"), "{page}");
-    assert!(!page.contains(PINNED_URL), "{page}");
-    assert!(
-        stderr_of(&output).contains("m.js"),
-        "{}",
-        stderr_of(&output)
-    );
-}
-
-#[test]
-fn a_missing_mermaid_path_exits_2_naming_it() {
-    let project = Project::new();
-
-    let output = project.html(&["--mermaid", "absent-mermaid.js"]);
-
-    assert_eq!(output.status.code(), Some(2));
-    assert!(stderr_of(&output).contains("absent-mermaid.js"));
-    assert!(!project.default_output().exists());
-}
-
-#[test]
-fn json_output_names_the_written_path_and_the_mermaid_source() {
-    let project = Project::new();
-
-    let output = project.html(&["--json"]);
-
-    let text = stdout_of(&output);
-    assert_eq!(text.trim_end().lines().count(), 1, "{text}");
-    let doc: Value = serde_json::from_str(&text).unwrap();
-    assert!(doc["path"]
-        .as_str()
-        .unwrap()
-        .ends_with(".living-docs/html/index.html"));
-    assert!(doc["mermaid"].as_str().unwrap().contains(PINNED_URL));
-}
-
-#[test]
-fn plain_output_names_the_written_path() {
-    let project = Project::new();
-
-    let output = project.html(&["--plain"]);
-
-    assert!(
-        stdout_of(&output).contains(".living-docs/html/index.html"),
-        "{}",
-        stdout_of(&output)
-    );
-}
-
-#[test]
-fn an_unwritable_out_fails_and_leaves_no_temp_file() {
-    let project = Project::new();
-    let blocked = project.dir().join("blocked");
-    fs::create_dir_all(&blocked).unwrap();
-
-    let output = project.html(&["--out", "blocked"]);
-
-    assert_ne!(output.status.code(), Some(0));
-    assert!(!stderr_of(&output).is_empty());
-    let leftovers: Vec<_> = fs::read_dir(project.dir())
-        .unwrap()
-        .flatten()
-        .filter(|entry| entry.file_name().to_string_lossy().ends_with(".part"))
-        .collect();
-    assert!(leftovers.is_empty(), "{leftovers:?}");
-}
-
-#[test]
-fn the_docs_bundle_is_never_written_to() {
-    let project = Project::new();
-    let before = snapshot(&project.dir().join("docs"));
-
-    project.html(&[]);
-    project.html(&["--out", "docs-copy.html"]);
-
-    assert_eq!(snapshot(&project.dir().join("docs")), before);
-}
-
-const FILTER_CHECK: &str = "const h=require('fs').readFileSync(process.argv[1],'utf8');\
-const s=h.match(/<script>(document[\\s\\S]*?)<\\/script>/)[1];\
-const a=[{textContent:'Cache',hidden:false},{textContent:'Flaky',hidden:false}];\
-const grp=c=>({hidden:false,querySelector:q=>{if(q!=='article.record:not([hidden])')throw new Error(q);return c.find(x=>!x.hidden)||null}});\
-const g=[grp([a[0]]),grp([a[1]]),grp(a)];let fire;\
-global.document={getElementById:()=>({addEventListener:(_,f)=>fire=f}),querySelectorAll:q=>q.startsWith('article')?a:g};\
-eval(s);const seen=[];\
-for(const v of ['flaky','']){fire({target:{value:v}});seen.push(g.map(x=>x.hidden));}\
-console.log(JSON.stringify(seen));";
-
-#[test]
-fn the_page_filter_hides_a_group_without_visible_records_and_restores_it() {
-    let project = Project::new();
-    project.html(&[]);
-    let args = ["-e", FILTER_CHECK];
-    let Ok(run) = Command::new("node")
-        .args(args)
-        .arg(project.default_output())
-        .output()
-    else {
-        eprintln!("SKIPPED: node cannot start, so the filter behavior was not executed");
-        return;
-    };
-    assert!(run.status.success(), "{}", stderr_of(&run));
-    assert_eq!(
-        stdout_of(&run).trim(),
-        "[[true,false,false],[false,false,false]]"
-    );
 }

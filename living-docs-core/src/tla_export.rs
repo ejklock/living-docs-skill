@@ -14,8 +14,8 @@ use crate::check::state_machine::{
 use crate::commands::reference::find_settable_record;
 use crate::record::strip_frontmatter;
 use crate::store::DocStore;
-use merman_core::diagrams::state::StateDiagramRenderModel;
-use merman_core::Engine;
+use merman_core::MermaidEngine;
+use merman_model::families::state::StateDiagramRenderModel;
 use std::path::Path;
 
 /// One transition between two states, with its label (empty when none).
@@ -55,7 +55,7 @@ pub fn export_view(
 /// The one state diagram a view's fences hold; with none, the parse failures
 /// of the fences that did not parse are named.
 fn single_state_model(body: &str, reference: &str) -> Result<StateDiagramRenderModel, String> {
-    let engine = Engine::new();
+    let engine = MermaidEngine::new();
     let (mut models, mut failures) = (Vec::new(), Vec::new());
     for fence in mermaid_fences(body) {
         match parse_state_model(&engine, &fence) {
@@ -79,7 +79,7 @@ fn single_state_model(body: &str, reference: &str) -> Result<StateDiagramRenderM
 
 /// The module for one Mermaid state-diagram body, named after `slug`.
 pub fn export_diagram(slug: &str, body: &str) -> Result<String, String> {
-    let model = parse_state_model(&Engine::new(), body)
+    let model = parse_state_model(&MermaidEngine::new(), body)
         .map_err(|failure| format!("the diagram does not parse: {failure}"))?
         .ok_or("the text is not a state diagram")?;
     export_model(slug, &model)

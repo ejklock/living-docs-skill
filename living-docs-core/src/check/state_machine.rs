@@ -10,8 +10,9 @@ use super::stale_view::is_view;
 use super::{kinds, Reporter};
 use crate::record::strip_frontmatter;
 use crate::store::DocStore;
-use merman_core::diagrams::state::{StateDiagramRenderModel, StateDiagramRenderNode};
-use merman_core::{Engine, ParseOptions, RenderSemanticModel};
+use merman_core::{MermaidEngine, ParseOptions};
+use merman_model::families::state::{StateDiagramRenderModel, StateDiagramRenderNode};
+use merman_model::presentation::RenderSemanticModel;
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::{Path, PathBuf};
 
@@ -27,7 +28,7 @@ pub(crate) fn check_state_machine(
     all_md: &[PathBuf],
     reporter: &mut Reporter,
 ) {
-    let engine = Engine::new();
+    let engine = MermaidEngine::new();
     for_each_readable_record(store, all_md, |file, contents| {
         if !is_state_view(file, &contents) {
             return;
@@ -72,26 +73,26 @@ pub(crate) fn mermaid_fences(text: &str) -> Vec<String> {
 
 /// Findings for one fence body; a body that is not a state diagram, or does
 /// not parse (the fence check reports that), has none.
-fn findings_in(engine: &Engine, body: &str) -> Vec<String> {
+fn findings_in(engine: &MermaidEngine, body: &str) -> Vec<String> {
     state_model(engine, body).map_or_else(Vec::new, |model| findings(&model))
 }
 
 /// The state model merman parses from a fence body, `None` when the body is
 /// not a state diagram or does not parse.
-pub(crate) fn state_model(engine: &Engine, body: &str) -> Option<StateDiagramRenderModel> {
+pub(crate) fn state_model(engine: &MermaidEngine, body: &str) -> Option<StateDiagramRenderModel> {
     parse_state_model(engine, body).ok().flatten()
 }
 
 /// Like [`state_model`], but a body that fails to parse is the parser's own
 /// message; `Ok(None)` is a body that parses as another diagram type.
 pub(crate) fn parse_state_model(
-    engine: &Engine,
+    engine: &MermaidEngine,
     body: &str,
 ) -> Result<Option<StateDiagramRenderModel>, String> {
     let parsed = engine
         .parse_diagram_for_render_model_sync(body, ParseOptions::strict())
         .map_err(|error| error.to_string())?;
-    Ok(parsed.and_then(|parsed| match parsed.model {
+    Ok(parsed.and_then(|parsed| match parsed.into_parts().1 {
         RenderSemanticModel::State(model) => Some(model),
         _ => None,
     }))

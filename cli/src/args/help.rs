@@ -172,11 +172,11 @@ pub(crate) const FMT_EXAMPLES: &[&str] = &[
 ];
 
 pub(crate) const HTML_ABOUT: &str =
-    "Writes the bundle as one local HTML file, mermaid.js from --mermaid, the installed copy, or the pinned CDN tag.";
+    "Writes the bundle as a multi-page reading site into one directory, rewriting only the files whose bytes changed and removing only stale files it wrote before.";
 pub(crate) const HTML_EXAMPLES: &[&str] = &[
     "living-docs manage html",
-    "living-docs manage html --out site/index.html",
-    "living-docs manage html --mermaid ./mermaid.min.js",
+    "living-docs manage html --out site",
+    "living-docs manage html --only-if-configured",
 ];
 
 pub(crate) const VIEW_ABOUT: &str =
@@ -246,7 +246,7 @@ pub(crate) const MCP_EXAMPLES: &[&str] = &[
     "claude mcp add living-docs -- living-docs mcp --docs-dir docs",
 ];
 
-const EXAMPLES: [(&[&str], &[&str]); 21] = [
+const EXAMPLES: [(&[&str], &[&str]); 20] = [
     (&["write"], WRITE_EXAMPLES),
     (&["write", "new"], NEW_EXAMPLES),
     (&["write", "set"], SET_EXAMPLES),
@@ -264,7 +264,6 @@ const EXAMPLES: [(&[&str], &[&str]); 21] = [
     (&["manage", "install"], INSTALL_EXAMPLES),
     (&["manage", "install", "skills"], INSTALL_SKILLS_EXAMPLES),
     (&["manage", "install", "hooks"], INSTALL_HOOKS_EXAMPLES),
-    (&["manage", "install", "mermaid"], INSTALL_MERMAID_EXAMPLES),
     (&["manage", "uninstall"], UNINSTALL_EXAMPLES),
     (&["manage", "uninstall", "hooks"], UNINSTALL_HOOKS_EXAMPLES),
     (&["manage", "completions"], COMPLETIONS_EXAMPLES),

@@ -43,8 +43,14 @@ fn fixture(label: &str) -> common::Scratch {
     )
 }
 
+/// The report's lines minus the coverage advisories, which these fixtures
+/// trigger by holding ADRs and nothing else and which other tests judge.
 fn lines(output: &Output) -> Vec<String> {
-    stdout_of(output).lines().map(str::to_owned).collect()
+    stdout_of(output)
+        .lines()
+        .filter(|line| !line.contains("COVERAGE-"))
+        .map(str::to_owned)
+        .collect()
 }
 
 fn position(lines: &[String], needle: &str) -> usize {
@@ -116,6 +122,10 @@ fn summary_follows_the_header_after_exactly_one_blank_line_when_there_are_no_vio
 fn summary_is_absent_when_there_are_no_advisories() {
     let bundle = bundle_with("none", &[("0001-a.md".to_owned(), record(true, 0))], false);
 
+    let constitution = "---\ntype: Constitution\ntitle: Constitution\ndescription: Scope.\ntimestamp: 2026-11-20T10:00:00Z\n---\n\n# Constitution\n\n## Product\n\nA tool.\n\n## Scope Boundaries\n\nSmall.\n\n## Non-negotiables\n\nNone.\n";
+    write(&bundle, "constitution.md", constitution);
+    common::index_bundle(&bundle);
+
     let output = run_check(&bundle);
 
     let text = stdout_of(&output);
@@ -183,7 +193,10 @@ fn json_is_byte_identical_with_and_without_the_flag_and_keeps_absolute_files() {
     assert_eq!(without.stdout, with.stdout);
     let value: serde_json::Value = serde_json::from_slice(&without.stdout).unwrap();
     let advisories = value["advisories"].as_array().unwrap();
-    assert_eq!(advisories.len(), 3);
+    let others = advisories
+        .iter()
+        .filter(|a| !a["kind"].as_str().unwrap().starts_with("coverage-"));
+    assert_eq!(others.count(), 3);
     for advisory in advisories {
         let file = advisory["file"].as_str().unwrap();
         assert!(file.starts_with(path), "{advisory}");

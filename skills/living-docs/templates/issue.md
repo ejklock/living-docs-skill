@@ -20,8 +20,8 @@ timestamp: <ISO 8601 datetime>
 
 ### Acceptance
 
-- {{ACCEPTANCE_CRITERION: an observable, testable condition}}
+- A1 — {{ACCEPTANCE_CRITERION: an observable, testable condition of the whole issue; at close it names its proof}}
 
 ### Plan
 
-{{PLAN: the slices, for a large task; Plan is detail tier, so `read records --contract` omits it; a one-commit change removes this section}}
+{{PLAN: the approach first (how, unsliced, citing the A bullets); then, once sliced, the ledger: `S<n>: behavior | files: … | after: …`, each with its nested criteria `S<n>.C<m> (A<k>): behavior with deciding and hostile cases`, and `proof: <command> @ <commit>` once delivered; Plan is detail tier, so `read records --contract` omits it; a one-commit change with an obvious approach removes this section}}

@@ -89,16 +89,13 @@ fn validate_all_matches_the_conformance_corpus() {
     );
 }
 
-/// Verified `merman-core` 0.7.0 leniency, reported upstream:
-/// https://github.com/Latias94/merman/issues/150. `ParseOptions::strict()`
-/// accepts an unlabeled-arrow chain whose bare-word target text splits into
-/// two nodes with no edge between them, where mermaid.js rejects the same
-/// input ("got 'NODE_STRING'"). Pinned here so a future `merman-core`
-/// upgrade that fixes the leniency fails this test, not the other way
-/// around: when that happens, flip the assertion to rejected instead of
-/// letting the verdict change silently.
+/// `merman-core` 0.7.0 accepted, and 0.11.0 rejects, an unlabeled-arrow chain
+/// whose bare-word target text splits into two nodes with no edge between
+/// them (reported upstream: https://github.com/Latias94/merman/issues/150);
+/// mermaid.js rejects the same input ("got 'NODE_STRING'"). The bracketed
+/// form of the same chain stays valid.
 #[test]
-fn validate_all_accepts_a_known_merman_core_leniency_pending_upstream_fix() {
+fn validate_all_rejects_a_bare_word_arrow_target_and_accepts_the_bracketed_form() {
     let bare_word_target = corpus_diagram(
         "flowchart LR\n    AX -- \"~4.0:1 today\" --> per-story disable --> GAP[blind spot]\n",
     );
@@ -106,13 +103,8 @@ fn validate_all_accepts_a_known_merman_core_leniency_pending_upstream_fix() {
         "flowchart LR\n    AX -- \"~4.0:1 today\" --> PS[per-story disable] --> GAP[blind spot]\n",
     );
 
-    let failures = validate_all(&[bare_word_target, bracketed_target]);
-
-    assert!(
-        failures.is_empty(),
-        "expected merman-core 0.7.0 to still accept both diagrams, but {} failed",
-        failures.len()
-    );
+    assert_eq!(validate_all(&[bare_word_target]).len(), 1);
+    assert!(validate_all(&[bracketed_target]).is_empty());
 }
 
 #[test]

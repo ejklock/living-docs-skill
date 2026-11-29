@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/ejklock/living-docs-skill/main/schema/living-docs.schema.json",
+  "title": "Living Docs bundle settings",
+  "description": "Optional living-docs.json at a bundle root. Every key is optional and takes its default.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "locale": {
+      "description": "Interface language of generated pages.",
+      "enum": ["en", "pt-BR"],
+      "default": "en"
+    },
+    "html": {
+      "description": "Settings of `manage html`.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "out": {
+          "description": "Output directory, relative to the bundle root: not absolute, no `..` segment, no backslash or colon, at least one normal path component (so `.` is refused).",
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^(?:\\./+)*(?:[^/\\\\:.][^/\\\\:]*|\\.[^/\\\\:.][^/\\\\:]*|\\.\\.[^/\\\\:]+)(?:/+(?:\\.|(?:[^/\\\\:.][^/\\\\:]*|\\.[^/\\\\:.][^/\\\\:]*|\\.\\.[^/\\\\:]+))?)*$",
+          "default": "html"
+        }
+      }
+    },
+    "theme": {
+      "description": "Font and colours of generated pages; a missing key takes its default.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "font": { "$ref": "#/$defs/cssFont" },
+        "light": { "$ref": "#/$defs/palette" },
+        "dark": { "$ref": "#/$defs/palette" }
+      }
+    }
+  },
+  "$defs": {
+    "cssFont": {
+      "description": "A font stack; it must not be blank or contain `;`, `{`, `}`, `<`, `>` or a line break.",
+      "type": "string",
+      "pattern": "\\S",
+      "not": { "pattern": "[;{}<>\\r\\n]" }
+    },
+    "cssColour": {
+      "description": "A colour; it must not be blank or contain `;`, `{`, `}`, `<`, `>`, a line break, a quote, a backslash or `/*`.",
+      "type": "string",
+      "pattern": "\\S",
+      "not": { "pattern": "[;{}<>\"'\\\\\\r\\n]|/\\*" }
+    },
+    "palette": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "sidebar": { "$ref": "#/$defs/cssColour" },
+        "sidebar-text": { "$ref": "#/$defs/cssColour" },
+        "paper": { "$ref": "#/$defs/cssColour" },
+        "card": { "$ref": "#/$defs/cssColour" },
+        "text": { "$ref": "#/$defs/cssColour" },
+        "muted": { "$ref": "#/$defs/cssColour" },
+        "accent": { "$ref": "#/$defs/cssColour" },
+        "accent-soft": { "$ref": "#/$defs/cssColour" },
+        "ok": { "$ref": "#/$defs/cssColour" },
+        "warn": { "$ref": "#/$defs/cssColour" },
+        "gone": { "$ref": "#/$defs/cssColour" },
+        "line": { "$ref": "#/$defs/cssColour" },
+        "side-line": { "$ref": "#/$defs/cssColour" }
+      }
+    }
+  }
+}

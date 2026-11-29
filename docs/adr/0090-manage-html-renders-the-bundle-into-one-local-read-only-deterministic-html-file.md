@@ -3,9 +3,12 @@ type: ADR
 title: manage html renders the bundle into one local, read-only, deterministic HTML file
 description: Add a manage operation that renders the whole bundle to one self-contained HTML file for the owner's local reading, with browser-side Mermaid, no server, no index and no publication, amending the constitution's scope
 owner: Evaldo Klock
-status: Accepted
+status: Superseded
+superseded_by: 0115
 timestamp: 2026-11-15T16:03:26Z
 ---
+
+> **SUPERSEDED — do not act on this record.** Replaced by [0115](0115-manage-html-renders-a-committed-multi-page-reading-site-into-docs-html-refreshed-by-the-pre-commit-hook.md).
 
 # 0090. manage html renders the bundle into one local, read-only, deterministic HTML file
 

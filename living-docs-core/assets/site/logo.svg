@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 132 28" role="img" aria-label="Living Docs">
+  <rect x="0" y="0" width="28" height="28" rx="7" fill="var(--accent, #1e56d6)"/>
+  <path d="M8 9h12M8 14h12M8 19h7" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/>
+  <text x="38" y="19.5" font-family="Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="15.5" font-weight="700" letter-spacing="-0.2" fill="var(--logo-ink, #ffffff)">Living Docs</text>
+</svg>
