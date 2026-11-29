@@ -81,6 +81,9 @@ repo teaches. The decision *log* is this listing plus each record's `status` /
 * [0116 — manage html renders Mermaid to SVG in process with merman, and check validates with the same crate](0116-manage-html-renders-mermaid-to-svg-in-process-with-merman-and-check-validates-with-the-same-crate.md) - Accepted
 * [0117 — check advises on missing constitution, architecture view and domain coverage without failing](0117-check-advises-on-missing-constitution-architecture-view-and-domain-coverage-without-failing.md) - Accepted
 * [0118 — Each grouped MCP tool takes one flat parameter set with operation as an enum, validated by the server](0118-each-grouped-mcp-tool-takes-one-flat-parameter-set-with-operation-as-an-enum-validated-by-the-server.md) - Accepted
+* [0119 — Accepted ADRs are living records edited in place, and supersede leaves the write surface while existing Superseded records stay readable](0119-accepted-adrs-are-living-records-edited-in-place-and-supersede-leaves-the-write-surface-while-existing-superseded-records-stay-readable.md) - Accepted
+* [0120 — anchor-missing becomes a check violation, and path-missing judges a cited path by its history before it gates](0120-anchor-missing-becomes-a-check-violation-and-path-missing-judges-a-cited-path-by-its-history-before-it-gates.md) - Accepted
+* [0121 — check advises when a commit changes a code path that a live record cites](0121-check-advises-when-a-commit-changes-a-code-path-that-a-live-record-cites.md) - Accepted
 
 ## Superseded
 
