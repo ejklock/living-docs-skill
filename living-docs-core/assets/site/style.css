@@ -116,7 +116,8 @@ body:has(.rec:target) .idx-block { display: none; }
 .body code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: .86em; padding: 1px 4px; border-radius: 3px; background: color-mix(in srgb, var(--text) 7%, transparent); }
 .body pre code { background: none; padding: 0; }
 .body table { border-collapse: collapse; width: 100%; font-size: 14px; margin: 14px 0; display: block; overflow-x: auto; }
-.body th, .body td { border-bottom: 1px solid var(--line); padding: 7px 10px; text-align: left; }
+.body th, .body td { border-bottom: 1px solid var(--line); padding: 7px 10px; text-align: left; vertical-align: top; overflow-wrap: break-word; }
+.body td:first-child { min-width: 9ch; }
 .body th { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
 .body blockquote { margin: 16px 0; padding: 2px 16px; border-left: 2px solid var(--line); color: var(--muted); }
 .body img { max-width: 100%; cursor: zoom-in; }
