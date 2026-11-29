@@ -2,7 +2,7 @@
 type: Issue
 title: Apply the MCP token-economy lessons to the living-docs server
 description: The MCP server's instructions and tool descriptions shrink to what an agent needs to pick a tool, the authoring rules move to the guide, resources/list pages, a byte budget guards the result, and write set reaches the constitution.
-status: open
+status: closed
 timestamp: 2026-11-28T13:34:42Z
 ---
 

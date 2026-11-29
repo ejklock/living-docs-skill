@@ -2,7 +2,7 @@
 type: Issue
 title: Give the generated HTML a sidebar navigation and a reading style
 description: "manage html renders a multi-page reading site into docs/html: an overview and one page per record type with a sidebar, search, inline themed SVG diagrams, a light theme with a dark toggle and the configured interface language, deterministic and offline."
-status: open
+status: closed
 timestamp: 2026-11-27T19:32:22Z
 ---
 

@@ -2,7 +2,7 @@
 type: Issue
 title: Configure the manage html output path in the bundle root and refresh it from the pre-commit hook
 description: manage html takes its output directory, locale and theme from docs/living-docs.json, and the pre-commit hook regenerates the committed site and stages it.
-status: open
+status: closed
 timestamp: 2026-11-27T19:27:33Z
 ---
 

@@ -2,7 +2,7 @@
 type: Issue
 title: Teach when each optional record type fits and advise on missing coverage in check
 description: The session line and MCP instructions say when a view, domain record, research note or constitution fits, write new adr suggests the missing neighbour, and check gains non-blocking coverage advisories.
-status: open
+status: closed
 timestamp: 2026-11-27T19:32:31Z
 ---
 
