@@ -129,7 +129,7 @@ pub(crate) fn check_long_about() -> String {
         .map(|kind| format!("\n  {}  {}", kind.name, kind.meaning))
         .collect();
     format!(
-        "{CHECK_ABOUT}\n\nViolations exit 1; advisories never change the exit code. Each advisory carries one of these kinds:{rows}"
+        "{CHECK_ABOUT}\n\nViolations exit 1; advisories never change the exit code. A local link whose `#fragment` matches no heading of its markdown target is a violation that fails check. Each advisory carries one of these kinds:{rows}"
     )
 }
 
@@ -144,7 +144,7 @@ pub(crate) const NEW_EXAMPLES: &[&str] = &[
 ];
 
 pub(crate) const SET_ABOUT: &str =
-    "Sets one CLI-owned frontmatter field (status, description, owner, title, number; tracker, labels, blocked_by on an issue) or replaces a body section.";
+    "Sets one CLI-owned frontmatter field (status, description, owner, title, number; tracker, labels, blocked_by on an issue) or replaces a body section. The --json answer carries `changed`: true when the record's bytes differ after the call, false for a no-op.";
 pub(crate) const SET_EXAMPLES: &[&str] = &[
     "living-docs write set 0012 status Accepted",
     "living-docs write set adr/0012 owner carol@example.com",

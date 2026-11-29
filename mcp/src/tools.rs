@@ -118,6 +118,7 @@ fn run_set(docs_dir: &Path, args: &SetArgs) -> Written {
         "key": key,
         "value": value,
         "rewritten": shown_all(&applied.rewritten),
+        "changed": applied.changed,
     });
     indexed(written, &applied.indexed)
 }

@@ -27,6 +27,8 @@ pub struct Applied {
     /// the bundle can reach. `None` when nothing was renamed.
     pub previous: Option<PathBuf>,
     pub rewritten: Vec<PathBuf>,
+    /// Whether the record's bytes differ after the call, or it was renamed.
+    pub changed: bool,
     /// The index files refreshed after the write, and any that could not be.
     pub indexed: Indexed,
 }
@@ -72,19 +74,20 @@ pub fn apply(
     }
     refuse_mixed(store, &path)?;
     let store: &dyn DocStore = &LineEndingStore::new(store, false);
-    refuse_unparseable(store, &path)?;
+    let before = store.read(&path).map_err(|e| e.to_string())?;
+    refuse_unparseable_contents(&path, &before)?;
     let renamed = match key {
         "title" => Some(retitle::apply(store, docs_dir, &path, value)?),
         "number" => Some(renumber::apply(store, docs_dir, &path, value)?),
         _ => None,
     };
     if let Some(renamed) = renamed {
-        return settle_renamed(store, docs_dir, path, renamed);
+        return settle_renamed(store, docs_dir, path, renamed, &before);
     }
     let (field, value) = resolve_field(store, &path, key, value)?;
     let expected: Vec<(&str, TailValue)> = value.map(|v| (field.0, v)).into_iter().collect();
     set_frontmatter_fields_expecting(store, &path, &[field], &expected)?;
-    settle_in_place(store, docs_dir, path)
+    settle_in_place(store, docs_dir, path, &before)
 }
 
 /// Refuses `status` and `owner` on a type whose registry entry does not carry
@@ -109,6 +112,7 @@ fn settle_renamed(
     docs_dir: &Path,
     old: PathBuf,
     renamed: retitle::Retitled,
+    before: &str,
 ) -> Result<Applied, String> {
     let previous = (renamed.path != old).then_some(old);
     if previous.is_none() {
@@ -116,6 +120,7 @@ fn settle_renamed(
     }
     let indexed = refresh_for_records(store, docs_dir, &[renamed.path.as_path()]);
     Ok(Applied {
+        changed: previous.is_some() || differs(store, &renamed.path, before),
         path: renamed.path,
         previous,
         rewritten: renamed.rewritten,
@@ -129,10 +134,12 @@ fn settle_in_place(
     store: &dyn DocStore,
     docs_dir: &Path,
     path: PathBuf,
+    before: &str,
 ) -> Result<Applied, String> {
     callout::reconcile(store, &path)?;
     let indexed = refresh_for_records(store, docs_dir, &[path.as_path()]);
     Ok(Applied {
+        changed: differs(store, &path, before),
         path,
         previous: None,
         rewritten: Vec::new(),
@@ -172,16 +179,16 @@ pub fn apply_section(
     refuse_dropped_children(&contents, heading, text)?;
     let updated = sections::replace_or_append_section(&contents, heading, text);
     store.write(&path, &updated).map_err(|e| e.to_string())?;
-    settle_in_place(store, docs_dir, path)
+    settle_in_place(store, docs_dir, path, &contents)
+}
+
+/// Whether the record at `path` no longer holds the bytes in `before`.
+fn differs(store: &dyn DocStore, path: &Path, before: &str) -> bool {
+    store.read(path).map_or(true, |now| now != before)
 }
 
 /// Refuses a record whose frontmatter does not parse, before any write: no
 /// key can be set on a block that cannot be read.
-fn refuse_unparseable(store: &dyn DocStore, path: &Path) -> Result<(), String> {
-    let contents = store.read(path).map_err(|e| e.to_string())?;
-    refuse_unparseable_contents(path, &contents)
-}
-
 fn refuse_unparseable_contents(path: &Path, contents: &str) -> Result<(), String> {
     if has_unparseable_frontmatter(contents) {
         return Err(format!("{}: {UNPARSEABLE_MESSAGE}", path.display()));

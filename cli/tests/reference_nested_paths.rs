@@ -100,7 +100,8 @@ fn nested_path_forms_through_the_mcp_write_tool() {
     for rel in ["glossary.md", "registry/registry.md"] {
         for (n, form) in forms(&scratch, rel).iter().enumerate() {
             let new = format!("Mcp text {n}.");
-            let args = json!({"operation": "set", "reference": form, "heading": "Terms", "text": new});
+            let args =
+                json!({"operation": "set", "reference": form, "heading": "Terms", "text": new});
             let result = session.call(id, "write", &args);
             id += 1;
             assert_ne!(result["isError"], json!(true), "{form}: {result}");
@@ -148,9 +149,13 @@ fn nested_path_docs_dir_dot_from_inside_the_bundle() {
     assert_eq!(outside.status.code(), Some(2), "{outside:?}");
     assert_eq!(text(&scratch, "glossary.md"), before);
     let absolute = forms(&scratch, "glossary.md").pop().unwrap();
-    for (n, form) in [absolute.as_str(), "./context/glossary.md", "context/glossary.md"]
-        .iter()
-        .enumerate()
+    for (n, form) in [
+        absolute.as_str(),
+        "./context/glossary.md",
+        "context/glossary.md",
+    ]
+    .iter()
+    .enumerate()
     {
         let new = format!("Dot text {n}.");
         let out = set_section_in(&scratch, ".", form, &format!("{new}\n"));

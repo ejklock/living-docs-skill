@@ -128,7 +128,7 @@ fn external_and_anchor_only_links_are_never_flagged() {
     write(
         &bundle,
         "foo.md",
-        "---\ntype: Reference\ntitle: Foo\ndescription: A minimal record.\n---\n# Foo\n\n[site](https://example.com/missing)\n[mail](mailto:a@b.com)\n[phone](tel:+15551234567)\n[anchor](#nowhere)\n",
+        "---\ntype: Reference\ntitle: Foo\ndescription: A minimal record.\n---\n# Foo\n\n[site](https://example.com/missing)\n[mail](mailto:a@b.com)\n[phone](tel:+15551234567)\n[anchor](#foo)\n",
     );
 
     assert_clean_no_broken_link(&bundle);

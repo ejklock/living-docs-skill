@@ -104,7 +104,7 @@ fn a_link_text_in_a_heading_is_part_of_the_heading_text() {
     );
 }
 
-fn advise_into(
+fn judge_link(
     cache: &mut SlugCache,
     store: &MapStore,
     resolved: Option<(&str, &str)>,
@@ -127,13 +127,13 @@ fn a_target_linked_many_times_is_parsed_once() {
     let (store, _) = MapStore::seeded(&[("/bundle/t.md", "## Rule\n")]);
     let mut cache = SlugCache::default();
     for _ in 0..5 {
-        let r = advise_into(
+        let r = judge_link(
             &mut cache,
             &store,
             Some(("/bundle/t.md", "/bundle")),
             "t.md#rule",
         );
-        assert!(r.advisories.is_empty());
+        assert!(r.violations.is_empty());
     }
     assert_eq!(cache.parses, 1);
 }
@@ -143,7 +143,7 @@ fn same_file_links_parse_the_linking_file_once() {
     let (store, _) = MapStore::seeded(&[]);
     let mut cache = SlugCache::default();
     for _ in 0..5 {
-        advise_into(&mut cache, &store, None, "#here");
+        judge_link(&mut cache, &store, None, "#here");
     }
     assert_eq!(cache.parses, 1);
 }
@@ -153,19 +153,21 @@ fn a_bundle_spelled_with_a_dot_segment_still_contains_its_normalized_targets() {
     let (store, _) = MapStore::seeded(&[("docs/t.md", "## Rule\n")]);
     for bundle in ["./docs", "docs/", "docs", "./docs/"] {
         let mut cache = SlugCache::default();
-        let r = advise_into(&mut cache, &store, Some(("docs/t.md", bundle)), "t.md#gone");
-        assert_eq!(r.advisories.len(), 1, "{bundle}");
+        let r = judge_link(&mut cache, &store, Some(("docs/t.md", bundle)), "t.md#gone");
+        assert_eq!(r.violations.len(), 1, "{bundle}");
     }
     let (store, _) = MapStore::seeded(&[("t.md", "## Rule\n")]);
     let mut cache = SlugCache::default();
-    let r = advise_into(&mut cache, &store, Some(("t.md", ".")), "t.md#gone");
-    assert_eq!(r.advisories.len(), 1);
+    let r = judge_link(&mut cache, &store, Some(("t.md", ".")), "t.md#gone");
+    assert_eq!(r.violations.len(), 1);
 }
 
 #[test]
 fn a_target_outside_the_bundle_is_not_judged() {
-    let (store, _) = MapStore::seeded(&[("README.md", "## Rule\n")]);
+    let (store, _) = MapStore::seeded(&[("README.md", "## Rule\n"), ("docs/t.md", "## Rule\n")]);
     let mut cache = SlugCache::default();
-    let r = advise_into(&mut cache, &store, Some(("README.md", "docs")), "x.md#gone");
-    assert!(r.advisories.is_empty());
+    let outside = judge_link(&mut cache, &store, Some(("README.md", "docs")), "x.md#gone");
+    assert!(outside.violations.is_empty());
+    let inside = judge_link(&mut cache, &store, Some(("docs/t.md", "docs")), "t.md#gone");
+    assert_eq!(inside.violations.len(), 1);
 }

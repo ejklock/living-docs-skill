@@ -19,6 +19,8 @@ struct SetJson<'a> {
     /// The other bundle records whose reference to the renamed file was
     /// rewritten by a retitle; empty for every other key.
     rewritten: &'a [PathBuf],
+    /// Whether the record's bytes differ after the call.
+    changed: bool,
     indexed: &'a [PathBuf],
 }
 
@@ -144,6 +146,7 @@ fn print_applied(applied: &commands::set::Applied, key: &str, value: &str, mode:
                 key,
                 value,
                 rewritten: &applied.rewritten,
+                changed: applied.changed,
                 indexed: &applied.indexed.written,
             })
         );

@@ -1,5 +1,5 @@
-//! The `anchor-missing` advisory: a local markdown link whose fragment
-//! matches no heading of its markdown target. It never moves the exit code.
+//! The `anchor-missing` violation: a local markdown link whose fragment
+//! matches no heading of its markdown target fails `check`.
 
 use serde_json::Value;
 use std::path::Path;
@@ -45,19 +45,23 @@ fn check_json(bundle: &Path) -> (Option<i32>, Value) {
     (output.status.code(), json)
 }
 
-fn anchor_advisories(json: &Value) -> Vec<&Value> {
-    json["advisories"]
+fn anchor_violations(json: &Value) -> Vec<&Value> {
+    json["violations"]
         .as_array()
         .into_iter()
         .flatten()
-        .filter(|a| a["kind"] == "anchor-missing")
+        .filter(|a| {
+            a["message"]
+                .as_str()
+                .is_some_and(|m| m.contains("matches no heading"))
+        })
         .collect()
 }
 
-fn advised(body: &str, rules: &str) -> (Option<i32>, Vec<String>) {
+fn flagged(body: &str, rules: &str) -> (Option<i32>, Vec<String>) {
     let bundle = bundle_with("one", body, rules);
     let (code, json) = check_json(&bundle);
-    let messages = anchor_advisories(&json)
+    let messages = anchor_violations(&json)
         .iter()
         .map(|a| {
             format!(
@@ -72,38 +76,40 @@ fn advised(body: &str, rules: &str) -> (Option<i32>, Vec<String>) {
 
 #[test]
 fn a_link_to_an_existing_heading_raises_nothing() {
-    let (code, found) = advised("[r](../context/rules.md#late-fee)", "### Late fee\n");
+    let (code, found) = flagged("[r](../context/rules.md#late-fee)", "### Late fee\n");
     assert_eq!((code, found), (Some(0), vec![]));
 }
 
 #[test]
-fn a_link_to_a_missing_heading_is_advised_naming_file_link_and_target() {
-    let (code, found) = advised("[r](../context/rules.md#late-fees)", "### Late fee\n");
-    assert_eq!(code, Some(0));
+fn a_link_to_a_missing_heading_is_a_violation_naming_file_link_and_target() {
+    let (code, found) = flagged("[r](../context/rules.md#late-fees)", "### Late fee\n");
+    assert_eq!(code, Some(1));
     assert_eq!(found.len(), 1, "{found:?}");
     assert!(found[0].contains("adr/0001-a.md"), "{found:?}");
     assert!(
         found[0].contains("../context/rules.md#late-fees"),
         "{found:?}"
     );
-    let (_, target) = found[0].split_once(" of ").expect("names its target");
+    let (_, target) = found[0]
+        .split_once(" of ")
+        .expect("the violation names its target");
     assert!(target.ends_with("context/rules.md"), "{found:?}");
 }
 
-/// How many `anchor-missing` advisories `living-docs <args>` prints when run
+/// How many anchor violations `living-docs <args>` prints when run
 /// from `cwd` over a bundle holding one bad cross-file anchor.
-fn advisories_when_run_from(cwd: &Path, args: &[&str]) -> usize {
+fn violations_when_run_from(cwd: &Path, args: &[&str]) -> usize {
     let output = living_docs()
         .current_dir(cwd)
         .args(args)
         .output()
         .expect("failed to run living-docs check");
     let json: Value = serde_json::from_slice(&output.stdout).expect("check --json prints JSON");
-    anchor_advisories(&json).len()
+    anchor_violations(&json).len()
 }
 
 #[test]
-fn the_advisory_fires_however_the_bundle_path_is_spelled() {
+fn the_violation_fires_however_the_bundle_path_is_spelled() {
     let bundle = bundle_with("spelled", "[r](../context/rules.md#nope)", "### Late fee\n");
     let parent = bundle.parent().unwrap();
     for args in [
@@ -112,31 +118,31 @@ fn the_advisory_fires_however_the_bundle_path_is_spelled() {
         ["check", "--json", "--", "./docs"],
         ["--docs-dir", "./docs", "check", "--json"],
     ] {
-        assert_eq!(advisories_when_run_from(parent, &args), 1, "{args:?}");
+        assert_eq!(violations_when_run_from(parent, &args), 1, "{args:?}");
     }
     for args in [
         ["check", "--json", "--", "."],
         ["--docs-dir", ".", "check", "--json"],
     ] {
-        assert_eq!(advisories_when_run_from(&bundle, &args), 1, "{args:?}");
+        assert_eq!(violations_when_run_from(&bundle, &args), 1, "{args:?}");
     }
 }
 
 #[test]
 fn a_repeated_heading_resolves_its_numbered_suffix() {
     let rules = "## Notes\n\n## Notes\n";
-    assert!(advised("[r](../context/rules.md#notes-1)", rules)
+    assert!(flagged("[r](../context/rules.md#notes-1)", rules)
         .1
         .is_empty());
     assert_eq!(
-        advised("[r](../context/rules.md#notes-2)", rules).1.len(),
+        flagged("[r](../context/rules.md#notes-2)", rules).1.len(),
         1
     );
 }
 
 #[test]
 fn a_same_file_fragment_is_judged_against_the_linking_file() {
-    let (_, found) = advised("## Present\n\n[a](#missing) [b](#present)", "x\n");
+    let (_, found) = flagged("## Present\n\n[a](#missing) [b](#present)", "x\n");
     assert_eq!(found.len(), 1, "{found:?}");
     assert!(found[0].contains("#missing"), "{found:?}");
 }
@@ -144,14 +150,59 @@ fn a_same_file_fragment_is_judged_against_the_linking_file() {
 #[test]
 fn external_non_markdown_and_fragmentless_links_raise_nothing() {
     let body = "[a](https://x.test/a#b) [b](../assets/image.png#x) [c](../context/rules.md)";
-    assert!(advised(body, "### Late fee\n").1.is_empty());
+    assert!(flagged(body, "### Late fee\n").1.is_empty());
 }
 
 #[test]
-fn a_link_to_a_missing_file_is_a_violation_not_an_anchor_advisory() {
+fn a_link_to_a_missing_file_is_a_broken_link_not_an_anchor_violation() {
     let bundle = bundle_with("gone", "[r](../context/gone.md#x)", "x\n");
     let (code, json) = check_json(&bundle);
     assert_ne!(code, Some(0));
-    assert!(anchor_advisories(&json).is_empty());
+    assert!(anchor_violations(&json).is_empty());
     assert!(json["violations"].to_string().contains("broken link"));
+}
+
+#[test]
+fn check_help_no_longer_lists_anchor_missing_among_advisory_kinds() {
+    let output = living_docs()
+        .args(["check", "--help", "--plain"])
+        .output()
+        .expect("failed to run living-docs check --help");
+    let help = String::from_utf8_lossy(&output.stdout);
+    assert!(help.contains("path-missing"), "{help}");
+    assert!(!help.contains("anchor-missing"), "{help}");
+}
+
+#[test]
+fn check_help_names_anchor_missing_as_a_violation() {
+    let output = living_docs()
+        .args(["check", "--help", "--plain"])
+        .output()
+        .expect("failed to run living-docs check --help");
+    let help = String::from_utf8_lossy(&output.stdout);
+    assert!(
+        help.lines().any(|line| line.contains("`#fragment`")
+            && line.contains("fails check")
+            && line.contains("violation")),
+        "{help}"
+    );
+}
+
+fn scoped_exit_code(bundle: &Path, changed: &str) -> Option<i32> {
+    living_docs()
+        .args(["check", "--json", "--changed-files"])
+        .arg(bundle.join(changed))
+        .arg("--")
+        .arg(bundle)
+        .output()
+        .expect("failed to run living-docs check")
+        .status
+        .code()
+}
+
+#[test]
+fn changed_files_scope_a_broken_anchor_to_its_own_record() {
+    let bundle = bundle_with("scoped", "[r](../context/rules.md#nope)", "### Late fee\n");
+    assert_eq!(scoped_exit_code(&bundle, "context/rules.md"), Some(0));
+    assert_eq!(scoped_exit_code(&bundle, "adr/0001-a.md"), Some(1));
 }

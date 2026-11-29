@@ -1,4 +1,4 @@
-//! `anchor-missing` advisory: a local markdown link whose `#fragment` matches
+//! `anchor-missing` violation: a local markdown link whose `#fragment` matches
 //! no heading of its markdown target. Heading anchors follow GitHub's
 //! algorithm (the one `github-slugger` implements): lowercase the heading's
 //! text, remove every character matching `[^\p{Alphabetic}\p{M}\p{Nd}\p{Pc} -]`
@@ -19,7 +19,7 @@
 //! target linked many times is parsed once.
 
 use crate::check::graph::normpath;
-use crate::check::{kinds, Reporter};
+use crate::check::Reporter;
 use crate::record::strip_frontmatter;
 use crate::store::DocStore;
 use pulldown_cmark::{Event, Parser, Tag, TagEnd};
@@ -43,7 +43,7 @@ pub(super) struct SlugCache {
 }
 
 impl SlugCache {
-    /// Advises when `dest` carries a fragment that no heading of its markdown
+    /// Reports a violation when `dest` carries a fragment that no heading of its markdown
     /// target answers. `resolved` is the destination's normalized local path
     /// with the bundle root as spelled, or `None` for a same-file
     /// `#fragment`, which `content` (the linking file's text) answers. An
@@ -77,10 +77,9 @@ impl SlugCache {
             }
         };
         if slugs.is_some_and(|slugs| !has_fragment(slugs, fragment)) {
-            reporter.advise(
+            reporter.report(
                 file,
-                kinds::ANCHOR_MISSING,
-                format!("link `{dest}` matches no heading of {target}"),
+                format!("anchor-missing: link `{dest}` matches no heading of {target}"),
             );
         }
     }

@@ -18,6 +18,7 @@ In: a `changed` boolean in the success JSON of `write set`, in the CLI and the M
 
 - Opened from issue 0173 (2026-11-29), defect D7 of research 0007. `rewritten` behaves as documented; the gap is a field for the target itself.
 - `changed` is true when the target record's bytes differ after the call, false otherwise; a call that writes identical bytes reports false. Not taken: reusing `rewritten` to include the target (breaks its meaning for scripts that read it).
+- A no-op `write set` still rewrites identical bytes and refreshes the index; only `changed` reports that nothing moved (session, 2026-11-29). A rename by `title` or `number` always counts as changed. Not taken: skipping the write and the index refresh on a no-op, which would leave the file's mtime alone but changes every verb's write path (a possible follow-up).
 
 ### Acceptance
 
