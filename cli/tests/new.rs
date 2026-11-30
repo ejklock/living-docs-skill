@@ -210,7 +210,7 @@ fn new_quotes_a_title_containing_a_colon_exactly_as_the_canonical_serializer_wou
 }
 
 /// ADR 0019, AC ac-s4-2: `new`'s stdout carries the created path followed by
-/// the body-only instruction, naming status/supersede/index as the CLI
+/// the body-only instruction, naming set/index as the CLI
 /// verbs that own frontmatter and indexes.
 #[test]
 fn new_stdout_ends_with_the_body_only_instruction_after_the_created_path() {
@@ -226,7 +226,7 @@ fn new_stdout_ends_with_the_body_only_instruction_after_the_created_path() {
     let instruction_line = lines.next().expect("stdout has a second line");
     assert!(instruction_line.contains("Write ONLY the body below the closing"));
     assert!(instruction_line.contains("living-docs write set"));
-    assert!(instruction_line.contains("supersede"));
+    assert!(!instruction_line.contains("supersede"));
     assert!(instruction_line.contains("index"));
 }
 

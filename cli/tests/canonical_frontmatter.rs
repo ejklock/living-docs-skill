@@ -12,7 +12,7 @@ use std::path::Path;
 use std::process::Output;
 
 mod common;
-use common::{living_docs, new_two_adrs_and_supersede, run_check, run_new, run_supersede};
+use common::{link_superseded, living_docs, run_check, run_new};
 
 fn temp_dir(label: &str) -> common::Scratch {
     common::temp_bundle("canonical-frontmatter", label)
@@ -59,23 +59,7 @@ fn superseded_callout(successor: &str) -> String {
         .expect("a superseded status always yields a callout")
 }
 
-/// AC1: `supersede` inserting the previously-absent `supersedes`/
-/// `superseded_by` keys leaves both records a canonical round-trip fixed
-/// point — `check` reports no non-canonical-frontmatter finding.
-#[test]
-fn supersede_leaves_both_records_with_no_non_canonical_finding() {
-    let docs = temp_dir("supersede-check-clean");
-    new_two_adrs_and_supersede(&docs);
-
-    let check = run_check(&docs);
-    let stdout = String::from_utf8_lossy(&check.stdout);
-    assert!(
-        !stdout.contains("living-docs manage fmt"),
-        "supersede left a non-canonical-frontmatter finding, stdout: {stdout}"
-    );
-}
-
-/// AC2: `status`, `describe`, and `owner` each editing an already-present
+/// `status`, `describe`, and `owner` each editing an already-present
 /// key also leave the record canonical, with no `fmt` pass required.
 #[test]
 fn status_describe_and_owner_each_leave_the_record_with_no_non_canonical_finding() {
@@ -97,9 +81,9 @@ fn status_describe_and_owner_each_leave_the_record_with_no_non_canonical_finding
 }
 
 /// For `status`, `describe`, and `owner`, the body below the frontmatter
-/// stays byte-identical before and after the verb runs. For `supersede`,
-/// the old record's body gains its retired-record callout above the
-/// previously untouched body, while the new record's body stays
+/// stays byte-identical before and after the verb runs. For a record linked
+/// as superseded, the old record's body gains its retired-record callout
+/// above the previously untouched body, while the new record's body stays
 /// byte-identical.
 #[test]
 fn mutation_verbs_leave_the_body_below_the_frontmatter_byte_identical() {
@@ -111,7 +95,7 @@ fn mutation_verbs_leave_the_body_below_the_frontmatter_byte_identical() {
     let old_body_before = body_of(&old_path);
     let new_body_before = body_of(&new_path);
 
-    assert!(run_supersede(&docs, "0001", "0002").status.success());
+    link_superseded(&docs, "0001", "0002");
     assert!(run_status(&docs, "0002", "Accepted").status.success());
     assert!(run_describe(&docs, "0002", "A refreshed decision.")
         .status
@@ -125,7 +109,7 @@ fn mutation_verbs_leave_the_body_below_the_frontmatter_byte_identical() {
     assert_eq!(
         body_of(&old_path),
         expected_old_body,
-        "supersede must prepend the retired-record callout to the old body"
+        "the retired-record callout opens the old body"
     );
     assert_eq!(
         body_of(&new_path),

@@ -12,7 +12,7 @@
 
 use super::records::is_reserved;
 use super::{file_name_str, is_bundle_singleton, Reporter};
-use crate::commands::supersede::guard::unwritable_key;
+use crate::commands::frontmatter_write::guard::unwritable_key;
 use crate::frontmatter::frontmatter_block;
 use crate::paths::doc_type_for_dir;
 use crate::record::{extract_record, to_canonical_markdown};

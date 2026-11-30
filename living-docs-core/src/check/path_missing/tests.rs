@@ -135,6 +135,68 @@ fn the_read_once_wrapper_passes_the_repository_files_through() {
     assert_eq!(served(&wrapped), vec![PathBuf::from("a.txt")]);
 }
 
+struct Remembering(Option<crate::store::CitedPathHistory>);
+
+impl DocStore for Remembering {
+    fn list(&self, _root: &Path) -> std::io::Result<Vec<PathBuf>> {
+        Ok(Vec::new())
+    }
+
+    fn read(&self, _path: &Path) -> std::io::Result<String> {
+        Ok(String::new())
+    }
+
+    fn write(&self, _path: &Path, _contents: &str) -> std::io::Result<()> {
+        Ok(())
+    }
+
+    fn rename(&self, _from: &Path, _to: &Path) -> std::io::Result<()> {
+        Ok(())
+    }
+
+    fn repository_entry_exists(&self, relative: &Path) -> Option<bool> {
+        Some(relative != Path::new("pkg/src/x.ts"))
+    }
+
+    fn cited_path_at_record_commit(
+        &self,
+        _record: &Path,
+        _cited: &str,
+    ) -> Option<crate::store::CitedPathHistory> {
+        self.0.clone()
+    }
+}
+
+fn finding_with(history: Option<crate::store::CitedPathHistory>) -> Option<String> {
+    finding(&Remembering(history), Path::new("r.md"), "src/x.ts")
+}
+
+#[test]
+fn a_path_that_never_existed_gives_no_finding() {
+    let absent = crate::store::CitedPathHistory::Absent;
+    assert_eq!(finding_with(Some(absent)), None);
+}
+
+#[test]
+fn a_path_resolved_to_a_file_that_still_exists_gives_no_finding() {
+    let then = crate::store::CitedPathHistory::Existed("other/src/x.ts".to_owned());
+    assert_eq!(finding_with(Some(then)), None);
+}
+
+#[test]
+fn a_path_resolved_to_a_file_that_is_gone_names_the_resolved_path() {
+    let then = crate::store::CitedPathHistory::Existed("pkg/src/x.ts".to_owned());
+    let message = finding_with(Some(then)).expect("a finding");
+    assert!(message.contains("`src/x.ts`"), "{message}");
+    assert!(message.contains("`pkg/src/x.ts`"), "{message}");
+}
+
+#[test]
+fn no_history_keeps_the_existence_finding_and_says_so() {
+    let message = finding_with(None).expect("a finding");
+    assert!(message.contains("history unavailable"), "{message}");
+}
+
 fn reached(store: &dyn DocStore) -> Vec<crate::store::GlobReach> {
     let reach = store.repository_glob_reach(&["*".to_owned()]);
     reach.expect("the store serves files").unwrap()

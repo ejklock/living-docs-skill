@@ -1,11 +1,13 @@
 #![allow(dead_code)]
 
 pub mod decision_prompt;
+pub mod legacy_supersede;
 pub mod mcp_session;
 pub mod parity;
 pub mod parity_bundles;
 pub mod retired_bundle;
 
+pub use legacy_supersede::link_superseded;
 use std::ffi::OsStr;
 use std::fs;
 use std::ops::Deref;
@@ -51,34 +53,12 @@ pub fn run_new(docs_dir: &Path, doc_type: &str, title: &str) -> Output {
         .expect("failed to run living-docs new")
 }
 
-pub fn run_supersede(docs_dir: &Path, old: &str, new: &str) -> Output {
-    living_docs()
-        .args([
-            "--docs-dir",
-            docs_dir.to_str().unwrap(),
-            "write",
-            "supersede",
-            old,
-            new,
-        ])
-        .output()
-        .expect("failed to run living-docs supersede")
-}
-
 /// Scaffolds two fresh ADR records ("Old Decision" then "New Decision") and
-/// supersedes the first with the second, asserting every step succeeded.
-/// Returns `supersede`'s own [`Output`] for any further assertion the
-/// caller needs on top of the shared preamble.
-pub fn new_two_adrs_and_supersede(docs_dir: &Path) -> Output {
+/// links the first as `Superseded` by the second.
+pub fn new_two_adrs_with_one_superseded(docs_dir: &Path) {
     assert!(run_new(docs_dir, "adr", "Old Decision").status.success());
     assert!(run_new(docs_dir, "adr", "New Decision").status.success());
-    let output = run_supersede(docs_dir, "0001", "0002");
-    assert!(
-        output.status.success(),
-        "stderr: {}",
-        String::from_utf8_lossy(&output.stderr)
-    );
-    output
+    link_superseded(docs_dir, "0001", "0002");
 }
 
 pub fn stdout_of(output: &Output) -> String {

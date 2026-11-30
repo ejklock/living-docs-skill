@@ -64,7 +64,8 @@ supersede_adr() {
 	step 'living-docs read records --links-to adr/0001'
 	new_adr "Keep sessions in node memory" "Each app node holds its own sessions behind sticky routing." "hold sessions in each app node's memory behind sticky routing"
 	step 'living-docs write set adr/0002 status Accepted'
-	step 'living-docs write supersede adr/0001 adr/0002'
+	step 'living-docs write set adr/0001 status Deprecated'
+	step "echo 'Sessions no longer live in Redis. Replaced by adr/0002, which keeps them in each app node memory behind sticky routing.' | living-docs write set adr/0001 section Context --from -"
 }
 
 close_issue_keep_decision() {

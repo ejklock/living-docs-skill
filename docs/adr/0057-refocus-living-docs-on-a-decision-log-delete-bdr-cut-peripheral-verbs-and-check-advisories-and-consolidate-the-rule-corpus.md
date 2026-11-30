@@ -23,6 +23,8 @@ ADRs 0049–0056 (all landed today) layered a second vocabulary — liveness, co
 
 ## Decision
 
+> Amended by [ADR 0119](0119-accepted-adrs-are-living-records-edited-in-place-and-supersede-leaves-the-write-surface-while-existing-superseded-records-stay-readable.md) (2026-11-29): an Accepted ADR is a living record edited in place, so a path it cites that later disappears is drift, not history.
+
 We will cut living-docs back to a decision log with a gate, in four moves.
 
 **Verb surface (21 → ~10 top-level).** Keep `new`, `set`, `supersede`, `index`, `check`, `fmt`, `migrate`, `search`, and the `skill`/`hooks` groups. Fold `status`, `describe`, and `owner` into one `set <ref> <key> <value>`. Remove `brief`, `next`, `why`, `scorecard`, and `seal` (its friction is already covered by the write-gate hook and the pre-commit gate). Leave the db/web/search layer otherwise untouched.

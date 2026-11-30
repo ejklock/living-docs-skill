@@ -34,4 +34,4 @@ A PRD sits **under** the constitution — it specifies a feature within the prod
 - A PRD that is a task list. Tasks are issues; the PRD is the spec they serve.
 - A PRD written for a change that had no "who asked / out of scope" to pin — it should have been an issue.
 - No acceptance criteria — then "done" is a matter of opinion.
-- Editing accepted requirements in place when scope changes — amend or supersede so the history of what was agreed survives.
+- Silently rewriting accepted requirements when scope changes — amend them in place and say what changed, or retire the PRD with `write set <ref> status Deprecated`, so what was agreed stays traceable.

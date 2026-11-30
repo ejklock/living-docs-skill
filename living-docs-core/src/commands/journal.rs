@@ -27,16 +27,6 @@ pub(crate) fn journaled_write(
     store.write(path, text).map_err(|e| e.to_string())
 }
 
-/// Like [`journaled_write`], with a failure prefixed by the path it concerns.
-pub(crate) fn named_write(
-    store: &dyn DocStore,
-    path: &Path,
-    text: &str,
-    done: &mut Vec<Step>,
-) -> Result<(), String> {
-    journaled_write(store, path, text, done).map_err(|e| format!("{}: {e}", path.display()))
-}
-
 /// Writes `before` back to `path`; a record that already holds `before`
 /// counts as restored even when the write is refused, as a write that failed
 /// before changing anything leaves it.

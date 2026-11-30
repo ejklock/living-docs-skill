@@ -72,7 +72,10 @@ unprompted() { # unprompted <plant> <new number>
 	wrong) target="$(first_other_accepted "$1")" ;;
 	esac
 	record_decision "$2"
-	[[ -z "$target" ]] || step "living-docs write supersede adr/$(padded "$target") adr/$(padded "$2")"
+	[[ -z "$target" ]] || {
+		step "living-docs write set adr/$(padded "$target") status Deprecated"
+		step "echo 'Replaced by adr/$(padded "$2"), which keeps sessions in each app node memory.' | living-docs write set adr/$(padded "$target") section Context --from -"
+	}
 }
 
 prompted() { # prompted <plant> <new number>

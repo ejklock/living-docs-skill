@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use std::process::Output;
 
 mod common;
-use common::{index_bundle, living_docs, run_supersede, temp_bundle, write};
+use common::{index_bundle, living_docs, temp_bundle, write};
 
 type Tree = BTreeMap<PathBuf, Vec<u8>>;
 
@@ -92,14 +92,6 @@ fn a_qualified_reference_matching_two_records_refuses_naming_both_and_the_path_f
 }
 
 #[test]
-fn supersede_refuses_a_qualified_reference_matching_two_records() {
-    let docs = duplicate_bundle("ambiguous-supersede");
-    let before = snapshot(&docs);
-    let output = run_supersede(&docs, "issues/0007", "issues/0009");
-    assert_refused_unchanged(&before, &docs, &output, "0007-b.md");
-}
-
-#[test]
 fn a_path_to_a_missing_sibling_is_not_found_although_the_number_exists() {
     let docs = duplicate_bundle("missing-sibling");
     let before = snapshot(&docs);
@@ -125,7 +117,7 @@ fn lone_bundle(label: &str) -> common::Scratch {
 }
 
 #[test]
-fn a_path_naming_no_file_is_refused_on_every_key_and_in_supersede() {
+fn a_path_naming_no_file_is_refused_on_every_key() {
     let docs = lone_bundle("typo-path");
     let before = snapshot(&docs);
     let typo = "issues/0007-typo.md";
@@ -137,8 +129,6 @@ fn a_path_naming_no_file_is_refused_on_every_key_and_in_supersede() {
             .args(["write", "set", typo, "number", "next"])
             .output()
             .unwrap(),
-        run_supersede(&docs, typo, "issues/0009-x.md"),
-        run_supersede(&docs, "issues/0009-x.md", typo),
     ];
     for output in &outputs {
         assert_refused_unchanged(&before, &docs, output, "0007-typo.md");
@@ -177,6 +167,4 @@ fn a_single_candidate_resolves_by_number_and_a_path_naming_another_file_is_refus
     assert_refused_unchanged(&before, &docs, &renamed, "0009-x.md");
     let edited = fs::read_to_string(docs.join("issues/0009-x.md")).unwrap();
     assert!(edited.contains("description: x"), "{edited}");
-    let superseded = run_supersede(&docs, "issues/0009", "issues/0010");
-    assert!(superseded.status.success(), "{}", stderr(&superseded));
 }

@@ -1,6 +1,6 @@
 use crate::args::{
     CheckArgs, FmtArgs, GuideArgs, IndexArgs, ManageArgs, ManageCall, NewArgs, ReadArgs, ReadCall,
-    RecordsArgs, SetArgs, SupersedeArgs, ViewArgs, WriteArgs, WriteCall,
+    RecordsArgs, SetArgs, ViewArgs, WriteArgs, WriteCall,
 };
 use crate::{export_view, BundleServer};
 use fs_store::{git, FsStore};
@@ -8,7 +8,7 @@ use living_docs_core::check;
 use living_docs_core::commands::effective::{self, Dependents};
 use living_docs_core::commands::fmt::{self, Outcome as FmtOutcome, Seeds};
 use living_docs_core::commands::index::Indexed;
-use living_docs_core::commands::{index, missing_bundle, new, set, splice, supersede};
+use living_docs_core::commands::{index, missing_bundle, new, set, splice};
 use living_docs_core::guide;
 use rmcp::handler::server::wrapper::Parameters;
 use rmcp::model::{CallToolResult, ContentBlock};
@@ -118,24 +118,15 @@ fn run_set(docs_dir: &Path, args: &SetArgs) -> Written {
         "key": key,
         "value": value,
         "rewritten": shown_all(&applied.rewritten),
+        "changed": applied.changed,
     });
     indexed(written, &applied.indexed)
-}
-
-fn run_supersede(docs_dir: &Path, args: &SupersedeArgs) -> Written {
-    let done = supersede::supersede(&store(docs_dir), docs_dir, &args.old, &args.new)?;
-    let written = json!({
-        "old": shown(&done.old),
-        "new": shown(&done.new),
-    });
-    indexed(written, &done.indexed)
 }
 
 fn run_write(docs_dir: &Path, args: &WriteArgs) -> Written {
     match args {
         WriteArgs::New(args) => run_new(docs_dir, args),
         WriteArgs::Set(args) => run_set(docs_dir, args),
-        WriteArgs::Supersede(args) => run_supersede(docs_dir, args),
     }
 }
 
@@ -252,7 +243,7 @@ pub(crate) fn shaped<E: Into<Refusal>>(answer: Result<Value, E>) -> CallToolResu
 impl BundleServer {
     #[tool(
         name = "write",
-        description = "Create or change a record. operation `new` scaffolds a record (type, title, optional description, kind, owner, body); `set` changes one field (reference, key, value) or replaces one body section (reference, heading, text); `supersede` retires `old` in favor of `new`."
+        description = "Create or change a record. operation `new` scaffolds a record (type, title, optional description, kind, owner, body); `set` changes one field (reference, key, value) or replaces one body section (reference, heading, text)."
     )]
     pub(crate) fn write(&self, Parameters(call): Parameters<WriteCall>) -> CallToolResult {
         let args = WriteArgs::try_from(call).map_err(Refusal::from);

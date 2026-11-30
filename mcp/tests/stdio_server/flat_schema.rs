@@ -6,7 +6,7 @@ use serde_json::{json, Value};
 use std::fs;
 
 const OPERATIONS: [(&str, &[&str]); 3] = [
-    ("write", &["new", "set", "supersede"]),
+    ("write", &["new", "set"]),
     ("read", &["records", "guide"]),
     ("manage", &["index", "fmt", "view", "export_view"]),
 ];
@@ -21,7 +21,7 @@ type Case = (
     &'static str,
 );
 
-const CASES: [Case; 9] = [
+const CASES: [Case; 8] = [
     (
         "write",
         "new",
@@ -35,13 +35,6 @@ const CASES: [Case; 9] = [
         r#"{"reference":"adr/0001","key":"status","value":"accepted"}"#,
         &["reference"],
         "title",
-    ),
-    (
-        "write",
-        "supersede",
-        r#"{"old":"adr/0001","new":"adr/0002"}"#,
-        &["old", "new"],
-        "key",
     ),
     ("read", "records", "{}", &[], "skill"),
     ("read", "guide", "{}", &[], "full"),
@@ -175,20 +168,19 @@ async fn an_unknown_key_or_operation_is_refused() {
     .await;
     assert!(text.contains("bogus"), "{text}");
     let text = refusal(&client, "write", json!({"operation": "erase"})).await;
-    for valid in ["new", "set", "supersede"] {
+    for valid in ["new", "set"] {
         assert!(text.contains(valid), "{text}");
     }
 }
 
 /// The optional parameters of each operation.
-const OPTIONAL: [(&str, &str, &[&str]); 9] = [
+const OPTIONAL: [(&str, &str, &[&str]); 8] = [
     (
         "write",
         "new",
         &["description", "kind", "owner", "body", "dir"],
     ),
     ("write", "set", &["key", "value", "heading", "text"]),
-    ("write", "supersede", &[]),
     (
         "read",
         "records",

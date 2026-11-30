@@ -22,6 +22,18 @@ pub enum GlobReach {
     Nothing,
 }
 
+/// What a path cited by a record was, read from the repository's history at the
+/// commit that last changed the record, as
+/// [`DocStore::cited_path_at_record_commit`] reports it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum CitedPathHistory {
+    /// The path itself, or the one tracked path that ends with it on a path
+    /// component boundary, existed then: that path, from the repository root.
+    Existed(String),
+    /// No such path existed then, or more than one tracked path ended with it.
+    Absent,
+}
+
 /// What [`DocStore::repository_glob_reach`] returns: one answer per glob, in
 /// the order given.
 pub type GlobReaches = io::Result<Vec<GlobReach>>;
@@ -69,6 +81,18 @@ pub trait DocStore {
         None
     }
 
+    /// What `cited`, a repository path as a record at `record` writes it, was
+    /// at the commit that last changed `record`. `None` means no history: no
+    /// repository root is known, the record is not committed, the repository
+    /// is a shallow clone (its oldest commit stands in for history it lacks),
+    /// or git cannot be read; the caller then falls back to today's existence
+    /// check. Renaming or renumbering the record starts its history afresh
+    /// (renames are not followed). The default knows no history.
+    fn cited_path_at_record_commit(&self, record: &Path, cited: &str) -> Option<CitedPathHistory> {
+        let _ = (record, cited);
+        None
+    }
+
     /// The entries `globs` match under the repository root that the
     /// repository's `.gitignore` files do not exclude, each as its
     /// `/`-separated path from that root with its content bytes, in no
@@ -108,6 +132,33 @@ pub trait SearchIndex {
     /// relevance.
     fn search(&self, query: &str) -> io::Result<Vec<PathBuf>>;
 }
+
+/// Emits, inside an `impl DocStore for` a wrapper, the repository reads that
+/// pass straight through to the store held in the field `$inner`.
+macro_rules! delegate_repository_reads {
+    ($inner:ident) => {
+        fn repository_entry_exists(&self, relative: &std::path::Path) -> Option<bool> {
+            self.$inner.repository_entry_exists(relative)
+        }
+
+        fn cited_path_at_record_commit(
+            &self,
+            record: &std::path::Path,
+            cited: &str,
+        ) -> Option<$crate::store::CitedPathHistory> {
+            self.$inner.cited_path_at_record_commit(record, cited)
+        }
+
+        fn repository_files(&self, globs: &[String]) -> Option<$crate::store::RepositoryFiles> {
+            self.$inner.repository_files(globs)
+        }
+
+        fn repository_glob_reach(&self, globs: &[String]) -> Option<$crate::store::GlobReaches> {
+            self.$inner.repository_glob_reach(globs)
+        }
+    };
+}
+pub(crate) use delegate_repository_reads;
 
 #[cfg(test)]
 mod tests {

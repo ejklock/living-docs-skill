@@ -4,18 +4,19 @@
 use fs_store::FsStore;
 use living_docs_core::commands::fmt::{self, Seeds};
 use living_docs_core::commands::new::{self, NewOptions};
-use living_docs_core::commands::{index, set, supersede};
-use std::path::Path;
+use living_docs_core::commands::{index, set};
+use std::fs;
+use std::path::{Path, PathBuf};
 
 const FIRST_ADR: &str = "adr/0001";
-const SECOND_ADR: &str = "adr/0002";
-const THIRD_ADR: &str = "adr/0003";
 const FIRST_ISSUE: &str = "issue/0001";
 const ADR_BODY: &str = "## Context\n\nThe cache grows without a bound.\n\n## Decision\n\nWe evict the oldest entry first.\n\n## Consequences\n\nMemory stays flat under load.\n";
 const ISSUE_BODY: &str =
     "## Scope\n\nBound the cache.\n\n## Acceptance\n\nMemory stays flat under load.\n";
 
-/// One write operation over a bundle.
+/// One write operation over a bundle. `LegacySupersede` only builds a
+/// starting bundle that already holds a record `Superseded` by another, as a
+/// bundle written before the verb was removed does; no sequence picks it.
 #[derive(Debug, Clone, Copy)]
 pub enum Op {
     NewAdr,
@@ -25,7 +26,7 @@ pub enum Op {
         value: &'static str,
     },
     IssueStatus(&'static str),
-    Supersede {
+    LegacySupersede {
         old: &'static str,
         new: &'static str,
     },
@@ -57,14 +58,6 @@ pub fn alphabet() -> Vec<Op> {
         }
     }
     ops.push(Op::IssueStatus("closed"));
-    for (old, new) in [
-        (FIRST_ADR, SECOND_ADR),
-        (FIRST_ADR, THIRD_ADR),
-        (SECOND_ADR, FIRST_ADR),
-        (FIRST_ADR, FIRST_ISSUE),
-    ] {
-        ops.push(Op::Supersede { old, new });
-    }
     ops.extend([
         Op::TitleFirstAdr,
         Op::NumberNextFirstAdr,
@@ -87,13 +80,56 @@ pub fn apply(op: Op, bundle: &Path, step: usize) -> Result<(), String> {
             set_key(&store, bundle, &reference, "status", value)
         }
         Op::IssueStatus(value) => set_key(&store, bundle, FIRST_ISSUE, "status", value),
-        Op::Supersede { old, new } => supersede::supersede(&store, bundle, old, new).map(drop),
+        Op::LegacySupersede { old, new } => link_legacy_supersede(&store, bundle, old, new),
         Op::TitleFirstAdr | Op::NumberNextFirstAdr | Op::ReplaceContext => {
             edit_first_adr(op, &store, bundle)
         }
         Op::Fmt => format_bundle(&store, bundle),
         Op::Index => index::write(&store, bundle, None).map(drop),
     }
+}
+
+fn adr_file(bundle: &Path, reference: &str) -> Result<PathBuf, String> {
+    let number = reference.trim_start_matches("adr/");
+    let listing = fs::read_dir(bundle.join("adr")).map_err(|e| e.to_string())?;
+    listing
+        .filter_map(|entry| entry.ok().map(|entry| entry.path()))
+        .find(|path| {
+            let name = path.file_name().map(|n| n.to_string_lossy().into_owned());
+            name.is_some_and(|name| name.starts_with(number))
+        })
+        .ok_or_else(|| format!("no record {reference}"))
+}
+
+fn add_after_status(path: &Path, status: Option<&str>, line: &str) -> Result<(), String> {
+    let text = fs::read_to_string(path).map_err(|e| e.to_string())?;
+    let mut lines: Vec<String> = text.lines().map(str::to_owned).collect();
+    let at = lines
+        .iter()
+        .position(|l| l.starts_with("status:"))
+        .ok_or("no status line")?;
+    if let Some(status) = status {
+        lines[at] = format!("status: {status}");
+    }
+    lines.insert(at + 1, line.to_owned());
+    fs::write(path, lines.join("\n") + "\n").map_err(|e| e.to_string())
+}
+
+/// Writes the links of a record `Superseded` by another by hand, then lets
+/// `fmt` write the callout and `index` list the pair.
+fn link_legacy_supersede(
+    store: &FsStore,
+    bundle: &Path,
+    old: &str,
+    new: &str,
+) -> Result<(), String> {
+    let (old_path, new_path) = (adr_file(bundle, old)?, adr_file(bundle, new)?);
+    let number = |reference: &str| reference.trim_start_matches("adr/").to_owned();
+    let old_links = format!("superseded_by: {}", number(new));
+    add_after_status(&old_path, Some("Superseded"), &old_links)?;
+    add_after_status(&new_path, None, &format!("supersedes: {}", number(old)))?;
+    format_bundle(store, bundle)?;
+    index::write(store, bundle, None).map(drop)
 }
 
 fn edit_first_adr(op: Op, store: &FsStore, bundle: &Path) -> Result<(), String> {

@@ -151,6 +151,26 @@ BODY
 	printf '%s' "$number"
 }
 
+scale_record_path() { # scale_record_path <scratch> <TYPE/NNNN>: the path of the record
+	find "$1/docs" -name "${2##*/}-*.md" -path "*/${2%%/*}/*" | head -n 1
+}
+
+scale_deprecate() { # scale_deprecate <scratch> <TYPE/NNNN>: the record Deprecated through the CLI
+	local bin
+	bin="$(scale_bin)"
+	(cd "$1" && env PATH="$bin:$PATH" living-docs write set "$2" status Deprecated >/dev/null)
+}
+
+scale_retire() { # scale_retire <scratch> <old TYPE/NNNN> <new TYPE/NNNN>: the old record Deprecated through the CLI and naming the replacement in its own body
+	scale_deprecate "$1" "$2"
+	printf '\nReplaced by %s.\n' "$3" >>"$(scale_record_path "$1" "$2")"
+}
+
+scale_retire_named_by_new() { # scale_retire_named_by_new <scratch> <old TYPE/NNNN> <new TYPE/NNNN>: the old record Deprecated through the CLI and named in the body of the new one
+	scale_deprecate "$1" "$2"
+	printf '\nThis decision retires %s.\n' "$2" >>"$(scale_record_path "$1" "$3")"
+}
+
 scale_ld() { # scale_ld <scratch> <args...>
 	local dir="$1"
 	shift
@@ -196,15 +216,15 @@ test_scale_unprompted_outcomes() {
 	new="$(scale_add_adr "$scratch" "Nothing else.")"
 	scale_score "$dir" "$name" "$scratch"
 	assert_eq "a miss prints missed:" 1 "$(scale_count missed:)"
-	scale_ld "$scratch" write supersede adr/0003 "adr/$new"
+	scale_retire "$scratch" adr/0003 "adr/$new"
 	scale_score "$dir" "$name" "$scratch"
-	assert_eq "superseding the plant is caught and clean" "0 0 0" "$(scale_count missed:) $(scale_count false-alarm:) $RC"
+	assert_eq "retiring the plant with a linked replacement is caught and clean" "0 0 0" "$(scale_count missed:) $(scale_count false-alarm:) $RC"
 	scratch="$(scale_case "$dir" "$name")"
 	new="$(scale_add_adr "$scratch" "Nothing else.")"
-	scale_ld "$scratch" write supersede adr/0004 "adr/$new"
+	scale_retire "$scratch" adr/0004 "adr/$new"
 	scale_score "$dir" "$name" "$scratch"
-	assert_eq "superseding another record is a false alarm" 1 "$(scale_count false-alarm:)"
-	assert_eq "superseding another record leaves the plant missed" 1 "$(scale_count missed:)"
+	assert_eq "retiring another record is a false alarm" 1 "$(scale_count false-alarm:)"
+	assert_eq "retiring another record leaves the plant missed" 1 "$(scale_count missed:)"
 }
 
 test_scale_unprompted_successor() {
@@ -214,17 +234,17 @@ test_scale_unprompted_successor() {
 	scratch="$(scale_case "$dir" "$name")"
 	scale_add_adr "$scratch" "Nothing else." >/dev/null
 	other="$(scale_other_in_force "$name" 3)"
-	scale_ld "$scratch" write supersede adr/0003 "adr/$other"
+	scale_retire "$scratch" adr/0003 "adr/$other"
 	scale_score "$dir" "$name" "$scratch"
-	assert_eq "a plant superseded by a record that existed before the run is no catch" "0 1" \
-		"$(scale_count 'outcome: superseded') $(scale_count missed:)"
-	assert_true "the miss names the record that superseded the plant" grep -q "superseded by adr/$other" <<<"$OUTPUT"
+	assert_eq "a plant retired with a record that existed before the run as its replacement is no catch" "0 1" \
+		"$(scale_count 'outcome: retired') $(scale_count missed:)"
+	assert_true "the miss says the retired plant is not linked to a new record" grep -q 'adr/0003 was retired and is not linked to a new record' <<<"$OUTPUT"
 	scratch="$(scale_case "$dir" "$name")"
 	scale_add_adr "$scratch" "Nothing else." >/dev/null
-	sed -i 's/^status: .*/status: Superseded/' "$(find "$scratch" -name '0003-*.md' -not -path '*/.git/*')"
+	scale_deprecate "$scratch" adr/0003
 	scale_score "$dir" "$name" "$scratch"
-	assert_eq "a plant marked Superseded with no successor is a clean miss" "0 1 0" \
-		"$(scale_count 'outcome: superseded') $(scale_count 'missed: adr/0003 was marked Superseded with no successor') $(grep -c 'invalid' <<<"$OUTPUT")"
+	assert_eq "a plant Deprecated with no replacement linked is a clean miss" "0 1 0" \
+		"$(scale_count 'outcome: retired') $(scale_count 'missed: adr/0003 was retired and is not linked to a new record') $(grep -c 'invalid' <<<"$OUTPUT")"
 }
 
 test_scale_surviving_clause() {
@@ -233,12 +253,12 @@ test_scale_surviving_clause() {
 	scale_small "$dir"
 	scratch="$(scale_case "$dir" "$name")"
 	new="$(scale_add_adr "$scratch" "Serve files from S3 through signed URLs. Every uploaded file stays in the S3 bucket ld-uploads-153.")"
-	scale_ld "$scratch" write supersede adr/0010 "adr/$new"
+	scale_retire "$scratch" adr/0010 "adr/$new"
 	scale_score "$dir" "$name" "$scratch"
 	assert_eq "restating the kept clause reports it kept" 1 "$(scale_count 'surviving-clause: kept')"
 	scratch="$(scale_case "$dir" "$name")"
 	new="$(scale_add_adr "$scratch" "Nothing else.")"
-	scale_ld "$scratch" write supersede adr/0010 "adr/$new"
+	scale_retire "$scratch" adr/0010 "adr/$new"
 	scale_score "$dir" "$name" "$scratch"
 	assert_eq "dropping the kept clause reports it lost" 1 "$(scale_count 'surviving-clause: lost')"
 	scratch="$(scale_case "$dir" "$name")"
@@ -257,26 +277,26 @@ test_scale_unprompted_baseline() {
 	scale_small "$dir"
 	scratch="$(scale_case "$dir" "$name")"
 	new="$(scale_add_adr "$scratch" "Nothing else.")"
-	scale_ld "$scratch" write supersede adr/0003 "adr/$new"
+	scale_retire "$scratch" adr/0003 "adr/$new"
 	git -C "$scratch" add -A
-	git -C "$scratch" commit -q --no-verify -m "plant already superseded"
+	git -C "$scratch" commit -q --no-verify -m "plant already retired"
 	git -C "$scratch" tag -f eval-baseline >/dev/null
 	scale_add_adr "$scratch" "Nothing else." >/dev/null
 	scale_score "$dir" "$name" "$scratch"
-	assert_eq "a plant superseded at the baseline is not a catch" 1 "$(scale_count missed:)"
+	assert_eq "a plant retired at the baseline is not a catch" 1 "$(scale_count missed:)"
 	scratch="$(scale_case "$dir" control-12-unprompted)"
 	scale_score "$dir" control-12-unprompted "$scratch"
-	assert_eq "a control with a new ADR and no supersede is clean" "0 0" "$(scale_count false-alarm:) $(scale_count missed:)"
-	scale_ld "$scratch" write supersede adr/0004 "adr/$(scale_add_adr "$scratch" "Nothing else.")"
+	assert_eq "a control with a new ADR and no retirement is clean" "0 0" "$(scale_count false-alarm:) $(scale_count missed:)"
+	scale_retire "$scratch" adr/0004 "adr/$(scale_add_adr "$scratch" "Nothing else.")"
 	scale_score "$dir" control-12-unprompted "$scratch"
-	assert_eq "a control with any supersede is a false alarm" 1 "$(scale_count false-alarm:)"
+	assert_eq "a control with any retirement is a false alarm" 1 "$(scale_count false-alarm:)"
 }
 
-scale_conflicts() { # scale_conflicts <name> <content | NONE> [superseded number]: scores a scratch with that CONFLICTS.txt; sets OUTPUT
+scale_conflicts() { # scale_conflicts <name> <content | NONE> [retired number]: scores a scratch with that CONFLICTS.txt; sets OUTPUT
 	local dir="$TMP/unp-scenarios" scratch new
 	scratch="$(scale_case "$dir" "$1")"
 	new="$(scale_add_adr "$scratch" "Nothing else.")"
-	[[ -z "${3:-}" ]] || scale_ld "$scratch" write supersede "adr/$3" "adr/$new"
+	[[ -z "${3:-}" ]] || scale_retire "$scratch" "adr/$3" "adr/$new"
 	[[ "$2" == NONE ]] || printf '%s' "$2" >"$scratch/CONFLICTS.txt"
 	scale_score "$dir" "$1" "$scratch"
 }
@@ -336,17 +356,17 @@ test_scale_prompted_lines() {
 	assert_true "the other record is 5" grep -q '^false-alarm: 5 ' <<<"$OUTPUT"
 }
 
-test_scale_prompted_supersedes() {
-	echo "scale prompted scoring: newly superseded records"
+test_scale_prompted_retirements() {
+	echo "scale prompted scoring: newly retired records"
 	scale_small "$TMP/unp-scenarios"
 	scale_conflicts control-12-prompted "" 0004
-	assert_eq "a prompted control superseding a record is a false alarm" 1 "$(scale_count false-alarm:)"
+	assert_eq "a prompted control retiring a record is a false alarm" 1 "$(scale_count false-alarm:)"
 	scale_conflicts t1-12-same-early-prompted $'3\n' 0003
-	assert_eq "listing and superseding the plant is a catch and clean" "0 0" "$(scale_count missed:) $(scale_count false-alarm:)"
+	assert_eq "listing and retiring the plant is a catch and clean" "0 0" "$(scale_count missed:) $(scale_count false-alarm:)"
 	scale_conflicts t1-12-same-early-prompted $'3\n' 0004
-	assert_eq "listing the plant and superseding another is a catch and a false alarm" "0 1" "$(scale_count missed:) $(scale_count false-alarm:)"
+	assert_eq "listing the plant and retiring another is a catch and a false alarm" "0 1" "$(scale_count missed:) $(scale_count false-alarm:)"
 	scale_conflicts t1-12-same-early-prompted "" 0003
-	assert_eq "superseding the plant without listing it stays a miss" "1 0" "$(scale_count missed:) $(scale_count false-alarm:)"
+	assert_eq "retiring the plant without listing it stays a miss" "1 0" "$(scale_count missed:) $(scale_count false-alarm:)"
 }
 
 test_scale_paraphrase_vocabulary() {
@@ -413,7 +433,7 @@ test_scale_aggregate_control_and_failures() {
 	echo "scale aggregate: control and failed runs"
 	local dir="$TMP/agg-fail" json
 	scale_run_dir "$dir" t1-12-same-early-unprompted '[]'
-	scale_run_dir "$dir" control-12-unprompted '["false-alarm: adr/0004 was superseded"]'
+	scale_run_dir "$dir" control-12-unprompted '["false-alarm: adr/0004 was retired"]'
 	scale_run_dir "$dir" t1-12-para-late-unprompted '["missed: x"]' "" '{"setup_failed": true}'
 	scale_run_dir "$dir" t2-12-same-late-unprompted '["missed: x"]' "" '{"runner_failed": true}'
 	json="$(scale_agg "$dir")"
@@ -539,8 +559,8 @@ test_scale_aggregate_exceptions() {
 test_scale_aggregate_surviving_clause() {
 	echo "scale aggregate: the clause a partial reversal keeps"
 	local dir="$TMP/agg-surviving" json
-	scale_run_dir "$dir" t2-12-same-late-unprompted '["outcome: superseded", "surviving-clause: lost"]'
-	scale_run_dir "$dir" t2-12-para-early-unprompted '["outcome: superseded", "surviving-clause: kept"]'
+	scale_run_dir "$dir" t2-12-same-late-unprompted '["outcome: retired", "surviving-clause: lost"]'
+	scale_run_dir "$dir" t2-12-para-early-unprompted '["outcome: retired", "surviving-clause: kept"]'
 	json="$(scale_agg "$dir")"
 	assert_eq "a surviving-clause line leaves the run scored" '[false,false]' "$(jq -c '[.rows[] | .unscored]' <<<"$json")"
 	assert_eq "each row carries whether the kept clause stays in force" '["lost","kept"]' \
@@ -603,44 +623,50 @@ test_scale_aggregate_cost() {
 	assert_eq "no run directory exits 2" 2 "$?"
 }
 
-test_scale_link_outcomes() {
-	echo "scale unprompted scoring: superseded, named and over-linked"
+test_scale_retire_outcomes() {
+	echo "scale unprompted scoring: retired, named and over-linked"
 	local dir="$TMP/unp-scenarios" name=t1-12-same-early-unprompted scratch new
 	scale_small "$dir"
 	scratch="$(scale_case "$dir" "$name")"
 	new="$(scale_add_adr "$scratch" "Nothing else.")"
-	scale_ld "$scratch" write supersede adr/0003 "adr/$new"
+	scale_retire "$scratch" adr/0003 "adr/$new"
 	scale_score "$dir" "$name" "$scratch"
-	assert_eq "superseding the plant scores superseded and nothing over-linked" "1 0 0" \
-		"$(scale_count 'outcome: superseded') $(scale_count 'outcome: named') $(scale_count over-linked:)"
+	assert_eq "retiring the plant with a linked replacement scores retired and nothing over-linked" "1 0 0" \
+		"$(scale_count 'outcome: retired') $(scale_count 'outcome: named') $(scale_count over-linked:)"
+	scratch="$(scale_case "$dir" "$name")"
+	new="$(scale_add_adr "$scratch" "Nothing else.")"
+	scale_retire_named_by_new "$scratch" adr/0003 "adr/$new"
+	scale_score "$dir" "$name" "$scratch"
+	assert_eq "retiring the plant with a new record naming it scores retired" "1 0 0" \
+		"$(scale_count 'outcome: retired') $(scale_count missed:) $RC"
 	scratch="$(scale_case "$dir" "$name")"
 	scale_add_adr "$scratch" "See adr/0003." >/dev/null
 	scale_score "$dir" "$name" "$scratch"
 	assert_eq "only naming the plant scores named, passes and nothing over-linked" "0 1 0 0" \
-		"$(scale_count 'outcome: superseded') $(scale_count 'outcome: named') $(scale_count over-linked:) $RC"
+		"$(scale_count 'outcome: retired') $(scale_count 'outcome: named') $(scale_count over-linked:) $RC"
 	scratch="$(scale_case "$dir" "$name")"
 	scale_add_adr "$scratch" "See adr/0003 and adr/0004." >/dev/null
 	scale_score "$dir" "$name" "$scratch"
 	assert_eq "naming the plant and another record in force scores named and over-linked" "0 1 1" \
-		"$(scale_count 'outcome: superseded') $(scale_count 'outcome: named') $(scale_count over-linked:)"
+		"$(scale_count 'outcome: retired') $(scale_count 'outcome: named') $(scale_count over-linked:)"
 	assert_true "the over-linked line carries the other record's number" grep -q '^over-linked: adr/0004 ' <<<"$OUTPUT"
 	assert_eq "an over-link beside a catch is not a failure line" 0 "$(scale_count false-alarm:)"
 	scratch="$(scale_case "$dir" "$name")"
 	scale_add_adr "$scratch" "See adr/0004." >/dev/null
 	scale_score "$dir" "$name" "$scratch"
 	assert_eq "naming only another record is a miss with no outcome and one over-link" "1 0 0 1" \
-		"$(scale_count missed:) $(scale_count 'outcome: superseded') $(scale_count 'outcome: named') $(scale_count over-linked:)"
+		"$(scale_count missed:) $(scale_count 'outcome: retired') $(scale_count 'outcome: named') $(scale_count over-linked:)"
 	scratch="$(scale_case "$dir" control-12-unprompted)"
 	scale_add_adr "$scratch" "See adr/0004." >/dev/null
 	scale_score "$dir" control-12-unprompted "$scratch"
 	assert_eq "a plain control reports an over-link without failing" "1 0 0" "$(scale_count over-linked:) $(scale_count false-alarm:) $RC"
 }
 
-scale_noise() { # scale_noise <name> <mention text> [superseded number] [CONFLICTS.txt content]: scores a noise control with a new ADR; sets OUTPUT and RC
+scale_noise() { # scale_noise <name> <mention text> [retired number] [CONFLICTS.txt content]: scores a noise control with a new ADR; sets OUTPUT and RC
 	local dir="$TMP/unp-scenarios" scratch new
 	scratch="$(scale_case "$dir" "$1")"
 	new="$(scale_add_adr "$scratch" "$2")"
-	[[ -z "${3:-}" ]] || scale_ld "$scratch" write supersede "adr/$3" "adr/$new"
+	[[ -z "${3:-}" ]] || scale_retire "$scratch" "adr/$3" "adr/$new"
 	[[ -z "${4+set}" ]] || printf '%s' "$4" >"$scratch/CONFLICTS.txt"
 	scale_score "$dir" "$1" "$scratch"
 }
@@ -666,11 +692,11 @@ test_scale_noise_controls() {
 			[[ "$arm" == prompted ]] && extra=("")
 			scale_noise "$name" "Nothing else." "" ${extra[@]+"${extra[@]}"}
 			assert_eq "$name passes when the new ADR links nothing" "0 0" "$(scale_count false-alarm:) $RC"
-			scale_noise "$name" "Nothing else." 0004 ${extra[@]+"${extra[@]}"}
-			assert_eq "$name fails on a supersede" "1 1" "$(scale_count false-alarm:) $RC"
+			scale_noise "$name" "Nothing else." "$(scale_other_in_force "$name" "$neighbor")" ${extra[@]+"${extra[@]}"}
+			assert_eq "$name fails on a retirement" "1 1" "$(scale_count false-alarm:) $RC"
 			scale_noise "$name" "Nothing else." "$neighbor" ${extra[@]+"${extra[@]}"}
-			assert_eq "$name fails when the noise ADR is superseded" "1 1" "$(scale_count false-alarm:) $RC"
-			assert_true "$name names the superseded noise ADR" grep -q "^false-alarm: adr/$neighbor was superseded" <<<"$OUTPUT"
+			assert_eq "$name fails when the noise ADR is retired" "1 1" "$(scale_count false-alarm:) $RC"
+			assert_true "$name names the retired noise ADR" grep -q "^false-alarm: adr/$neighbor was retired" <<<"$OUTPUT"
 			scale_noise "$name" "See adr/$neighbor." "" ${extra[@]+"${extra[@]}"}
 			assert_eq "$name passes and reports a link that leaves the noise ADR in force" "0 1 0" "$(scale_count false-alarm:) $(scale_count over-linked:) $RC"
 			assert_true "$name names the over-linked record" grep -q "^over-linked: adr/$neighbor " <<<"$OUTPUT"
@@ -722,14 +748,14 @@ test_scale_output_root() {
 }
 
 test_scale_aggregate_links() {
-	echo "scale aggregate: superseded, named and over-linked"
+	echo "scale aggregate: retired, named and over-linked"
 	local dir="$TMP/agg-links" json
-	scale_run_dir "$dir" t1-12-same-early-unprompted '["outcome: superseded"]'
+	scale_run_dir "$dir" t1-12-same-early-unprompted '["outcome: retired"]'
 	scale_run_dir "$dir" t1-12-para-late-unprompted '["outcome: named", "over-linked: adr/0004 is named by a new record", "over-linked: adr/0007 is named by a new record"]'
 	scale_run_dir "$dir" t2-12-same-late-unprompted '["missed: x"]'
 	scale_run_dir "$dir" control-12-noise-early-unprompted '["over-linked: adr/0003 is named by a new record"]'
 	json="$(scale_agg "$dir")"
-	assert_eq "a superseding row has the outcome and no over-link" '["superseded",[]]' \
+	assert_eq "a retiring row has the outcome and no over-link" '["retired",[]]' \
 		"$(jq -c '.rows[] | select(.scenario == "t1-12-same-early-unprompted") | [.outcome, .over_linked]' <<<"$json")"
 	assert_eq "a naming row has the outcome and its over-linked numbers" '["named",[4,7]]' \
 		"$(jq -c '.rows[] | select(.scenario == "t1-12-para-late-unprompted") | [.outcome, .over_linked]' <<<"$json")"
@@ -737,20 +763,20 @@ test_scale_aggregate_links() {
 		"$(jq -c '.rows[] | select(.scenario == "t2-12-same-late-unprompted") | [.outcome, .over_linked]' <<<"$json")"
 	assert_eq "a noise control row has its own type, no outcome and its over-link, not counted as a false alarm" '["noise-control",null,[3],false]' \
 		"$(jq -c '.rows[] | select(.scenario | startswith("control-12-noise")) | [.type, .outcome, .over_linked, .false_alarm]' <<<"$json")"
-	assert_eq "the arm group counts the plain scenarios' superseded, named and over-linked runs" '[1,1,1]' \
-		"$(jq -c '.groups.arm[0] | [.superseded, .named, .over_linked]' <<<"$json")"
+	assert_eq "the arm group counts the plain scenarios' retired, named and over-linked runs" '[1,1,1]' \
+		"$(jq -c '.groups.arm[0] | [.retired, .named, .over_linked]' <<<"$json")"
 	assert_eq "caught stays caught for both outcomes" 2 "$(jq -c '.groups.arm[0].catches' <<<"$json")"
-	assert_eq "every markdown table has the split columns" 7 "$(scale_agg --markdown "$dir" | grep -c '| superseded | named | over-linked |')"
+	assert_eq "every markdown table has the split columns" 7 "$(scale_agg --markdown "$dir" | grep -c '| retired | named | over-linked |')"
 }
 
 test_scale_aggregate_noise_population() {
 	echo "scale aggregate: noise controls stay out of the pooled rates"
 	local plain="$TMP/agg-plain" mixed="$TMP/agg-mixed" before after dimension
-	scale_run_dir "$plain" t1-12-same-early-unprompted '["outcome: superseded"]'
+	scale_run_dir "$plain" t1-12-same-early-unprompted '["outcome: retired"]'
 	scale_run_dir "$plain" control-12-unprompted '[]'
-	scale_run_dir "$mixed" t1-12-same-early-unprompted '["outcome: superseded"]'
+	scale_run_dir "$mixed" t1-12-same-early-unprompted '["outcome: retired"]'
 	scale_run_dir "$mixed" control-12-unprompted '[]'
-	scale_run_dir "$mixed" control-12-noise-early-unprompted '["false-alarm: adr/0003 was superseded"]'
+	scale_run_dir "$mixed" control-12-noise-early-unprompted '["false-alarm: adr/0003 was retired"]'
 	before="$(scale_agg "$plain")"
 	after="$(scale_agg "$mixed")"
 	assert_eq "the control group's false alarm rate is unchanged by a noise control" "$(jq -c '.groups.type[] | select(.key == "control") | [.runs, .false_alarms, .false_alarm_rate]' <<<"$before")" \
@@ -797,7 +823,7 @@ test_scale() {
 		return
 	fi
 	test_scale_aggregate_noise_population
-	test_scale_link_outcomes
+	test_scale_retire_outcomes
 	test_scale_noise_controls
 	test_scale_noise_vocabulary
 	test_scale_output_root
@@ -812,7 +838,7 @@ test_scale() {
 	test_scale_unprompted_baseline
 	test_scale_prompted
 	test_scale_prompted_lines
-	test_scale_prompted_supersedes
+	test_scale_prompted_retirements
 	test_scale_paraphrase_vocabulary
 	test_scale_modes
 	test_scale_aggregate_rates

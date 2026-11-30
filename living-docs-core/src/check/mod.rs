@@ -13,6 +13,7 @@ pub(crate) mod canonical;
 mod coverage;
 pub use coverage::{missing_coverage, Coverage, Gap};
 mod dependencies;
+mod duplicate_headings;
 mod duplicate_numbers;
 mod frontmatter_advice;
 mod graph;

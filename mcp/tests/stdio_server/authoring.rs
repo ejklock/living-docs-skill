@@ -56,22 +56,6 @@ async fn write_then_check_set_section_replaces_only_that_section() {
 }
 
 #[tokio::test]
-async fn write_then_check_supersede_links_both_records() {
-    let scratch = Scratch::new();
-    let client = connect(&scratch.bundle(), Era::Initialize).await;
-    new_adr(&client, "Use postgres", BODY).await;
-    new_adr(&client, "Use sqlite", BODY).await;
-    let args = json!({"operation": "supersede", "old": "adr/0001", "new": "adr/0002"});
-    let result = call(&client, "write", args).await;
-    assert!(!is_error(&result), "{}", message(&result));
-    let old = scratch.read("adr/0001-use-postgres.md");
-    let new = scratch.read("adr/0002-use-sqlite.md");
-    assert!(old.contains("status: Superseded"), "{old}");
-    assert!(old.contains("0002-use-sqlite.md"), "{old}");
-    assert!(new.contains("supersedes: 0001"), "{new}");
-}
-
-#[tokio::test]
 async fn manage_index_and_fmt_report_the_files_they_touch() {
     let scratch = Scratch::new();
     let client = connect(&scratch.bundle(), Era::Initialize).await;

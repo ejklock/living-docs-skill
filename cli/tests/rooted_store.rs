@@ -99,19 +99,6 @@ fn set_on_a_record_linked_outside_is_refused_and_the_target_kept() {
 }
 
 #[test]
-fn supersede_with_a_record_linked_outside_on_either_side_is_refused() {
-    let fixture = linked_bundle("supersede");
-
-    let as_old = write_cmd(&fixture.docs, &["supersede", "issues/0002", "issues/0001"]);
-    assert_refused_naming(&as_old, &fixture.link);
-    assert_outside_kept(&fixture);
-
-    let as_new = write_cmd(&fixture.docs, &["supersede", "issues/0001", "issues/0002"]);
-    assert_refused_naming(&as_new, &fixture.link);
-    assert_outside_kept(&fixture);
-}
-
-#[test]
 fn fmt_on_a_record_linked_outside_is_refused_and_the_target_kept() {
     let fixture = linked_bundle("fmt-record");
 

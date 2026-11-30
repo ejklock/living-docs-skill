@@ -1,13 +1,12 @@
 //! A record that replaces several records carries all of them in its
-//! `supersedes` list: a later supersede adds to it, a repeat adds nothing,
-//! and neither `fmt` nor `set` ever drops it.
+//! `supersedes` list, and neither `fmt` nor `set` ever drops it.
 
 use std::fs;
 use std::path::Path;
 use std::process::Output;
 
 mod common;
-use common::{living_docs, run_check, run_supersede, stdout_of, temp_bundle, write};
+use common::{living_docs, run_check, stdout_of, temp_bundle, write};
 
 /// A record already in canonical shape, so `fmt` has nothing to rewrite
 /// except what the test is probing; `extra` lands after `status`.
@@ -29,15 +28,6 @@ fn read(bundle: &Path, rel: &str) -> String {
     fs::read_to_string(bundle.join(rel)).unwrap()
 }
 
-fn supersede_ok(bundle: &Path, old: &str, new: &str) {
-    let output = run_supersede(bundle, old, new);
-    assert!(
-        output.status.success(),
-        "stderr: {}",
-        String::from_utf8_lossy(&output.stderr)
-    );
-}
-
 fn run(bundle: &Path, args: &[&str]) -> Output {
     living_docs()
         .args(["--docs-dir", bundle.to_str().unwrap()])
@@ -51,54 +41,6 @@ fn fmt(bundle: &Path) -> Output {
         .args(["manage", "fmt", bundle.to_str().unwrap(), "--plain"])
         .output()
         .expect("failed to run living-docs fmt")
-}
-
-fn frontmatter_line(contents: &str, key: &str) -> Option<String> {
-    contents
-        .lines()
-        .find(|line| line.starts_with(&format!("{key}:")))
-        .map(str::to_owned)
-}
-
-#[test]
-fn a_second_supersede_into_the_same_record_adds_to_its_supersedes_list() {
-    let bundle = three_adrs("second");
-    supersede_ok(&bundle, "0001", "0003");
-    assert_eq!(
-        frontmatter_line(&read(&bundle, "adr/0003-c.md"), "supersedes").as_deref(),
-        Some("supersedes: 0001")
-    );
-    supersede_ok(&bundle, "0002", "0003");
-
-    let head = read(&bundle, "adr/0003-c.md");
-    assert_eq!(
-        frontmatter_line(&head, "supersedes").as_deref(),
-        Some("supersedes: [0001, 0002]"),
-        "got: {head}"
-    );
-    for rel in ["adr/0001-a.md", "adr/0002-b.md"] {
-        let old = read(&bundle, rel);
-        assert_eq!(
-            frontmatter_line(&old, "superseded_by").as_deref(),
-            Some("superseded_by: 0003"),
-            "got: {old}"
-        );
-    }
-    let verdict = checked(&bundle);
-    assert!(verdict.status.success(), "check: {}", stdout_of(&verdict));
-}
-
-#[test]
-fn repeating_a_supersede_adds_no_duplicate_and_changes_no_file() {
-    let bundle = three_adrs("repeat");
-    supersede_ok(&bundle, "0001", "0003");
-    supersede_ok(&bundle, "0002", "0003");
-    let files = ["adr/0001-a.md", "adr/0002-b.md", "adr/0003-c.md"];
-    let before = snapshot(&bundle, &files);
-
-    supersede_ok(&bundle, "0001", "0003");
-
-    assert_eq!(before, snapshot(&bundle, &files));
 }
 
 #[test]
@@ -129,8 +71,15 @@ fn fmt_and_set_keep_a_supersedes_list_and_a_scalar_supersedes_byte_identical() {
 #[test]
 fn effective_lineage_names_every_ancestor_of_a_record_that_supersedes_two() {
     let bundle = three_adrs("lineage");
-    supersede_ok(&bundle, "0001", "0003");
-    supersede_ok(&bundle, "0002", "0003");
+    for (rel, title) in [("adr/0001-a.md", "A"), ("adr/0002-b.md", "B")] {
+        let retired = adr(title, "superseded_by: 0003\n").replace("Accepted", "Superseded");
+        write(&bundle, rel, &retired);
+    }
+    write(
+        &bundle,
+        "adr/0003-c.md",
+        &adr("C", "supersedes: [0001, 0002]\n"),
+    );
 
     let stdout = stdout_of(&run(&bundle, &["read", "records", "--plain"]));
     assert!(stdout.contains("supersedes 0001, 0002"), "got:\n{stdout}");

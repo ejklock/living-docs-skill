@@ -90,7 +90,6 @@ fn given<T: Serialize>(call: &T) -> Vec<String> {
 pub enum WriteArgs {
     New(NewArgs),
     Set(SetArgs),
-    Supersede(SupersedeArgs),
 }
 
 pub struct NewArgs {
@@ -110,11 +109,6 @@ pub struct SetArgs {
     pub value: Option<String>,
     pub heading: Option<String>,
     pub text: Option<String>,
-}
-
-pub struct SupersedeArgs {
-    pub old: String,
-    pub new: String,
 }
 
 /// A read call after validation: the operation and its parameters.

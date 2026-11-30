@@ -4,7 +4,7 @@
 //! type, or `Superseded`, is refused — its title is history.
 
 use super::resolve_spec;
-use crate::commands::supersede::{draft_frontmatter_fields, set_frontmatter_fields};
+use crate::commands::frontmatter_write::{draft_frontmatter_fields, set_frontmatter_fields};
 use crate::doc_type::{spec_for_frontmatter, DocTypeSpec, Identity};
 use crate::frontmatter::read_scalar_from_str;
 use crate::paths::slugify;
@@ -70,9 +70,8 @@ pub(super) fn replace_heading_number(contents: &str, old: &str, new: &str) -> Op
     Some(rewrite_heading_line(lines, index, Some(new), &text))
 }
 
-/// A record closed for good keeps the title it was closed under: `supersede`
-/// is the verb that revises a decision, and a `Superseded` record is already
-/// cited by its successor's callout.
+/// A record closed for good keeps the title it was closed under, and a
+/// `Superseded` record is already cited by its successor's callout.
 fn guard_status(path: &Path, contents: &str, spec: &DocTypeSpec) -> Result<(), String> {
     let Some(status) = extract_record(path, contents).status else {
         return Ok(());
@@ -81,7 +80,7 @@ fn guard_status(path: &Path, contents: &str, spec: &DocTypeSpec) -> Result<(), S
         return Ok(());
     }
     Err(format!(
-        "{}: status '{status}' is terminal; a closed record keeps its title — revise it with `living-docs write supersede <old> <new>`",
+        "{}: status '{status}' is terminal; a closed record keeps its title",
         path.display()
     ))
 }

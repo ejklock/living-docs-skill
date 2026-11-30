@@ -19,7 +19,6 @@ pub const STATUS_VOCABULARY: &str = "status-vocabulary";
 pub const RECORD_TYPE: &str = "record-type";
 pub const TIMESTAMP: &str = "timestamp";
 pub const PATH_MISSING: &str = "path-missing";
-pub const ANCHOR_MISSING: &str = "anchor-missing";
 pub const STALE_VIEW: &str = "stale-view";
 pub const STATE_MACHINE: &str = "state-machine";
 pub const DECISION_TABLE: &str = "decision-table";
@@ -27,6 +26,7 @@ pub const SUPERSEDE_CYCLE: &str = "supersede-cycle";
 pub const COVERAGE_CONSTITUTION: &str = "coverage-constitution";
 pub const COVERAGE_VIEW: &str = "coverage-view";
 pub const COVERAGE_DOMAIN: &str = "coverage-domain";
+pub const DUPLICATE_HEADING: &str = "duplicate-heading";
 
 /// Every kind an advisory can carry, in a stable order.
 pub const ALL: &[Kind] = &[
@@ -73,11 +73,7 @@ pub const ALL: &[Kind] = &[
     },
     Kind {
         name: PATH_MISSING,
-        meaning: "a live record names, in inline code, a repository path that does not exist",
-    },
-    Kind {
-        name: ANCHOR_MISSING,
-        meaning: "a local markdown link's `#fragment` matches no heading of its markdown target",
+        meaning: "a live record names, in inline code, a repository path that does not exist and, when git history is available, existed at the record's last commit",
     },
     Kind {
         name: STALE_VIEW,
@@ -106,6 +102,10 @@ pub const ALL: &[Kind] = &[
     Kind {
         name: COVERAGE_DOMAIN,
         meaning: "the bundle has enough ADRs and issues in force and no domain record",
+    },
+    Kind {
+        name: DUPLICATE_HEADING,
+        meaning: "a record holds the same heading text twice at one level under one parent section",
     },
 ];
 

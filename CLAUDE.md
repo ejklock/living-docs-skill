@@ -7,7 +7,7 @@ rule wins.
 ## What this project is
 
 `living-docs` is the deterministic layer of Living Docs authoring (see `docs/adr/0001`).
-A Rust CLI owns the mechanical, template-fillable steps (`write new`, `write set`, `write supersede`,
+A Rust CLI owns the mechanical, template-fillable steps (`write new`, `write set`,
 `manage index`, `check`, `manage fmt`, `read records`) so the authoring model never pays tokens for them. There is **no LLM
 inside the tool** — it is deterministic by construction.
 
@@ -38,7 +38,7 @@ Names and structure carry intent; comments drift and lie.
 - Every runtime/logic change ships with tests **in the same pass**. No patch without tests.
 - Tests assert observable behavior. A test that only mirrors the implementation is a smell.
 - The fitness functions in ADR 0001 (`write new` output passes `check`; `manage index` is idempotent;
-  `write supersede` leaves both records linked and conformant) stay green.
+  `write set … status Deprecated` writes the retired-record callout and leaves the record conformant) stay green.
 
 ### 4. Determinism boundary
 
@@ -85,7 +85,7 @@ fronts:
   search index, no web front and no publication path in the workspace. They return only
   as workspace fronts when a consumer needs cross-project search or an independently
   deployed surface; `grep` and `read records --topic` answer the search question until then.
-- **Four verbs, one gate, and `mcp` (ADR 0076, 0078).** `write` (`new`, `set`, `supersede`), `read` (`records`,
+- **Four verbs, one gate, and `mcp` (ADR 0076, 0078).** `write` (`new`, `set`), `read` (`records`,
   `guide`), `manage` (`index`, `fmt`, `install`, `uninstall`, `completions`) and `check`; `mcp` is the fifth
   top-level command and serves the bundle over stdio as the same four as tools. `check` at
   commit and in CI is the only enforcement; there is no write-time hook.
@@ -100,8 +100,9 @@ fronts:
   lives in the issue that carries the work.
 - `living-docs check` must pass over `docs/` — it is the doc-gate.
 - **Docs authoring is CLI-first and gate-enforced (ADR 0059).** Write ONLY the body below
-  the closing `---` of a record; numbering, frontmatter, supersede links, and index rows
-  come from `living-docs write new`/`write set`/`write supersede`/`manage index`/`manage fmt`. `.githooks/pre-commit`
+  the closing `---` of a record; numbering, frontmatter, the retired-record callout, and index rows
+  come from `living-docs write new`/`write set`/`manage index`/`manage fmt`; an Accepted ADR is
+  edited in place and a decision is retired with `write set <ref> status Deprecated` (ADR 0119). `.githooks/pre-commit`
   runs the doc-gate before every commit and CI runs it again; a hand-written record fails
   there.
 - Conventional Commits; ticket ID when one exists. No AI attribution in commit messages.

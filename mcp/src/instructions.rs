@@ -7,7 +7,7 @@ pub fn instructions(docs_dir: &Path) -> String {
         "Living-docs decision log: ADRs, issues, research, constitution and architecture views of a project. Bundle: {bundle}\n\
 \n\
 - `read`: what is decided before you decide (records, filtered by `topic`, `links_to`, `impact`), or the authoring `guide`.\n\
-- `write`: create or change a record (`new`, `set`, `supersede`); `new` creates a missing bundle.\n\
+- `write`: create or change a record (`new`, `set`); `new` creates a missing bundle.\n\
 - `manage`: regenerate indexes, canonicalize frontmatter, splice or export a view.\n\
 - `check`: the gate; run it after writing.\n\
 \n\

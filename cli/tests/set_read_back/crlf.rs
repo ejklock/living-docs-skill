@@ -132,21 +132,6 @@ fn crlf_issue_writes_equal_the_lf_twin_with_crlf() {
     }
 }
 
-#[test]
-fn crlf_supersede_equals_the_lf_twin_in_either_direction() {
-    let sides = [
-        ["adr/0001-one.md", "adr/index.md"],
-        ["adr/0002-two.md", "adr/index.md"],
-    ];
-    for (n, crlf_side) in sides.iter().enumerate() {
-        let args = ["write", "supersede", "0001", "0002"];
-        let (lf, crlf) = twin_run(&format!("sup{n}"), "adr", crlf_side, &args);
-        assert_twins(&lf, &crlf);
-        let crlf_files = crlf.iter().filter(|(_, t)| t.contains('\r')).count();
-        assert_eq!(crlf_files, 2, "only the CRLF record and index are CRLF");
-    }
-}
-
 /// A record whose last line has no terminator.
 fn without_final_newline(docs: &Path, crlf: bool) {
     let path = docs.join("adr/0001-one.md");

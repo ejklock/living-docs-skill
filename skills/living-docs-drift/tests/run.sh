@@ -120,7 +120,8 @@ modes="$(
 	for f in $(recorded); do payload_of "$f" | jq -r '[.record.path, .mode] | join(" ")'; done | LC_ALL=C sort
 )"
 assert_eq "scope: only in-scope records are sent, each in its mode" \
-	"adr/0003-accepted-choice.md adherence
+	"adr/0003-accepted-choice.md anchors
+adr/0004-proposed-choice.md anchors
 architecture/compute.md anchors
 constitution.md anchors
 issues/0001-open-slice.md anchors" "$modes"
@@ -368,8 +369,8 @@ for f in $(recorded); do
 done
 assert_true "report: an anchors section lists anchor results" \
 	grep -q "src/missing-issue.rs.*path_missing" <<<"$(section_of "$report" issues/0001-open-slice.md)"
-assert_false "report: an adherence section never lists anchor results" \
-	grep -q "missing-adr\|path_missing" <<<"$(section_of "$report" adr/0003-accepted-choice.md)"
+assert_true "report: an ADR in force lists its anchor results like any record" \
+	grep -q "src/missing-adr.rs.*path_missing" <<<"$(section_of "$report" adr/0003-accepted-choice.md)"
 OUT=""
 drive "$FIX/docs-one"
 OUT="$ROOT/.living-docs/drift"
@@ -426,6 +427,70 @@ else
 	assert_eq "bundle copy: living-docs check stays green" "0" "$?"
 fi
 assert_true "bundle copy: the run left the bundle untouched" diff -r "$FIX/bundle" "$CASE/bundle-copy"
+
+# ADRs in force are judged by their anchors; the adherence mode no longer exists.
+new_case
+drive "$FIX/bundle"
+adr_payload=""
+for f in $(recorded); do
+	if [[ "$(payload_of "$f" | jq -r .record.path)" == adr/0003-accepted-choice.md ]]; then adr_payload="$f"; fi
+done
+assert_eq "adr scope: an Accepted ADR citing a moved path is judged in anchors mode" "anchors" \
+	"$(payload_of "$adr_payload" | jq -r .mode)"
+assert_eq "adr scope: the moved path reaches the judge as path_missing evidence" "path_missing" \
+	"$(payload_of "$adr_payload" | jq -r '.anchors[] | select(.path == "src/missing-adr.rs") | .resolution')"
+assert_eq "adr scope: Deprecated and Superseded ADRs are not judged" "0" \
+	"$(for f in $(recorded); do payload_of "$f" | jq -r .record.path; done | grep -c 'adr/000[12]-')"
+assert_eq "adr scope: no payload carries the adherence mode" "0" \
+	"$(for f in $(recorded); do payload_of "$f"; done | grep -c adherence)"
+
+# --records limits a run to named in-scope records, in sorted order, and refuses any other name.
+new_case
+drive "$FIX/bundle" --records adr/0001-superseded-choice.md
+assert_eq "records: a Superseded ADR exits 2" "2" "$RC"
+assert_true "records: the refusal names the record" grep -q 'adr/0001-superseded-choice.md' "$STDERR_FILE"
+assert_eq "records: a refusal makes no judge call" "0" "$(recorded | wc -l | tr -d ' ')"
+
+new_case
+drive "$FIX/bundle" --records adr/0002-deprecated-choice.md
+assert_eq "records: a Deprecated ADR exits 2" "2" "$RC"
+assert_eq "records: a Deprecated ADR makes no judge call" "0" "$(recorded | wc -l | tr -d ' ')"
+
+new_case
+drive "$FIX/bundle" --records adr/0009-missing.md
+assert_eq "records: a missing record exits 2" "2" "$RC"
+assert_true "records: the message names the missing record" grep -q 'adr/0009-missing.md' "$STDERR_FILE"
+assert_eq "records: a missing record makes no judge call" "0" "$(recorded | wc -l | tr -d ' ')"
+
+new_case
+drive "$FIX/bundle" --records issues/0001-open-slice.md,adr/0009-missing.md
+assert_eq "records: one bad name among good ones exits 2 before any judge call" "2:0" \
+	"$RC:$(recorded | wc -l | tr -d ' ')"
+
+for empty_value in "" ","; do
+	new_case
+	drive "$FIX/bundle" --records "$empty_value"
+	assert_eq "records: the value [$empty_value] names no record and exits 2" "2" "$RC"
+	assert_true "records: the value [$empty_value] says no record is named" grep -q 'names no record' "$STDERR_FILE"
+	assert_eq "records: the value [$empty_value] makes no judge call" "0" "$(recorded | wc -l | tr -d ' ')"
+done
+
+new_case
+drive "$FIX/bundle" --records adr/0003-accepted-choice.md
+assert_eq "records: one name exits 0" "0" "$RC"
+assert_eq "records: one name calls the judge once" "1" "$(recorded | wc -l | tr -d ' ')"
+assert_eq "records: the judged record is the named one" "adr/0003-accepted-choice.md" \
+	"$(payload_of "$(recorded)" | jq -r .record.path)"
+
+new_case
+drive "$FIX/bundle" --records adr/0003-accepted-choice.md,issues/0001-open-slice.md
+assert_eq "records: a comma-separated list judges both" "adr/0003-accepted-choice.md issues/0001-open-slice.md" \
+	"$(for f in $(recorded); do payload_of "$f" | jq -r .record.path; done | tr '\n' ' ' | sed 's/ $//')"
+
+new_case
+drive "$FIX/bundle" --records issues/0001-open-slice.md --records adr/0003-accepted-choice.md
+assert_eq "records: the repeated form judges both in sorted order" "adr/0003-accepted-choice.md issues/0001-open-slice.md" \
+	"$(for f in $(recorded); do payload_of "$f" | jq -r .record.path; done | tr '\n' ' ' | sed 's/ $//')"
 
 echo
 if ((fail == 0)); then echo "all drift fixtures passed"; else echo "drift fixtures FAILED"; fi

@@ -15,6 +15,8 @@ A record's lifecycle is implicit today: `write set status` accepts any value in 
 
 ## Decision
 
+> Amended by [ADR 0119](0119-accepted-adrs-are-living-records-edited-in-place-and-supersede-leaves-the-write-surface-while-existing-superseded-records-stay-readable.md) (2026-11-29): `write supersede` is removed; its transition leaves the table, and a status change on an existing `Superseded` record stays refused.
+
 We will hold the record lifecycle in one explicit transition table in the core, consulted by `write set status` and `write supersede` before any file is written. An illegal transition exits 2, names the rule it breaks and the records involved, and changes no file.
 
 - `write set status <record> <value>`: legal when the value is in the type's vocabulary and the record is not `Superseded`. Every move inside the vocabulary stays legal, reopening included (`Deprecated → Accepted` for an ADR, `closed → open` for an issue). `Superseded` is never set this way, as today. A `Superseded` record is refused, since a new status would leave its `superseded_by` link describing a replacement that no longer holds.

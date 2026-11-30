@@ -11,7 +11,7 @@ mod rejections;
 #[path = "write_sequences/snapshot.rs"]
 mod snapshot;
 
-use contract::{Breach, Part};
+use contract::Breach;
 use ops::Op;
 use snapshot::Snapshot;
 use std::collections::{BTreeMap, BTreeSet, HashSet};
@@ -58,7 +58,7 @@ struct Start {
     steps: &'static [Op],
 }
 
-const SUPERSEDE_FIRST_BY_SECOND: Op = Op::Supersede {
+const SUPERSEDE_FIRST_BY_SECOND: Op = Op::LegacySupersede {
     old: "adr/0001",
     new: "adr/0002",
 };
@@ -156,8 +156,6 @@ fn judge(
 ) -> Result<(), Breach> {
     if refused {
         contract::refused_step_left_bundle_alone(before, &after)?;
-    } else if let Some(Op::Supersede { new, .. }) = run.sequence.last() {
-        contract::supersede_step_is_legal(before, child, new)?;
     } else if let Some((doc_type, number)) = run.sequence.last().and_then(Op::status_target) {
         contract::status_step_is_legal(before, doc_type, number)?;
     }
@@ -180,21 +178,9 @@ fn descendants(remaining: usize) -> usize {
     (1..=remaining).map(|steps| width.pow(steps as u32)).sum()
 }
 
-/// The shape of the illegal supersede transition a part catches, when it
-/// catches one.
-fn defect_of(part: Part) -> Option<&'static str> {
-    match part {
-        Part::SupersedeRewroteLink => Some("re-supersede"),
-        Part::SupersedeCycle => Some("cycle"),
-        Part::SupersedeEndsRetired => Some("retired successor"),
-        _ => None,
-    }
-}
-
 fn failure_message(start: &Start, sequence: &[Op], breach: &Breach) -> String {
-    let shape = defect_of(breach.part).map_or(String::new(), |d| format!("{d}: "));
     format!(
-        "{shape}from the {} the sequence {sequence:?} broke the contract at {:?}: {}",
+        "from the {} the sequence {sequence:?} broke the contract at {:?}: {}",
         start.name, breach.part, breach.detail
     )
 }
@@ -267,6 +253,6 @@ fn every_sequence_from_three_adrs_keeps_the_contract() {
 #[test]
 fn the_search_bound_matches_the_alphabet() {
     assert_eq!(descendants(1), ops::alphabet().len());
-    assert_eq!(ops::alphabet().len(), 18);
-    assert_eq!(descendants(MAX_LENGTH), 18 + 18 * 18 + 18 * 18 * 18);
+    assert_eq!(ops::alphabet().len(), 14);
+    assert_eq!(descendants(MAX_LENGTH), 14 + 14 * 14 + 14 * 14 * 14);
 }

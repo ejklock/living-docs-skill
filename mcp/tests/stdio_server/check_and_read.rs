@@ -72,12 +72,12 @@ async fn read_records_filters_by_topic() {
 }
 
 #[tokio::test]
-async fn read_records_withholds_a_superseded_record() {
+async fn read_records_withholds_a_deprecated_record() {
     let scratch = Scratch::new();
     let client = connect(&scratch.bundle(), Era::Initialize).await;
     new_adr(&client, "Use postgres", BODY).await;
     new_adr(&client, "Use sqlite", BODY).await;
-    let args = json!({"operation": "supersede", "old": "adr/0001", "new": "adr/0002"});
+    let args = json!({"operation": "set", "reference": "adr/0001", "key": "status", "value": "Deprecated"});
     call(&client, "write", args).await;
     let found = records(&client, json!({})).await;
     assert_eq!(numbers(&found), [2]);

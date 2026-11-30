@@ -5,7 +5,7 @@
 //! single home every CLI-writing call site (`supersede`, `set`, `fmt`)
 //! shares, so the exact wording never drifts between them.
 
-use crate::commands::supersede::guard::{refusal_message, unwritable_key};
+use crate::commands::frontmatter_write::guard::{refusal_message, unwritable_key};
 use crate::paths::link_destination;
 use crate::record::{extract_record, to_canonical_markdown};
 use crate::store::DocStore;

@@ -27,8 +27,6 @@ fn a_mixed_target_is_refused_naming_the_endings_with_every_file_untouched() {
         &["write", "set", "0002", "section", "Notes", "--from", from][..],
         &["write", "set", "0002", "description", "x"][..],
         &["write", "set", "0002", "title", "Renamed"][..],
-        &["write", "supersede", "0002", "0001"][..],
-        &["write", "supersede", "0001", "0002"][..],
     ] {
         let docs = three_adrs("mixed-target");
         let before: Tree = tree(&docs);
@@ -41,10 +39,10 @@ fn a_mixed_target_is_refused_naming_the_endings_with_every_file_untouched() {
 }
 
 #[test]
-fn a_mixed_sibling_keeps_its_index_row_and_its_bytes_through_set_and_supersede() {
+fn a_mixed_sibling_keeps_its_index_row_and_its_bytes_through_set() {
     for args in [
         &["write", "set", "0001", "status", "Accepted"][..],
-        &["write", "supersede", "0001", "0003"][..],
+        &["write", "set", "0001", "status", "Deprecated"][..],
     ] {
         let docs = three_adrs("mixed-sibling");
         let two = file(&docs, "adr/0002-two.md");

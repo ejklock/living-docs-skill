@@ -6,8 +6,8 @@
 
 use super::resolve_spec;
 use super::retitle::{number_prefix, relocate, replace_heading_number, Retitled};
+use crate::commands::frontmatter_write::draft_frontmatter_fields;
 use crate::commands::next::{next_number_from_store, numeric_prefix};
-use crate::commands::supersede::draft_frontmatter_fields;
 use crate::doc_type::Identity;
 use crate::record::canonical::flow_values;
 use crate::record::{extract_record, TailValue};

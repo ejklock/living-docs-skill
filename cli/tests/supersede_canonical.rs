@@ -8,7 +8,7 @@ use std::path::Path;
 use std::process::Output;
 
 mod common;
-use common::{living_docs, run_check, run_supersede, stdout_of, temp_bundle, write};
+use common::{living_docs, run_check, stdout_of, temp_bundle, write};
 
 /// A record already in canonical shape, so `fmt` has nothing to rewrite
 /// except what the test is probing; `extra` lands after `status`.
@@ -57,10 +57,6 @@ fn checked(bundle: &Path) -> Output {
     run_check(bundle)
 }
 
-fn snapshot(bundle: &Path, files: &[&str]) -> Vec<String> {
-    files.iter().map(|f| read(bundle, f)).collect()
-}
-
 const REL: &str = "adr/0004-d.md";
 
 /// Formats the bundle twice, requiring the second pass to change nothing and
@@ -104,27 +100,6 @@ fn source_for(value: &str) -> String {
     format!("supersedes:{gap}{value}")
 }
 
-/// A list of record numbers is typed, so supersede accepts it.
-fn is_record_number_list(expected: &str) -> bool {
-    expected == "[]" || (expected.starts_with("[0001") && !expected.contains(['"', '~', 'a']))
-}
-
-fn assert_supersede_refused(bundle: &Path, source: &str) {
-    let before = snapshot(bundle, &["adr/0002-b.md", REL]);
-    let refused = run_supersede(bundle, "0002", "0004");
-    assert_eq!(refused.status.code(), Some(2), "supersede {source}");
-    let stderr = String::from_utf8_lossy(&refused.stderr);
-    assert!(
-        stderr.contains("0004-d.md") && stderr.contains("supersedes"),
-        "{stderr}"
-    );
-    assert_eq!(
-        before,
-        snapshot(bundle, &["adr/0002-b.md", REL]),
-        "{source}"
-    );
-}
-
 fn assert_canonical_row(index: usize, value: &str, list: &str) {
     let (source, expected) = (source_for(value), format!("supersedes: {list}"));
     let bundle = three_adrs(&format!("canonical-{index}"));
@@ -145,9 +120,6 @@ fn assert_canonical_row(index: usize, value: &str, list: &str) {
         Some(expected.as_str()),
         "set {source}"
     );
-    if !is_record_number_list(list) {
-        assert_supersede_refused(&bundle, &source);
-    }
 }
 
 #[test]

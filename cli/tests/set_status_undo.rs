@@ -1,7 +1,7 @@
 mod common;
 
 use common::{
-    living_docs, new_two_adrs_and_supersede, run_check, run_new, run_supersede, stdout_of,
+    link_superseded, living_docs, new_two_adrs_with_one_superseded, run_check, run_new, stdout_of,
     temp_bundle,
 };
 use std::fs;
@@ -52,7 +52,7 @@ fn repair_with_the_cli(docs: &Path) {
 #[test]
 fn undo_refusal_names_both_edits_and_both_repair_commands() {
     let docs = temp_bundle("set-status-undo", "message");
-    new_two_adrs_and_supersede(&docs);
+    new_two_adrs_with_one_superseded(&docs);
     let out = run(&docs, "write", &["set", "adr/0001", "status", "Accepted"]);
     let message = String::from_utf8_lossy(&out.stderr).to_string();
     for needle in ["superseded_by", "supersedes", "manage fmt", "manage index"] {
@@ -69,7 +69,7 @@ fn undo_refusal_names_both_edits_and_both_repair_commands() {
 #[test]
 fn undo_by_hand_as_the_refusal_says_leaves_a_clean_bundle() {
     let docs = temp_bundle("set-status-undo", "by-hand");
-    new_two_adrs_and_supersede(&docs);
+    new_two_adrs_with_one_superseded(&docs);
     let old = docs.join("adr/0001-old-decision.md");
     let new = docs.join("adr/0002-new-decision.md");
     fill_template_slots(&old);
@@ -93,9 +93,9 @@ fn line(path: &Path, key: &str) -> Option<String> {
 #[test]
 fn undo_keeps_the_other_number_when_the_successor_supersedes_two() {
     let docs = temp_bundle("set-status-undo", "two");
-    new_two_adrs_and_supersede(&docs);
+    new_two_adrs_with_one_superseded(&docs);
     assert!(run_new(&docs, "adr", "Third").status.success());
-    succeeded(&run_supersede(&docs, "adr/0003", "adr/0002"));
+    link_superseded(&docs, "adr/0003", "adr/0002");
     let old = docs.join("adr/0001-old-decision.md");
     let new = docs.join("adr/0002-new-decision.md");
     let third = docs.join("adr/0003-third.md");
@@ -121,12 +121,4 @@ fn undo_keeps_the_other_number_when_the_successor_supersedes_two() {
         Some("status: Superseded")
     );
     assert_eq!(in_force_numbers(&docs), ["1", "2"]);
-}
-
-fn succeeded(out: &Output) {
-    assert!(
-        out.status.success(),
-        "{}",
-        String::from_utf8_lossy(&out.stderr)
-    );
 }

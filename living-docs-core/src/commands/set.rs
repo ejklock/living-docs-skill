@@ -1,7 +1,7 @@
 use crate::callout;
+use crate::commands::frontmatter_write::set_frontmatter_fields_expecting;
 use crate::commands::index::{refresh_for_records, Indexed};
 use crate::commands::reference::find_settable_record;
-use crate::commands::supersede::set_frontmatter_fields_expecting;
 use crate::doc_type::{self, DocTypeSpec, Identity};
 use crate::frontmatter::{has_unparseable_frontmatter, UNPARSEABLE_MESSAGE};
 use crate::lifecycle;
@@ -27,6 +27,8 @@ pub struct Applied {
     /// the bundle can reach. `None` when nothing was renamed.
     pub previous: Option<PathBuf>,
     pub rewritten: Vec<PathBuf>,
+    /// Whether the record's bytes differ after the call, or it was renamed.
+    pub changed: bool,
     /// The index files refreshed after the write, and any that could not be.
     pub indexed: Indexed,
 }
@@ -35,17 +37,19 @@ pub struct Applied {
 /// number — `view/<slug>`, `architecture/<slug>` or `constitution` (or its
 /// file, `constitution.md`) ([`find_settable_record`]); those take
 /// `description` and `title` only, and `status` and `owner` are refused
-/// ([`refuse_uncarried`]).
+/// ([`refuse_uncarried`]). A domain record or the glossary is also addressed
+/// by its path (`context/…/x.md`, with the bundle prefix, a leading `./` or
+/// absolute).
 ///
 /// Sets one CLI-owned frontmatter field on a record: `status`, `description`,
 /// `owner`, `title`, or — on an issue only — `tracker`, `labels`,
 /// `blocked_by` ([`issue_keys`]: `tracker` is one scalar, the other two take
 /// a comma-separated value written as a flow list). Record resolution
 /// ([`find_settable_record`], which extends `find_record`'s bare `NNNN` and
-/// type-qualified `TYPE/NNNN` references) and the frontmatter
-/// write ([`set_frontmatter_fields_expecting`]) are shared with `supersede`. Only
+/// type-qualified `TYPE/NNNN` references, and takes the nested record paths) and the frontmatter
+/// write ([`set_frontmatter_fields_expecting`]) are shared with the other record verbs. Only
 /// `status` carries a vocabulary constraint (validated against the record's
-/// own type, `Superseded` reserved for `supersede`); `description`/`owner`
+/// own type, `Superseded` is refused and `Deprecated` retires); `description`/`owner`
 /// accept any string, quoted via [`format_scalar`]. `title` is the one key
 /// that reaches beyond the record's frontmatter — it rewrites the heading,
 /// renames the file and repoints every in-bundle reference, and is refused on
@@ -70,19 +74,20 @@ pub fn apply(
     }
     refuse_mixed(store, &path)?;
     let store: &dyn DocStore = &LineEndingStore::new(store, false);
-    refuse_unparseable(store, &path)?;
+    let before = store.read(&path).map_err(|e| e.to_string())?;
+    refuse_unparseable_contents(&path, &before)?;
     let renamed = match key {
         "title" => Some(retitle::apply(store, docs_dir, &path, value)?),
         "number" => Some(renumber::apply(store, docs_dir, &path, value)?),
         _ => None,
     };
     if let Some(renamed) = renamed {
-        return settle_renamed(store, docs_dir, path, renamed);
+        return settle_renamed(store, docs_dir, path, renamed, &before);
     }
     let (field, value) = resolve_field(store, &path, key, value)?;
     let expected: Vec<(&str, TailValue)> = value.map(|v| (field.0, v)).into_iter().collect();
     set_frontmatter_fields_expecting(store, &path, &[field], &expected)?;
-    settle_in_place(store, docs_dir, path)
+    settle_in_place(store, docs_dir, path, &before)
 }
 
 /// Refuses `status` and `owner` on a type whose registry entry does not carry
@@ -107,6 +112,7 @@ fn settle_renamed(
     docs_dir: &Path,
     old: PathBuf,
     renamed: retitle::Retitled,
+    before: &str,
 ) -> Result<Applied, String> {
     let previous = (renamed.path != old).then_some(old);
     if previous.is_none() {
@@ -114,6 +120,7 @@ fn settle_renamed(
     }
     let indexed = refresh_for_records(store, docs_dir, &[renamed.path.as_path()]);
     Ok(Applied {
+        changed: previous.is_some() || differs(store, &renamed.path, before),
         path: renamed.path,
         previous,
         rewritten: renamed.rewritten,
@@ -127,10 +134,12 @@ fn settle_in_place(
     store: &dyn DocStore,
     docs_dir: &Path,
     path: PathBuf,
+    before: &str,
 ) -> Result<Applied, String> {
     callout::reconcile(store, &path)?;
     let indexed = refresh_for_records(store, docs_dir, &[path.as_path()]);
     Ok(Applied {
+        changed: differs(store, &path, before),
         path,
         previous: None,
         rewritten: Vec::new(),
@@ -143,8 +152,10 @@ fn settle_in_place(
 /// heading is matched the way `check` matches a required section. The
 /// frontmatter is not touched; the callout is reconciled and the type's index
 /// refreshed like every other key. A blank or multi-line `heading` is
-/// refused before anything is written, and so is a replacement that would
-/// drop child headings the new text does not carry.
+/// refused before anything is written, and so is a heading the record holds
+/// twice at one level, one it holds only in an extended `Name (…)` form, and a
+/// replacement that would drop child headings the new text does not carry. A
+/// leading copy of the heading in `text` is dropped.
 pub fn apply_section(
     store: &dyn DocStore,
     docs_dir: &Path,
@@ -160,19 +171,24 @@ pub fn apply_section(
     let store: &dyn DocStore = &LineEndingStore::new(store, false);
     let contents = store.read(&path).map_err(|e| e.to_string())?;
     refuse_unparseable_contents(&path, &contents)?;
-    refuse_dropped_children(&contents, heading.trim(), text)?;
-    let updated = sections::replace_or_append_section(&contents, heading.trim(), text);
+    let heading = heading.trim();
+    if let Some(reason) = sections::section_refusal(&contents, heading) {
+        return Err(reason);
+    }
+    let text = sections::without_leading_heading(&contents, heading, text);
+    refuse_dropped_children(&contents, heading, text)?;
+    let updated = sections::replace_or_append_section(&contents, heading, text);
     store.write(&path, &updated).map_err(|e| e.to_string())?;
-    settle_in_place(store, docs_dir, path)
+    settle_in_place(store, docs_dir, path, &contents)
+}
+
+/// Whether the record at `path` no longer holds the bytes in `before`.
+fn differs(store: &dyn DocStore, path: &Path, before: &str) -> bool {
+    store.read(path).map_or(true, |now| now != before)
 }
 
 /// Refuses a record whose frontmatter does not parse, before any write: no
 /// key can be set on a block that cannot be read.
-fn refuse_unparseable(store: &dyn DocStore, path: &Path) -> Result<(), String> {
-    let contents = store.read(path).map_err(|e| e.to_string())?;
-    refuse_unparseable_contents(path, &contents)
-}
-
 fn refuse_unparseable_contents(path: &Path, contents: &str) -> Result<(), String> {
     if has_unparseable_frontmatter(contents) {
         return Err(format!("{}: {UNPARSEABLE_MESSAGE}", path.display()));
@@ -260,7 +276,7 @@ fn validate_status(new_status: &str, spec: &DocTypeSpec) -> Result<(), String> {
     }
     if new_status.eq_ignore_ascii_case("superseded") {
         return Err(
-            "'Superseded' must be set via `living-docs write supersede <old> <new>`, which also wires the supersedes/superseded_by links".to_string(),
+            "'Superseded' cannot be set; retire the record with `living-docs write set <ref> status Deprecated`".to_string(),
         );
     }
     Err(format!(

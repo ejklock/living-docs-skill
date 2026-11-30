@@ -71,7 +71,7 @@ fn status_vocabularies() -> String {
 /// Help for `write set`'s `KEY`: the keys and the status values per type.
 pub(crate) fn set_key_help() -> String {
     format!(
-        "one of: {}. `status` takes the record's own type vocabulary ({}); Superseded is set only by `write supersede`, and a status change is refused on a record that carries `superseded_by`. `number` takes NNNN or `next` and renumbers the record with its heading, links and index; `section` takes the section heading as VALUE and its text from --from",
+        "one of: {}. `status` takes the record's own type vocabulary ({}); Superseded is never set, retire a record with `Deprecated`, and a status change is refused on a record that carries `superseded_by`. `number` takes NNNN or `next` and renumbers the record with its heading, links and index; `section` takes the section heading as VALUE and its text from --from; it is refused, exit 2, for a heading the record holds twice at one level (each line is named) and for an absent heading the record holds only as `Name (…)` (name it in full); a leading copy of the heading in the text is dropped",
         SET_KEYS,
         status_vocabularies()
     )
@@ -129,7 +129,7 @@ pub(crate) fn check_long_about() -> String {
         .map(|kind| format!("\n  {}  {}", kind.name, kind.meaning))
         .collect();
     format!(
-        "{CHECK_ABOUT}\n\nViolations exit 1; advisories never change the exit code. Each advisory carries one of these kinds:{rows}"
+        "{CHECK_ABOUT}\n\nViolations exit 1; advisories never change the exit code. A local link whose `#fragment` matches no heading of its markdown target is a violation that fails check. Each advisory carries one of these kinds:{rows}"
     )
 }
 
@@ -144,7 +144,7 @@ pub(crate) const NEW_EXAMPLES: &[&str] = &[
 ];
 
 pub(crate) const SET_ABOUT: &str =
-    "Sets one CLI-owned frontmatter field (status, description, owner, title, number; tracker, labels, blocked_by on an issue) or replaces a body section.";
+    "Sets one CLI-owned frontmatter field (status, description, owner, title, number; tracker, labels, blocked_by on an issue) or replaces a body section. The --json answer carries `changed`: true when the record's bytes differ after the call, false for a no-op.";
 pub(crate) const SET_EXAMPLES: &[&str] = &[
     "living-docs write set 0012 status Accepted",
     "living-docs write set adr/0012 owner carol@example.com",
@@ -155,10 +155,6 @@ pub(crate) const SET_EXAMPLES: &[&str] = &[
     "living-docs write set issue/0049 section Outcome --from outcome.md",
     "echo closed | living-docs write set 0049 status --from -",
 ];
-
-pub(crate) const SUPERSEDE_ABOUT: &str =
-    "Retires an old record in favor of a new one, wiring both link directions.";
-pub(crate) const SUPERSEDE_EXAMPLES: &[&str] = &["living-docs write supersede 0011 0012"];
 
 pub(crate) const INDEX_ABOUT: &str = "Rebuilds a doc type's index.md from the records on disk.";
 pub(crate) const INDEX_EXAMPLES: &[&str] =
@@ -194,11 +190,11 @@ pub(crate) const CHECK_EXAMPLES: &[&str] = &[
     "living-docs check --changed-files notes/0001-x.md -- docs",
 ];
 
-pub(crate) const WRITE_ABOUT: &str = "Creates and changes records: new, set, supersede.";
+pub(crate) const WRITE_ABOUT: &str = "Creates and changes records: new, set.";
 pub(crate) const WRITE_EXAMPLES: &[&str] = &[
     "living-docs write new adr \"Cache invalidation strategy\"",
     "living-docs write set 0012 status Accepted",
-    "living-docs write supersede 0011 0012",
+    "living-docs write set 0011 status Deprecated",
 ];
 
 pub(crate) const READ_ABOUT: &str =
@@ -246,11 +242,10 @@ pub(crate) const MCP_EXAMPLES: &[&str] = &[
     "claude mcp add living-docs -- living-docs mcp --docs-dir docs",
 ];
 
-const EXAMPLES: [(&[&str], &[&str]); 20] = [
+const EXAMPLES: [(&[&str], &[&str]); 19] = [
     (&["write"], WRITE_EXAMPLES),
     (&["write", "new"], NEW_EXAMPLES),
     (&["write", "set"], SET_EXAMPLES),
-    (&["write", "supersede"], SUPERSEDE_EXAMPLES),
     (&["check"], CHECK_EXAMPLES),
     (&["mcp"], MCP_EXAMPLES),
     (&["read"], READ_EXAMPLES),

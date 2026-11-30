@@ -6,10 +6,13 @@
 
 use super::{
     given, ExportFormat, ExportViewArgs, FmtArgs, GuideArgs, IndexArgs, ManageArgs, NewArgs,
-    ReadArgs, RecordsArgs, Rule, SetArgs, SupersedeArgs, ViewArgs, WriteArgs,
+    ReadArgs, RecordsArgs, Rule, SetArgs, ViewArgs, WriteArgs,
 };
-use schemars::JsonSchema;
-use serde::{Deserialize, Serialize};
+use schemars::{JsonSchema, Schema, SchemaGenerator};
+use serde::de::Error as _;
+use serde::{Deserialize, Deserializer, Serialize};
+use serde_json::Value;
+use std::borrow::Cow;
 
 /// The operations of the `write` tool.
 #[derive(Clone, Copy, Deserialize, Serialize, JsonSchema)]
@@ -18,7 +21,6 @@ use serde::{Deserialize, Serialize};
 pub enum WriteOperation {
     New,
     Set,
-    Supersede,
 }
 
 impl WriteOperation {
@@ -36,22 +38,15 @@ impl WriteOperation {
                 &["key", "value", "heading", "text"],
                 r#"{"operation":"set","reference":"adr/0001","key":"status","value":"Accepted"}"#,
             ),
-            Self::Supersede => (
-                "supersede",
-                &["old", "new"],
-                &[],
-                r#"{"operation":"supersede","old":"adr/0001","new":"adr/0002"}"#,
-            ),
         };
         Rule::of("write", operation, (required, optional), example)
     }
 }
 
-/// The input of the `write` tool.
 #[derive(Deserialize, Serialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-pub struct WriteCall {
-    /// `new` scaffolds a record of a type and refreshes its index; `set` sets one field of a record or replaces one body section; `supersede` retires one record in favor of another.
+struct WriteFields {
+    /// `new` scaffolds a record of a type and refreshes its index; `set` sets one field of a record or replaces one body section.
     operation: WriteOperation,
     /// `new`: the record type token, such as `adr` or `issue`.
     #[serde(rename = "type")]
@@ -78,16 +73,40 @@ pub struct WriteCall {
     heading: Option<String>,
     /// `set` section form: the section text, as prose.
     text: Option<String>,
-    /// `supersede`: the record being retired.
-    old: Option<String>,
-    /// `supersede`: the record that replaces it.
-    new: Option<String>,
+}
+
+/// The input of the `write` tool; the raw object is checked first, so the
+/// removed `supersede` is refused whatever the order of the call's keys.
+pub struct WriteCall(WriteFields);
+
+impl JsonSchema for WriteCall {
+    fn schema_name() -> Cow<'static, str> {
+        WriteFields::schema_name()
+    }
+
+    fn json_schema(generator: &mut SchemaGenerator) -> Schema {
+        WriteFields::json_schema(generator)
+    }
+}
+
+impl<'de> Deserialize<'de> for WriteCall {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let raw = Value::deserialize(deserializer)?;
+        if raw.get("operation").and_then(Value::as_str) == Some("supersede") {
+            return Err(D::Error::custom(
+                "write supersede was removed; retire a record with `write set <ref> status Deprecated`",
+            ));
+        }
+        let fields = WriteFields::deserialize(raw).map_err(D::Error::custom);
+        fields.map(Self)
+    }
 }
 
 impl TryFrom<WriteCall> for WriteArgs {
     type Error = String;
 
     fn try_from(call: WriteCall) -> Result<Self, String> {
+        let call = call.0;
         let rule = call.operation.rule();
         rule.check(&given(&call))?;
         Ok(match call.operation {
@@ -106,10 +125,6 @@ impl TryFrom<WriteCall> for WriteArgs {
                 value: call.value,
                 heading: call.heading,
                 text: call.text,
-            }),
-            WriteOperation::Supersede => Self::Supersede(SupersedeArgs {
-                old: rule.need(call.old, "old")?,
-                new: rule.need(call.new, "new")?,
             }),
         })
     }

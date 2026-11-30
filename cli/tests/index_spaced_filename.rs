@@ -3,7 +3,7 @@
 
 mod common;
 
-use common::{index_bundle, run_check, run_supersede, stdout_of, temp_bundle, write};
+use common::{index_bundle, link_superseded, run_check, stdout_of, temp_bundle, write};
 use std::fs;
 
 const BODY: &str = "## Context\n\nWhy.\n\n## Decision\n\nWhat.\n\n## Consequences\n\nSo.\n\n## Verification\n\n- Checked.\n";
@@ -37,8 +37,7 @@ fn a_spaced_successor_is_linked_in_angle_form_by_index_and_callout() {
     write(&bundle, "index.md", "# Docs\n\n* [adr](adr/)\n");
     write(&bundle, "adr/0001-old.md", &adr("0001", "Accepted", ""));
     write(&bundle, "adr/0002-n w.md", &adr("0002", "Accepted", ""));
-    let superseded = run_supersede(&bundle, "0001", "0002");
-    assert!(superseded.status.success(), "{}", stdout_of(&superseded));
+    link_superseded(&bundle, "0001", "0002");
     index_bundle(&bundle);
     let index = fs::read_to_string(bundle.join("adr/index.md")).unwrap();
     assert!(

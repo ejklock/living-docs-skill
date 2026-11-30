@@ -9,16 +9,15 @@ The payload is one JSON object. Its `body` is the record's text and each `excerp
 ## Payload
 
 - `schema_version`: always 1.
-- `mode`: `anchors` or `adherence`.
+- `mode`: always `anchors`.
 - `record`: `type`, `number` (null for a view or the constitution), `title`, `path` (relative to the docs bundle), `status`.
 - `body`: the record text after its frontmatter.
 - `anchors`: the code locations the record cites, each with `path`, `symbol` (null when the record cites no symbol) and `resolution`: `present`, `name_absent`, `path_missing` or `unresolvable`. `name_absent` means the whole word was not found in the file; `present` with a symbol means the word appears, not that a definition exists. `unresolvable` paths were never read.
 - `excerpts`: the first lines of each readable cited file (`truncated` is true when the file continues).
 
-## Modes
+## Mode
 
-- `anchors`: the record is kept in place and must describe the code as it is now. A cited path that is missing, or a symbol that is absent, is evidence. Compare what the record claims with what the excerpts show.
-- `adherence`: the record is a decision taken at a past moment. Judge only whether the excerpts still follow the decision. A cited path that no longer exists is history, never a finding.
+`anchors`: every record is kept in place and must describe the code as it is now, an ADR in force included. A cited path that is missing, or a symbol that is absent, is evidence. Compare what the record claims with what the excerpts show.
 
 ## Finding kinds
 

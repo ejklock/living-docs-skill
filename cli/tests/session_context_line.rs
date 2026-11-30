@@ -156,13 +156,22 @@ fn hook_still_names_every_verb_it_taught_before() {
         "--body",
         "--from PATH|-",
         "section \"<heading>\"",
-        "living-docs write supersede",
+        "status Deprecated",
         "living-docs manage fmt",
         "never argv",
         "fails `living-docs check` at commit",
     ] {
         assert!(out.contains(verb), "{verb}: {out}");
     }
+}
+
+#[test]
+fn hook_never_teaches_the_supersede_verb() {
+    let out = hook_output();
+    assert!(
+        !out.contains("write supersede"),
+        "the hook line teaches the removed supersede verb: {out}"
+    );
 }
 
 #[test]

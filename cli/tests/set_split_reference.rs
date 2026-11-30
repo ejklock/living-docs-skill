@@ -98,7 +98,7 @@ fn a_non_number_second_token_gets_no_hint() {
 
 #[test]
 fn another_subcommand_with_an_extra_argument_gets_no_hint() {
-    let out = run(&["write", "supersede", "adr", "0001", "adr/0002", "extra"]);
+    let out = run(&["write", "new", "adr", "0001", "adr/0002", "extra"]);
     assert_eq!(out.status.code(), Some(2));
     assert!(!stderr_of(&out).contains("hint"), "{}", stderr_of(&out));
 }

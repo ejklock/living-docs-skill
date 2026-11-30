@@ -1,4 +1,4 @@
-//! `new`, `set` and `supersede` leave the index of every type they touched
+//! `new` and `set` leave the index of every type they touched
 //! current, so a CLI-authored bundle passes `check` with no `index` call.
 
 use std::fs;
@@ -165,17 +165,16 @@ fn set_title_relinks_the_index_row_to_the_renamed_file() {
 }
 
 #[test]
-fn supersede_updates_the_adr_index_without_an_index_call() {
-    let docs = bundle("supersede", ROOT_WITH_ADRS);
+fn deprecating_a_record_updates_the_adr_index_without_an_index_call() {
+    let docs = bundle("deprecate", ROOT_WITH_ADRS);
     new_filled(&docs, "adr", "Old", ADR_BODY);
     new_filled(&docs, "adr", "New", ADR_BODY);
-    let output = verb(&docs, &["write", "supersede", "0001", "0002"]);
+    let output = verb(&docs, &["write", "set", "0001", "status", "Deprecated"]);
     assert!(output.status.success(), "stderr: {}", stderr_of(&output));
     let index = fs::read_to_string(docs.join("adr/index.md")).unwrap();
     assert!(index.contains("[0002 — New](0002-new.md)"), "got:\n{index}");
     let old_row = index.lines().find(|l| l.contains("0001-old.md")).unwrap();
-    assert!(old_row.contains("Superseded"), "got: {old_row}");
-    assert!(old_row.contains("0002"), "got: {old_row}");
+    assert!(old_row.contains("Deprecated"), "got: {old_row}");
     assert_eq!(index_stdout(&docs, "adr"), "");
 }
 
@@ -209,13 +208,13 @@ fn output_quiet_silences_the_indexed_line() {
 }
 
 #[test]
-fn output_set_and_supersede_report_each_written_index_once() {
+fn output_set_reports_each_written_index_once() {
     let docs = bundle("output-others", ROOT_WITH_ADRS);
     new_filled(&docs, "adr", "Old", ADR_BODY);
     new_filled(&docs, "adr", "New", ADR_BODY);
-    let superseded = verb(&docs, &["write", "supersede", "0001", "0002"]);
+    let deprecated = verb(&docs, &["write", "set", "0001", "status", "Deprecated"]);
     let line = format!("indexed {}", docs.join("adr/index.md").display());
-    assert_eq!(stderr_of(&superseded).matches(&line).count(), 1);
+    assert_eq!(stderr_of(&deprecated).matches(&line).count(), 1);
 }
 
 #[test]

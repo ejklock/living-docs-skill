@@ -141,7 +141,9 @@ fn leading_number(file_name: &str) -> Option<u32> {
 /// [`find_record`] plus the forms `set` alone accepts for the types with no
 /// number: `view/<slug>` or `architecture/<slug>` for an architecture view and
 /// the bare `constitution`, also written as its file (`constitution.md` or
-/// that file's path in the bundle); those also return the type's spec. A slug
+/// that file's path in the bundle), and a Nested record (a domain record or the
+/// glossary) written as its path, `context/…/x.md`, with the bundle prefix, a
+/// leading `./` or absolute; those also return the type's spec. A slug
 /// must already be in slug form, so no reference can step outside the type's
 /// directory. Numbered references resolve exactly as [`find_record`] does.
 pub(crate) fn find_settable_record(
@@ -149,7 +151,11 @@ pub(crate) fn find_settable_record(
     docs_dir: &Path,
     reference: &str,
 ) -> Result<(PathBuf, Option<&'static DocTypeSpec>), String> {
-    let addressed = singleton_token(docs_dir, reference).unwrap_or(reference);
+    let nested = nested_path_in_bundle(docs_dir, reference);
+    let addressed = nested
+        .as_deref()
+        .or_else(|| singleton_token(docs_dir, reference))
+        .unwrap_or(reference);
     let Some((spec, relative)) = named_target(addressed)? else {
         return find_record(store, docs_dir, reference).map(|path| (path, None));
     };
@@ -158,7 +164,48 @@ pub(crate) fn find_settable_record(
     if listed.contains(&path) {
         return Ok((path, Some(spec)));
     }
-    Err(format!("no record found for {reference}"))
+    Err(missing_record(spec, reference))
+}
+
+fn missing_record(spec: &DocTypeSpec, reference: &str) -> String {
+    match spec.identity {
+        Identity::Nested { dir } => format!(
+            "no record found for {reference}; a {} record is a path below {dir}/ ending in .md",
+            spec.token
+        ),
+        _ => format!("no record found for {reference}"),
+    }
+}
+
+/// The `DIR/…/slug.md` form of a `.md` path that lies inside the bundle (as
+/// written with the bundle prefix, with `./`, or absolute) and whose first
+/// directory holds a Nested record type; `None` for any other reference,
+/// a path containing `..` or lying outside the bundle included.
+fn nested_path_in_bundle(docs_dir: &Path, reference: &str) -> Option<String> {
+    let path: PathBuf = without_cur_dir(md_path_without_parent(reference)?);
+    let cleaned = without_cur_dir(docs_dir);
+    let bundle = if path.is_absolute() || cleaned.as_os_str().is_empty() {
+        docs_dir
+    } else {
+        &cleaned
+    };
+    let relative = bundle_relative(bundle, &path)?;
+    let parts = normal_parts(&relative);
+    let spec = doc_type::spec_for_dir(parts.first()?)?;
+    matches!(spec.identity, Identity::Nested { .. }).then(|| parts.join("/"))
+}
+
+/// `reference` as a path when it names a `.md` file and contains no `..`.
+fn md_path_without_parent(reference: &str) -> Option<&Path> {
+    let path = Path::new(reference);
+    let escapes = path.components().any(|part| part == Component::ParentDir);
+    (reference.ends_with(".md") && !escapes).then_some(path)
+}
+
+fn without_cur_dir(path: &Path) -> PathBuf {
+    path.components()
+        .filter(|part| *part != Component::CurDir)
+        .collect()
 }
 
 /// The type token of the unnumbered singleton whose file a `.md` reference
@@ -167,11 +214,7 @@ pub(crate) fn find_settable_record(
 /// any other reference, a path containing `..` or lying outside the bundle
 /// included, so [`find_record`] refuses it as it always has.
 fn singleton_token(docs_dir: &Path, reference: &str) -> Option<&'static str> {
-    let path = Path::new(reference);
-    if !reference.ends_with(".md") || path.components().any(|part| part == Component::ParentDir) {
-        return None;
-    }
-    let relative = bundle_relative(docs_dir, path)?;
+    let relative = bundle_relative(docs_dir, md_path_without_parent(reference)?)?;
     let [file_name] = normal_parts(&relative)[..] else {
         return None;
     };

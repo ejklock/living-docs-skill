@@ -26,6 +26,22 @@ pub(crate) fn heading_names(contents: &str) -> Vec<String> {
     names
 }
 
+/// Every heading outside a fenced code block as (file line, level, text),
+/// the title heading included, in order. Lines count from 1 in the whole
+/// file, frontmatter included.
+pub(crate) fn heading_lines(contents: &str) -> Vec<(usize, usize, String)> {
+    let body = body_of(contents);
+    let offset = contents.len() - body.len();
+    let first = contents[..offset].matches('\n').count() + 1;
+    classified(body)
+        .into_iter()
+        .enumerate()
+        .filter_map(|(index, (_, heading))| {
+            heading.map(|(level, text)| (index + first, level, text))
+        })
+        .collect()
+}
+
 /// A heading's text with its leading heading marks and the `NNNN. ` number
 /// prefix the templates write stripped, so it compares against a bare title.
 pub(crate) fn heading_text(heading: &str) -> &str {
@@ -85,6 +101,78 @@ pub(crate) fn replace_or_append_section(contents: &str, heading: &str, text: &st
     let rest = joined(&lines[end..]);
     let gap = if rest.is_empty() { "" } else { "\n" };
     format!("{front}{}\n\n{text}{gap}{rest}", kept.trim_end())
+}
+
+/// The reason `heading` cannot name a section of `contents`, or `None` when
+/// it can. It is refused when the record holds it twice at one level, the
+/// message naming each line, and when it is absent but a heading of the level
+/// an appended section would use only extends it with ` (`: either would
+/// leave two sections for one concept. Matching is [`has_section`]'s.
+pub(crate) fn section_refusal(contents: &str, heading: &str) -> Option<String> {
+    let (front, body) = contents.split_at(contents.len() - body_of(contents).len());
+    let lines = classified(body);
+    let sections = section_headings(contents, &lines);
+    let offset = front.matches('\n').count() + 1;
+    let found: Vec<_> = sections
+        .iter()
+        .filter(|(_, _, name)| name.eq_ignore_ascii_case(heading))
+        .collect();
+    if found.is_empty() {
+        return extended_heading(&sections, heading).map(|name| {
+            format!("section '{heading}' is absent but the record has '{name}'; name that heading in full to replace it, or choose a different name to append a new section")
+        });
+    }
+    let same_level = |level: usize| found.iter().filter(|(_, other, _)| *other == level).count();
+    let repeated: Vec<String> = found
+        .iter()
+        .filter(|(_, level, _)| same_level(*level) > 1)
+        .map(|(index, _, _)| (index + offset).to_string())
+        .collect();
+    (!repeated.is_empty()).then(|| {
+        format!(
+            "section '{heading}' occurs more than once at one level, on lines {}; remove the duplicates by editing the body",
+            repeated.join(", ")
+        )
+    })
+}
+
+fn extended_heading<'a>(sections: &[(usize, usize, &'a str)], heading: &str) -> Option<&'a str> {
+    let level = dominant_level(sections);
+    sections
+        .iter()
+        .filter(|(_, found, _)| *found == level)
+        .map(|(_, _, name)| *name)
+        .find(|name| {
+            name.get(..heading.len())
+                .is_some_and(|head| head.eq_ignore_ascii_case(heading))
+                && name[heading.len()..].starts_with(" (")
+        })
+}
+
+/// `text` without its first non-blank line when that line is `heading` at the
+/// level the section uses in `contents` (the level an appended one would use
+/// when absent): the author meant that section, whose heading line is kept.
+pub(crate) fn without_leading_heading<'t>(contents: &str, heading: &str, text: &'t str) -> &'t str {
+    let lines = classified(body_of(contents));
+    let sections = section_headings(contents, &lines);
+    let level = sections
+        .iter()
+        .find(|(_, _, name)| name.eq_ignore_ascii_case(heading))
+        .map_or_else(|| dominant_level(&sections), |(_, level, _)| *level);
+    let mut consumed = 0;
+    for line in text.split_inclusive('\n') {
+        consumed += line.len();
+        if line.trim().is_empty() {
+            continue;
+        }
+        return match heading_of(line) {
+            Some((found, name)) if found == level && name.eq_ignore_ascii_case(heading) => {
+                text[consumed..].trim_start_matches('\n')
+            }
+            _ => text,
+        };
+    }
+    text
 }
 
 /// The line range of the section headed `heading`, from its heading line to

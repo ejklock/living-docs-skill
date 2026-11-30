@@ -34,6 +34,7 @@ ROOT="."
 DOCS=""
 OUT=""
 OUT_IS_DEFAULT=0
+RECORDS=()
 JUDGE="${LIVING_DOCS_DRIFT_JUDGE:-$DEFAULT_JUDGE}"
 TIMEOUT="${LIVING_DOCS_DRIFT_TIMEOUT:-300}"
 WORK=""
@@ -48,11 +49,13 @@ die() {
 
 usage() {
 	cat <<'EOF'
-usage: drift.sh [--docs-dir DIR] [--root DIR] [--out DIR]
+usage: drift.sh [--docs-dir DIR] [--root DIR] [--out DIR] [--records PATH[,PATH...]]
 
   --docs-dir DIR  docs bundle to read (default: <root>/docs)
   --root DIR      repository root that code anchors resolve under (default: .)
   --out DIR       report directory (default: <root>/.living-docs/drift)
+  --records LIST  judge only these in-scope records, paths relative to the bundle;
+                  comma-separated, repeatable (default: every in-scope record)
 
 environment:
   LIVING_DOCS_DRIFT_JUDGE    judge command line (default: claude -p --tools "")
@@ -70,6 +73,15 @@ parse_args() {
 			--root) ROOT="$2" ;;
 			--out) OUT="$2" ;;
 			esac
+			shift 2
+			;;
+		--records)
+			[[ $# -ge 2 ]] || die "missing value for $1"
+			local item before=${#RECORDS[@]}
+			while IFS= read -r item; do
+				[[ -z "$item" ]] || RECORDS+=("$item")
+			done < <(printf '%s\n' "$2" | tr ',' '\n')
+			[[ ${#RECORDS[@]} -gt "$before" ]] || die "--records names no record"
 			shift 2
 			;;
 		-h | --help)
@@ -174,7 +186,7 @@ mode_of() { # mode_of <type> <status>; prints nothing when the record is out of 
 	case "$1" in
 	"Architecture View" | Constitution) printf 'anchors' ;;
 	Issue) [[ "$TERMINAL_ISSUE_STATUSES" == *" $status "* ]] || printf 'anchors' ;;
-	ADR) [[ "$status" != accepted ]] || printf 'adherence' ;;
+	ADR) [[ "$status" != accepted && "$status" != proposed ]] || printf 'anchors' ;;
 	esac
 }
 
@@ -406,7 +418,7 @@ append_verdict() {
 append_section() { # append_section <rel> <mode> <payload sha>
 	{
 		printf '\n## %s\n\n- Mode: %s\n- Payload SHA-256: %s\n' "$1" "$2" "$3"
-		if [[ "$2" == anchors ]]; then append_anchor_results; fi
+		append_anchor_results
 		append_verdict
 	} >>"$WORK/report.body"
 }
@@ -443,9 +455,28 @@ write_report() { # write_report <records judged>
 	printf '%s\n' "$dest"
 }
 
+check_records() { # refuses a named record that is missing or out of scope, before any judge call
+	local name type
+	for name in "${RECORDS[@]+"${RECORDS[@]}"}"; do
+		list_records | grep -Fxq -- "$name" || die "record not found in the bundle: $name"
+		type="$(type_of "$name")"
+		[[ -n "$(mode_of "$type" "$(frontmatter_value "$DOCS/$name" status)")" ]] || die "record is out of scope (not judged): $name"
+	done
+}
+
+wanted() { # wanted <rel>; true when no --records was given or the record is named
+	local name
+	[[ ${#RECORDS[@]} -gt 0 ]] || return 0
+	for name in "${RECORDS[@]}"; do
+		[[ "$name" != "$1" ]] || return 0
+	done
+	return 1
+}
+
 main() {
 	parse_args "$@"
 	preflight
+	check_records
 	WORK="$(mktemp -d "${TMPDIR:-/tmp}/living-docs-drift.XXXXXX")"
 	trap cleanup EXIT
 	trap 'exit 130' INT
@@ -453,6 +484,7 @@ main() {
 	: >"$WORK/report.body"
 	local rel type mode judged=0
 	while IFS= read -r rel; do
+		wanted "$rel" || continue
 		type="$(type_of "$rel")"
 		mode="$(mode_of "$type" "$(frontmatter_value "$DOCS/$rel" status)")"
 		[[ -n "$mode" ]] || continue

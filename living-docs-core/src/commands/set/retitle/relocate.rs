@@ -3,8 +3,8 @@
 
 use super::references::plan_references;
 use crate::callout::draft_reconciled;
+use crate::commands::frontmatter_write::draft_frontmatter_fields;
 use crate::commands::journal::{journaled_write, rolled_back, Step};
-use crate::commands::supersede::draft_frontmatter_fields;
 use crate::store::DocStore;
 use std::io;
 use std::path::{Path, PathBuf};

@@ -29,7 +29,7 @@ Materiality decides, as for every record: a domain record is earned by a rule a 
 
 ## Linking a rule
 
-Link a rule by the heading's anchor. A link is relative to the linking file: from an issue or an ADR (one level below `docs/`) it is `../context/<path>.md#<heading-slug>`; from a record nested in `docs/context/`, count the folders to the target, for example `../rules.md#late-fee` from `docs/context/billing/fees/fees.md` to `docs/context/billing/rules.md`. The slug is the heading lowercased, punctuation dropped, spaces as hyphens, with a `-1`, `-2` suffix for a repeated heading. `living-docs check` resolves it; plain `check` prints only a count, and `check --advisories` lists each `anchor-missing` link, so a renamed or removed rule heading shows every link it broke. Schedule each advisory; fix the link or restore the heading.
+Link a rule by the heading's anchor. A link is relative to the linking file: from an issue or an ADR (one level below `docs/`) it is `../context/<path>.md#<heading-slug>`; from a record nested in `docs/context/`, count the folders to the target, for example `../rules.md#late-fee` from `docs/context/billing/fees/fees.md` to `docs/context/billing/rules.md`. The slug is the heading lowercased, punctuation dropped, spaces as hyphens, with a `-1`, `-2` suffix for a repeated heading. `living-docs check` resolves it; a link whose heading does not exist is an `anchor-missing` violation that fails `check`, so a renamed or removed rule heading shows every link it broke. Fix the link or restore the heading.
 
 ## Promotion at issue close
 

@@ -115,16 +115,6 @@ fn write_set_refuses_a_type_index_linked_outside_and_keeps_the_target() {
 }
 
 #[test]
-fn write_supersede_refuses_a_type_index_linked_outside_and_keeps_the_target() {
-    let fixture = linked_outside("supersede-type", "issues/index.md");
-
-    let args = ["write", "supersede", "issues/0001", "issues/0002"];
-    let output = docs_cmd(&fixture.docs, &args);
-
-    assert_refused_after_record(&output, &fixture);
-}
-
-#[test]
 fn manage_index_refuses_a_root_index_linked_outside_and_keeps_the_target() {
     let fixture = linked_outside("index-root", "index.md");
 
