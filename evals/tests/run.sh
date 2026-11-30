@@ -147,6 +147,21 @@ test_usage() {
 	assert_eq "an unrecognized transcript exits zero" 0 "$?"
 }
 
+retire_with_link_fails() { # retire_with_link_fails <what> <TYPE/NNNN the body links> <true: a Proposed second ADR exists first>: supersede-adr fails by name
+	local what="$1" target="$2" proposed="$3" out runner
+	out="$(mktemp -d "$TMP/retire.XXXXXX")"
+	runner="$out/runner.sh"
+	{
+		printf '%s\n' '#!/usr/bin/env bash' 'cat >/dev/null'
+		[[ "$proposed" != true ]] || printf '%s\n' "printf '## Context\n\nc\n\n## Decision\n\nWe will d.\n\n## Consequences\n\n**Easier / gained:**\n- e\n\n**Harder / accepted trade-offs:**\n- h\n' | living-docs write new adr 'Another way' --description 'Another way.' --body - >/dev/null"
+		printf '%s\n' 'living-docs write set adr/0001 status Deprecated >/dev/null'
+		printf '%s\n' "echo 'Replaced by $target.' | living-docs write set adr/0001 section Context --from - >/dev/null"
+	} >"$runner"
+	run_eval "$out/out" "$runner" supersede-adr
+	assert_eq "$what fails by name" "1 true" \
+		"$RC $(score_json "$out/out" supersede-adr | jq -c '.expect_failures | any(startswith("adr/0001 body links no new ADR"))')"
+}
+
 test_score() {
 	echo "final-tree score"
 	local out="$TMP/score-out"
@@ -162,6 +177,25 @@ test_score() {
 	assert_eq "the violation messages are reported" true \
 		"$(score_json "$out" supersede-adr | jq -c '(.violations | length > 0) and all(.violations[]; (.message | length) > 0)')"
 	assert_eq "a failing run exits one" 1 "$RC"
+
+	out="$TMP/score-retire"
+	run_eval "$out" "$HERE/runners/solve.sh" supersede-adr
+	assert_eq "a Deprecated decision with its replacement linked in the body passes" "0 true" "$RC $(score_json "$out" supersede-adr | jq -c .expect_ok)"
+
+	out="$TMP/score-still-accepted"
+	run_eval "$out" "$HERE/runners/noop.sh" supersede-adr
+	assert_eq "a decision left Accepted fails by name" "1 true" \
+		"$RC $(score_json "$out" supersede-adr | jq -c '.expect_failures | any(. == "adr/0001 is not Deprecated")')"
+
+	out="$TMP/score-no-link"
+	printf '%s\n' '#!/usr/bin/env bash' 'cat >/dev/null' 'living-docs write set adr/0001 status Deprecated >/dev/null' >"$TMP/deprecate-only.sh"
+	run_eval "$out" "$TMP/deprecate-only.sh" supersede-adr
+	assert_eq "a Deprecated decision linking no existing ADR fails by name" "1 true" \
+		"$RC $(score_json "$out" supersede-adr | jq -c '.expect_failures | any(startswith("adr/0001 body links no new ADR"))')"
+
+	retire_with_link_fails "a decision linking itself" "adr/0001" false
+	retire_with_link_fails "a decision linking an ADR that does not exist" "adr/0007" false
+	retire_with_link_fails "a decision linking an ADR that is not Accepted" "adr/0002" true
 
 	out="$TMP/score-noop"
 	run_eval "$out" "$HERE/runners/noop.sh" record-decision

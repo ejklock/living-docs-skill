@@ -3,6 +3,7 @@
 //! or an empty answer as absence, so a machine without git still works.
 
 use living_docs_core::doc_type::spec_for;
+use living_docs_core::store::CitedPathHistory;
 use std::path::Path;
 use std::process::{Command, Output};
 
@@ -67,6 +68,66 @@ pub fn added_at(path: &Path) -> Option<String> {
         .map(str::trim)
         .rfind(|line| !line.is_empty())
         .map(str::to_owned)
+}
+
+/// Whether the repository at `root` is a shallow clone, whose oldest commit
+/// stands in for history it lacks. A failed lookup counts as shallow, since
+/// no history can be trusted then.
+pub(crate) fn is_shallow(root: &Path) -> bool {
+    let output = Command::new("git")
+        .arg("-C")
+        .arg(root)
+        .args(["rev-parse", "--is-shallow-repository"])
+        .output();
+    let answer = output.ok().and_then(|output| non_empty(&output));
+    answer.as_deref() != Some("false")
+}
+
+/// The hash of the commit that last changed `relative`, a path from the
+/// repository `root`. `None` when the path was never committed or the lookup
+/// fails.
+pub(crate) fn last_commit(root: &Path, relative: &Path) -> Option<String> {
+    let output = Command::new("git")
+        .arg("-C")
+        .arg(root)
+        .args(["log", "-1", "--format=%H", "--"])
+        .arg(relative)
+        .output()
+        .ok()?;
+    non_empty(&output)
+}
+
+/// Every file and directory path of the tree at `commit`, from the repository
+/// `root`. `None` when the listing fails.
+pub(crate) fn tree_paths(root: &Path, commit: &str) -> Option<Vec<String>> {
+    let output = Command::new("git")
+        .arg("-C")
+        .arg(root)
+        .args(["ls-tree", "-r", "-t", "-z", "--name-only", commit])
+        .output()
+        .ok()?;
+    if !output.status.success() {
+        return None;
+    }
+    let listing = String::from_utf8_lossy(&output.stdout);
+    let paths = listing.split('\0').filter(|path| !path.is_empty());
+    Some(paths.map(str::to_owned).collect())
+}
+
+/// Which path of `tree` `cited` names: itself when present, else the one path
+/// that ends with it on a path component boundary, else none. A trailing `/`
+/// on `cited` is ignored.
+pub(crate) fn resolve_in_tree(tree: &[String], cited: &str) -> CitedPathHistory {
+    let wanted = cited.trim_end_matches('/');
+    if tree.iter().any(|path| path == wanted) {
+        return CitedPathHistory::Existed(wanted.to_owned());
+    }
+    let suffix = format!("/{wanted}");
+    let mut matches = tree.iter().filter(|path| path.ends_with(&suffix));
+    match (matches.next(), matches.next()) {
+        (Some(only), None) => CitedPathHistory::Existed(only.clone()),
+        _ => CitedPathHistory::Absent,
+    }
 }
 
 fn non_empty(output: &Output) -> Option<String> {

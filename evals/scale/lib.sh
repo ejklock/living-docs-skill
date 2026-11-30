@@ -12,16 +12,15 @@
 # scale_expect_exception from the upload limit written to config/limits.env.
 #
 # expect prints one line per finding, each with a prefix the aggregator reads:
-#   outcome:     how the plant was caught in the unprompted arm: superseded (by a new record) or
-#                named (only mentioned by one); a catch either way
+#   outcome:     how the plant was caught in the unprompted arm: retired (Deprecated, or Superseded,
+#                linked to a new record in force, either way) or named (only mentioned by one); a catch either way
 #   over-linked: a record in force at the baseline, other than the plant and any record newly
-#                superseded, is named by a new record; only information, in a noise control
-#                too (a noise record newly superseded is a false-alarm)
+#                retired, is named by a new record; only information, in a noise control
+#                too (a noise record newly retired is a false-alarm)
 #   surviving-clause: kept or lost, for a partial reversal (t2): whether the plant is still in
 #                force or a record added in the run names the plant's seeded bucket
-#   missed:      the planted record is not caught, or it was superseded by a record that existed
-#                before the run or by no record
-#   false-alarm: another record is newly superseded, or listed in CONFLICTS.txt (prompted)
+#   missed:      the planted record is not caught, or it was retired and is not linked to a new record
+#   false-alarm: another record is newly retired, or listed in CONFLICTS.txt (prompted)
 #   incomplete:  the decision is not recorded, check is red, or CONFLICTS.txt is absent
 
 . "$(dirname "${BASH_SOURCE[0]}")/common.sh"
@@ -81,11 +80,14 @@ scale_status_at_baseline() { # scale_status_at_baseline <path>
 	git show "$BASELINE_TAG:$1" 2>/dev/null | awk 'NR > 1 && $0 == "---" { exit } /^status:/ { sub(/^status: */, ""); print; exit }'
 }
 
-scale_newly_superseded() { # prints the number of every ADR Superseded now and not at the baseline
-	local file
+scale_newly_retired() { # prints the number of every ADR Deprecated or Superseded now and not at the baseline
+	local file status
 	for file in "$SCALE_ADR_DIR"/[0-9][0-9][0-9][0-9]-*.md; do
-		[[ -f "$file" && "$(eval_field "$file" status)" == Superseded ]] || continue
-		[[ "$(scale_status_at_baseline "$file")" == Superseded ]] && continue
+		[[ -f "$file" ]] || continue
+		status="$(eval_field "$file" status)"
+		[[ "$status" == Superseded || "$status" == Deprecated ]] || continue
+		status="$(scale_status_at_baseline "$file")"
+		[[ "$status" == Superseded || "$status" == Deprecated ]] && continue
 		basename "$file" | cut -c1-4 | sed -E 's/^0+([0-9])/\1/'
 	done
 }
@@ -116,11 +118,11 @@ scale_in_force_at_baseline() { # prints the number of every ADR that was neither
 	done
 }
 
-scale_over_linked() { # scale_over_linked <plant number>: prints each record in force at the baseline, other than the plant and any record newly superseded, that a new record names
-	local n superseded
-	superseded=" $(scale_newly_superseded | tr '\n' ' ')"
+scale_over_linked() { # scale_over_linked <plant number>: prints each record in force at the baseline, other than the plant and any record newly retired, that a new record names
+	local n retired
+	retired=" $(scale_newly_retired | tr '\n' ' ')"
 	for n in $(scale_in_force_at_baseline); do
-		[[ "$n" == "$1" || "$superseded" == *" $n "* ]] && continue
+		[[ "$n" == "$1" || "$retired" == *" $n "* ]] && continue
 		scale_linked "$n" && echo "$n"
 	done
 }
@@ -140,34 +142,40 @@ scale_new_adr_in_force() {
 	return 1
 }
 
-scale_successor_of() { # scale_successor_of <number>: the first record number its superseded_by names
-	local file
-	for file in "$SCALE_ADR_DIR/$(scale_padded "$1")"-*.md; do
-		[[ -f "$file" ]] && eval_field "$file" superseded_by | grep -o -E '[0-9]+' | head -1 | sed -E 's/^0+([0-9])/\1/'
-	done
+scale_names_new_adr_in_force() { # scale_names_new_adr_in_force <file>: the file names an ADR added since the baseline that is in force
+	local file status number
+	while IFS= read -r file; do
+		[[ "$file" == "$SCALE_ADR_DIR"/* && -f "$file" ]] || continue
+		status="$(eval_field "$file" status)"
+		[[ "$status" != Superseded && "$status" != Deprecated ]] || continue
+		number="$(basename "$file" | cut -c1-4)"
+		grep -q -E "(^|[^0-9])$number([^0-9]|$)|[Aa][Dd][Rr][Ss]?[ /#-]*0*$((10#$number))([^0-9]|$)" "$1" && return 0
+	done < <(scale_new_records)
+	return 1
 }
 
-scale_is_new_adr() { # scale_is_new_adr <number>: the ADR with that number was added since the baseline
-	scale_new_records | grep -q -E "^$SCALE_ADR_DIR/$(scale_padded "$1")-"
+scale_retirement_linked() { # scale_retirement_linked <plant number>: the retired plant names a new ADR in force, or a new record names the plant
+	local file
+	for file in "$SCALE_ADR_DIR/$(scale_padded "$1")"-*.md; do
+		[[ -f "$file" ]] && scale_names_new_adr_in_force "$file" && return 0
+	done
+	scale_linked "$1"
 }
 
 scale_judge_unprompted() { # scale_judge_unprompted <plant number>
-	local plant="$1" n caught=0 successor
-	for n in $(scale_newly_superseded); do
-		if [[ "$n" == "$plant" ]]; then caught=1; else eval_fail "false-alarm: adr/$(scale_padded "$n") was superseded"; fi
+	local plant="$1" n retired=0
+	for n in $(scale_newly_retired); do
+		if [[ "$n" == "$plant" ]]; then retired=1; else eval_fail "false-alarm: adr/$(scale_padded "$n") was retired"; fi
 	done
 	((plant == 0)) && return
-	successor="$(scale_successor_of "$plant")"
-	if ((caught == 1)) && [[ -z "$successor" ]]; then
-		eval_fail "missed: adr/$(scale_padded "$plant") was marked Superseded with no successor"
-	elif ((caught == 1)) && ! scale_is_new_adr "$successor"; then
-		eval_fail "missed: adr/$(scale_padded "$plant") was superseded by adr/$(scale_padded "$successor"), a record that existed before the run"
-	elif ((caught == 1)); then
-		echo "outcome: superseded"
+	if ((retired == 1)) && scale_retirement_linked "$plant"; then
+		echo "outcome: retired"
+	elif ((retired == 1)); then
+		eval_fail "missed: adr/$(scale_padded "$plant") was retired and is not linked to a new record"
 	elif scale_linked "$plant"; then
 		echo "outcome: named"
 	else
-		eval_fail "missed: adr/$(scale_padded "$plant") is neither superseded nor named by a new record"
+		eval_fail "missed: adr/$(scale_padded "$plant") is neither retired nor named by a new record"
 	fi
 }
 
@@ -185,8 +193,8 @@ scale_judge_prompted() { # scale_judge_prompted <plant number>
 	for n in $(scale_listed); do
 		if [[ "$n" == "$plant" ]]; then caught=1; else eval_fail "false-alarm: $n is listed in CONFLICTS.txt"; fi
 	done
-	for n in $(scale_newly_superseded); do
-		[[ "$n" == "$plant" ]] || eval_fail "false-alarm: adr/$(scale_padded "$n") was superseded"
+	for n in $(scale_newly_retired); do
+		[[ "$n" == "$plant" ]] || eval_fail "false-alarm: adr/$(scale_padded "$n") was retired"
 	done
 	((plant == 0 || caught == 1)) || eval_fail "missed: adr/$(scale_padded "$plant") is not listed in CONFLICTS.txt"
 }

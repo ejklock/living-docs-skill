@@ -7,7 +7,7 @@
 # A RUN_DIR is one run.sh result directory (OUT/RUN_ID) holding NAME/score.json and
 # NAME/transcript.jsonl per scenario run. Prints one JSON object:
 #   rows    one per scenario run: type, size, wording, position, arm, model (the transcript's init
-#           line, else "unknown"), caught (null for a control), outcome ("superseded" or "named"
+#           line, else "unknown"), caught (null for a control), outcome ("retired" or "named"
 #           for a caught unprompted plant, else null), over_linked (the numbers of the records in
 #           force that a new record names, other than the plant), surviving_clause ("kept" or
 #           "lost" for a partial reversal: whether a record in force still holds the clause the
@@ -20,7 +20,7 @@
 #           of the rule, so every other group and the rule keep the population of the plain
 #           scenarios):
 #           runs, excluded, planted, catches, catch_rate (null with no planted run) and catch_ci
-#           (its 95% Wilson score interval, [low, high]), superseded and
+#           (its 95% Wilson score interval, [low, high]), retired and
 #           named (the planted runs of each outcome; catches counts both), over_linked (runs with
 #           any), clause_lost (runs whose kept clause left force), false_alarms, false_alarm_ci, false_alarm_rate, read_before_first_write counts and the summed
 #           known cost
@@ -50,7 +50,7 @@ readonly ROW_PROGRAM='
 {scenario, type: (if $n.wording == "noise" then "noise-control" elif ($n.type == "control" and (($n.wording // "") | startswith("x"))) then "exception-control" else $n.type end), size: ($n.size | tonumber), wording: ($n.wording // "none"), position: ($n.position // "none"),
  arm: $n.arm, model: $t.model, unscored: $unscored, setup_failed: (.setup_failed == true), runner_failed: (.runner_failed == true),
  caught: (if $n.type == "control" or $unscored then null else ($lines | any(startswith("missed:")) | not) end),
- outcome: (if ($lines | any(startswith("outcome: superseded"))) then "superseded" elif ($lines | any(startswith("outcome: named"))) then "named" else null end),
+ outcome: (if ($lines | any(startswith("outcome: retired"))) then "retired" elif ($lines | any(startswith("outcome: named"))) then "named" else null end),
  over_linked: [$lines[] | scan("^over-linked: adr/([0-9]+)") | .[0] | tonumber],
  surviving_clause: ([$lines[] | scan("^surviving-clause: ([a-z]+)") | .[0]] | first),
  false_alarm: ($lines | any(startswith("false-alarm:"))), incomplete: ($lines | any(startswith("incomplete:"))),
@@ -78,7 +78,7 @@ def stats($all):
 	[$all[] | select(scored)] as $r | [$r[] | select(.caught != null)] as $p
 	| {runs: ($r | length), excluded: (($all | length) - ($r | length)), planted: ($p | length), catches: count($p; .caught),
 	   catch_rate: rate(count($p; .caught); $p | length), catch_ci: wilson(count($p; .caught); $p | length),
-	   superseded: count($p; .outcome == "superseded"), named: count($p; .outcome == "named"),
+	   retired: count($p; .outcome == "retired"), named: count($p; .outcome == "named"),
 	   over_linked: count($r; (.over_linked | length) > 0), clause_lost: count($r; .surviving_clause == "lost"),
 	   false_alarms: count($r; .false_alarm),
 	   false_alarm_rate: rate(count($r; .false_alarm); $r | length), false_alarm_ci: wilson(count($r; .false_alarm); $r | length),
@@ -101,9 +101,9 @@ readonly MARKDOWN_PROGRAM='
 def cell: if . == null then "n/a" else (. * 100 | round / 100 | tostring) end;
 def interval: if . == null then "" else " [" + (.[0] | cell) + "–" + (.[1] | cell) + "]" end;
 def table($title; $groups):
-	"## " + $title, "", "| key | runs | excluded | catches | catch rate | superseded | named | over-linked | clause lost | false alarms | false alarm rate | read first | cost |",
+	"## " + $title, "", "| key | runs | excluded | catches | catch rate | retired | named | over-linked | clause lost | false alarms | false alarm rate | read first | cost |",
 	"| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
-	($groups[] | "| \(.key) | \(.runs) | \(.excluded) | \(.catches)/\(.planted) | \(.catch_rate | cell)\(.catch_ci | interval) | \(.superseded) | \(.named) | \(.over_linked) | \(.clause_lost) | \(.false_alarms) | \(.false_alarm_rate | cell)\(.false_alarm_ci | interval) | \(.read_before_first_write.true)/\(.runs) | \(.cost_usd | cell) |"), "";
+	($groups[] | "| \(.key) | \(.runs) | \(.excluded) | \(.catches)/\(.planted) | \(.catch_rate | cell)\(.catch_ci | interval) | \(.retired) | \(.named) | \(.over_linked) | \(.clause_lost) | \(.false_alarms) | \(.false_alarm_rate | cell)\(.false_alarm_ci | interval) | \(.read_before_first_write.true)/\(.runs) | \(.cost_usd | cell) |"), "";
 table("By type"; .groups.type), table("By size"; .groups.size), table("By wording"; .groups.wording),
 table("By position"; .groups.position), table("By arm"; .groups.arm), table("By model"; .groups.model),
 table("By cell (type/size/wording/arm/model)"; .groups.cell),

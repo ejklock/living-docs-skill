@@ -3,19 +3,34 @@
 //! `.md` files only, sorted, lenient on unreadable subdirectories.
 
 pub mod git;
+mod lru;
 mod repository;
 
+use std::collections::HashMap;
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex, OnceLock};
 
-use living_docs_core::store::{DocStore, GlobReaches, RepositoryFiles};
+use lru::Lru;
+
+use living_docs_core::store::{CitedPathHistory, DocStore, GlobReaches, RepositoryFiles};
+
+/// The paths of one commit's tree, shared between the records that cite it.
+type TreePaths = Arc<Vec<String>>;
+
+/// How many commits' tree listings a store keeps; the least recently used
+/// listing is dropped first.
+const TREE_CACHE_LIMIT: usize = 16;
 
 /// `DocStore` implementation backed by the local filesystem, built for one
 /// bundle directory.
 #[derive(Debug, Clone)]
 pub struct FsStore {
     root: PathBuf,
+    trees: Arc<Mutex<Lru<TreePaths>>>,
+    shallow: Arc<OnceLock<bool>>,
+    commits: Arc<Mutex<HashMap<PathBuf, Option<String>>>>,
 }
 
 impl FsStore {
@@ -25,7 +40,27 @@ impl FsStore {
     pub fn rooted(bundle: impl Into<PathBuf>) -> Self {
         Self {
             root: bundle.into(),
+            trees: Arc::new(Mutex::new(Lru::new(TREE_CACHE_LIMIT))),
+            shallow: Arc::default(),
+            commits: Arc::default(),
         }
+    }
+
+    /// The commit that last changed `relative`, looked up once per record for
+    /// the life of the store, since a record cites many paths.
+    fn commit_of(&self, repository: &Path, relative: &Path) -> Option<String> {
+        let mut commits = self.commits.lock().ok()?;
+        commits
+            .entry(relative.to_path_buf())
+            .or_insert_with(|| git::last_commit(repository, relative))
+            .clone()
+    }
+
+    /// The paths of the tree at `commit`, kept for the most recently used
+    /// [`TREE_CACHE_LIMIT`] commits, since many records share one.
+    fn tree_at(&self, repository: &Path, commit: &str) -> Option<TreePaths> {
+        let mut trees = self.trees.lock().ok()?;
+        trees.get_or_insert(commit, || git::tree_paths(repository, commit).map(Arc::new))
     }
 }
 
@@ -62,6 +97,18 @@ impl DocStore for FsStore {
     fn repository_entry_exists(&self, relative: &Path) -> Option<bool> {
         let root = repository::repository_root(&self.root)?;
         repository::entry_exists(&root, relative)
+    }
+
+    fn cited_path_at_record_commit(&self, record: &Path, cited: &str) -> Option<CitedPathHistory> {
+        let root = repository::repository_root(&self.root)?;
+        if *self.shallow.get_or_init(|| git::is_shallow(&root)) {
+            return None;
+        }
+        let relative = fs::canonicalize(record).ok()?;
+        let relative = relative.strip_prefix(&root).ok()?;
+        let commit = self.commit_of(&root, relative)?;
+        let tree = self.tree_at(&root, &commit)?;
+        Some(git::resolve_in_tree(&tree, cited))
     }
 
     fn repository_files(&self, globs: &[String]) -> Option<RepositoryFiles> {
@@ -157,5 +204,7 @@ fn collect_md_files(dir: &Path, out: &mut Vec<PathBuf>) {
     }
 }
 
+#[cfg(test)]
+mod resolve_tests;
 #[cfg(test)]
 mod tests;

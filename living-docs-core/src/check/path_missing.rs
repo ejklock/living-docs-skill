@@ -1,13 +1,17 @@
 //! `path-missing` advisory: a live record names, in inline code, a
-//! repository-relative path that no longer exists. Only existence is probed,
-//! through the store port; a store that knows no repository root keeps the
-//! rule silent. It never fails the gate.
+//! repository-relative path that no longer exists. Existence and history are
+//! read through the store port: a path is reported only when it existed at the
+//! commit that last changed the record, and a path written relative to a
+//! package root resolves by a unique suffix match at that commit. Without
+//! history the existence check alone stands and the message says so; a store
+//! that knows no repository root keeps the rule silent. It never fails the
+//! gate.
 
 use super::records::{for_each_readable_record, frontmatter_scalar, is_retired_record};
 use super::{kinds, Reporter};
 use crate::doc_type;
 use crate::record::strip_frontmatter;
-use crate::store::DocStore;
+use crate::store::{CitedPathHistory, DocStore};
 use pulldown_cmark::{Event, Parser};
 use std::path::{Path, PathBuf};
 
@@ -21,18 +25,38 @@ pub(crate) fn check_path_missing(
             return;
         }
         for path in candidate_paths(strip_frontmatter(&contents)) {
-            if !names_a_repository_path(store, &path) {
+            if !names_a_repository_path(store, &path)
+                || store.repository_entry_exists(Path::new(&path)) != Some(false)
+            {
                 continue;
             }
-            if store.repository_entry_exists(Path::new(&path)) == Some(false) {
-                reporter.advise(
-                    f,
-                    kinds::PATH_MISSING,
-                    format!("names `{path}`, which does not exist in the repository"),
-                );
+            if let Some(message) = finding(store, f, &path) {
+                reporter.advise(f, kinds::PATH_MISSING, message);
             }
         }
     });
+}
+
+/// The advisory text for `path`, a cited path missing from the working tree,
+/// or `None` when the record's history shows it never named a path of the
+/// repository. Without history the existence check alone stands, and the text
+/// says so.
+fn finding(store: &dyn DocStore, record: &Path, path: &str) -> Option<String> {
+    match store.cited_path_at_record_commit(record, path) {
+        None => Some(format!(
+            "names `{path}`, which does not exist in the repository (history unavailable, so judged by existence today)"
+        )),
+        Some(CitedPathHistory::Absent) => None,
+        Some(CitedPathHistory::Existed(then)) if then == path.trim_end_matches('/') => Some(
+            format!("names `{path}`, which existed when the record was last changed and no longer exists in the repository"),
+        ),
+        Some(CitedPathHistory::Existed(then)) => {
+            let gone = store.repository_entry_exists(Path::new(&then)) == Some(false);
+            gone.then(|| {
+                format!("names `{path}`, which resolved to `{then}` when the record was last changed; `{then}` no longer exists in the repository")
+            })
+        }
+    }
 }
 
 /// A record of a registry type that its type does not treat as retired.
