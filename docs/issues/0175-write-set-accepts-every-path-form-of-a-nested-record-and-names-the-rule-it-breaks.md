@@ -2,7 +2,7 @@
 type: Issue
 title: write set accepts every path form of a nested record and names the rule it breaks
 description: write set refuses docs/context/... and ./context/... paths of domain records and the glossary with a message about numbered records; it should accept those forms or name the nested-record rule.
-status: open
+status: closed
 timestamp: 2026-11-29T12:25:58Z
 ---
 

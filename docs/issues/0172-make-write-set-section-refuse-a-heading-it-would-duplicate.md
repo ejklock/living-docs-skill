@@ -2,7 +2,7 @@
 type: Issue
 title: Make write set section refuse a heading it would duplicate
 description: write set … section appends a second section, with exit 0, when the record only has a heading that extends the asked one; it should refuse and name that heading.
-status: open
+status: closed
 timestamp: 2026-11-29T04:59:42Z
 ---
 

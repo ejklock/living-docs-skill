@@ -2,7 +2,7 @@
 type: Issue
 title: check advises on a heading repeated at the same level in one record
 description: A record holding the same heading twice at one level passes check with no finding; check reports it as an advisory naming each line.
-status: open
+status: closed
 timestamp: 2026-11-29T12:25:58Z
 ---
 

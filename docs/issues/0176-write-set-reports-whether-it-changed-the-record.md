@@ -2,7 +2,7 @@
 type: Issue
 title: write set reports whether it changed the record
 description: write set answers the same JSON whether it wrote or changed nothing, so a script cannot tell a no-op; the answer gains a changed field.
-status: open
+status: closed
 timestamp: 2026-11-29T12:25:58Z
 ---
 

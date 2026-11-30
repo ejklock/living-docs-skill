@@ -19,11 +19,7 @@ one slice per fresh context, starting from the skeleton.
 * [0168 — An issue's Plan holds each slice's criteria and their proofs](0168-an-issue-s-plan-holds-each-slice-s-criteria-and-their-proofs.md) - open
 * [0169 — Measure cost and benefit per delivered slice before more process work](0169-measure-cost-and-benefit-per-delivered-slice-before-more-process-work.md) - open
 * [0171 — Make the site's SVG scrub read markup the way an HTML parser does](0171-make-the-site-s-svg-scrub-read-markup-the-way-an-html-parser-does.md) - open
-* [0172 — Make write set section refuse a heading it would duplicate](0172-make-write-set-section-refuse-a-heading-it-would-duplicate.md) - open
 * [0173 — Stop doc drift that a consumer bundle accumulated without a failing gate](0173-stop-doc-drift-that-a-consumer-bundle-accumulated-without-a-failing-gate.md) - open
-* [0174 — check advises on a heading repeated at the same level in one record](0174-check-advises-on-a-heading-repeated-at-the-same-level-in-one-record.md) - open
-* [0175 — write set accepts every path form of a nested record and names the rule it breaks](0175-write-set-accepts-every-path-form-of-a-nested-record-and-names-the-rule-it-breaks.md) - open
-* [0176 — write set reports whether it changed the record](0176-write-set-reports-whether-it-changed-the-record.md) - open
 
 ## Closed
 
@@ -186,3 +182,7 @@ one slice per fresh context, starting from the skeleton.
 * [0164 — Give the generated HTML a sidebar navigation and a reading style](0164-give-the-generated-html-a-sidebar-navigation-and-a-reading-style.md) - closed
 * [0165 — Teach when each optional record type fits and advise on missing coverage in check](0165-teach-when-each-optional-record-type-fits-and-advise-on-missing-coverage-in-check.md) - closed
 * [0170 — Apply the MCP token-economy lessons to the living-docs server](0170-apply-the-mcp-token-economy-lessons-to-the-living-docs-server.md) - closed
+* [0172 — Make write set section refuse a heading it would duplicate](0172-make-write-set-section-refuse-a-heading-it-would-duplicate.md) - closed
+* [0174 — check advises on a heading repeated at the same level in one record](0174-check-advises-on-a-heading-repeated-at-the-same-level-in-one-record.md) - closed
+* [0175 — write set accepts every path form of a nested record and names the rule it breaks](0175-write-set-accepts-every-path-form-of-a-nested-record-and-names-the-rule-it-breaks.md) - closed
+* [0176 — write set reports whether it changed the record](0176-write-set-reports-whether-it-changed-the-record.md) - closed
