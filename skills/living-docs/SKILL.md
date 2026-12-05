@@ -49,7 +49,7 @@ a record per layer.
 ## Working through the MCP server
 
 - **Read before deciding.** Call `read` with `topic` for the subject, and with `links_to` or `impact` on a record before you change or retire it.
-- **A mid-work choice** goes into the active issue's Decision section the moment you make it: `write` with operation `set`, the issue's reference, heading `Decision` and the whole new section text, since it replaces the section, so pass its current bullets plus the new one. The materiality test for an ADR: write an ADR only when a future reader would pay to rediscover the choice, that is, when it is expensive to reverse.
+- **A mid-work choice** goes into the active issue's Decision section the moment you make it: `write` with operation `set`, the issue's reference, heading `Decision` and the whole new section text, since it replaces the section, so pass the section as it should read now: keep the bullets that still hold, rewrite or drop a bullet the new choice replaces, then add the new one; git history keeps the earlier text. The materiality test for an ADR: write an ADR only when a future reader would pay to rediscover the choice, that is, when it is expensive to reverse.
 
 Optional record types have triggers: an architecture change earns a `view`, a domain term or business rule a `domain` record, external evidence behind a choice a `research` note, and scope and non-negotiables the `constitution`; `check` advises when one is missing.
 

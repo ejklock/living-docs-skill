@@ -178,7 +178,7 @@ fn hook_never_teaches_the_supersede_verb() {
 fn hook_teaches_recording_a_mid_work_choice_in_the_active_issues_decision_section() {
     let out = hook_output();
     for phrase in [
-        "A choice made mid-work goes into the active issue's Decision section the moment you make it (`living-docs write set issue/NNNN section Decision --from -` replaces the whole section, so pass its current bullets plus the new one); write an ADR only when a future reader would pay to rediscover the choice.",
+        "A choice made mid-work goes into the active issue's Decision section the moment you make it (`living-docs write set issue/NNNN section Decision --from -` replaces the whole section, so pass the section as it should read now: keep the bullets that still hold, rewrite or drop a bullet the new choice replaces, then add the new one; git history keeps the earlier text); write an ADR only when a future reader would pay to rediscover the choice.",
         "active issue's Decision section",
         "section Decision --from -",
         "only when a future reader would pay to rediscover",
@@ -186,6 +186,7 @@ fn hook_teaches_recording_a_mid_work_choice_in_the_active_issues_decision_sectio
         assert!(out.contains(phrase), "{phrase}: {out}");
     }
     assert!(!out.contains("set <NNNN>"), "{out}");
+    assert!(!out.contains("plus the new one"), "{out}");
     assert_eq!(out.trim_end_matches('\n').lines().count(), 1, "{out}");
 }
 

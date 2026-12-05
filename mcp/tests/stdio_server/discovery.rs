@@ -100,10 +100,12 @@ async fn guide_teaches_recording_a_mid_work_choice_in_the_active_issue_decision_
         "active issue's decision section",
         "operation `set`",
         "heading `decision`",
+        "keep the bullets that still hold, rewrite or drop a bullet the new choice replaces, then add the new one",
         "only when a future reader would pay to rediscover",
     ] {
         assert!(guide.contains(phrase), "no {phrase} in the guide");
     }
+    assert!(!guide.contains("plus the new one"));
     assert!(!guide.contains("write an adr for every"));
 }
 

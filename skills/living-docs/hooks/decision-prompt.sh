@@ -88,6 +88,6 @@ elif [[ "$BRANCH" =~ $NUM_RE ]]; then
   ISSUE="issue/${BASH_REMATCH[2]}"
 fi
 
-REASON="living-docs: a code file changed and no record did. If you made a material choice, write it into the active issue's Decision section with \`living-docs write set $ISSUE section Decision --from -\`, which replaces the whole section, so pass its current bullets plus the new one; promote it to an ADR only when a future reader would pay to rediscover it. Do not create a new record per change; otherwise carry on."
+REASON="living-docs: a code file changed and no record did. If you made a material choice, write it into the active issue's Decision section with \`living-docs write set $ISSUE section Decision --from -\`, which replaces the whole section, so pass the section as it should read now: keep the bullets that still hold, rewrite or drop a bullet the new choice replaces, then add the new one; git history keeps the earlier text. Promote the choice to an ADR only when a future reader would pay to rediscover it. Do not create a new record per change; otherwise carry on."
 printf '{"hookSpecificOutput":{"hookEventName":"PostToolUse","additionalContext":"%s"}}\n' "$(printf '%s' "$REASON" | sed 's/\\/\\\\/g; s/"/\\"/g')"
 exit 0
