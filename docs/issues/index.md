@@ -20,7 +20,6 @@ one slice per fresh context, starting from the skeleton.
 * [0169 — Measure cost and benefit per delivered slice before more process work](0169-measure-cost-and-benefit-per-delivered-slice-before-more-process-work.md) - open
 * [0171 — Make the site's SVG scrub read markup the way an HTML parser does](0171-make-the-site-s-svg-scrub-read-markup-the-way-an-html-parser-does.md) - open
 * [0173 — Stop doc drift that a consumer bundle accumulated without a failing gate](0173-stop-doc-drift-that-a-consumer-bundle-accumulated-without-a-failing-gate.md) - open
-* [0178 — Decision section states only what holds now](0178-decision-section-states-only-what-holds-now.md) - open
 
 ## Closed
 
@@ -187,3 +186,4 @@ one slice per fresh context, starting from the skeleton.
 * [0174 — check advises on a heading repeated at the same level in one record](0174-check-advises-on-a-heading-repeated-at-the-same-level-in-one-record.md) - closed
 * [0175 — write set accepts every path form of a nested record and names the rule it breaks](0175-write-set-accepts-every-path-form-of-a-nested-record-and-names-the-rule-it-breaks.md) - closed
 * [0176 — write set reports whether it changed the record](0176-write-set-reports-whether-it-changed-the-record.md) - closed
+* [0178 — Decision section states only what holds now](0178-decision-section-states-only-what-holds-now.md) - closed

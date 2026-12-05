@@ -2,7 +2,7 @@
 type: Issue
 title: Decision section states only what holds now
 description: The texts that teach recording a mid-work choice say to append the new bullet, so Decision sections become a diary; they now say to keep, rewrite or drop, then add.
-status: open
+status: closed
 timestamp: 2026-12-05T12:03:40Z
 ---
 
