@@ -1,6 +1,8 @@
 //! The SessionStart hook prints one line that teaches the record reference
 //! form, the `number` key of `set`, and the index repair after a merge.
 
+mod common;
+
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -28,15 +30,32 @@ fn fresh_project(name: &str) -> PathBuf {
     root
 }
 
-/// Runs the hook against `root` with the host git configuration hidden.
-fn run_hook_in(root: &Path) -> std::process::Output {
-    let script = Path::new(env!("CARGO_MANIFEST_DIR"))
+/// The session-context hook script inside the skill corpus.
+fn hook_script() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
         .parent()
         .unwrap()
-        .join("skills/living-docs/hooks/session-context.sh");
+        .join("skills/living-docs/hooks/session-context.sh")
+}
+
+/// Runs the hook against `root` with the host git configuration hidden.
+fn run_hook_in(root: &Path) -> std::process::Output {
     Command::new("bash")
-        .arg(&script)
+        .arg(hook_script())
         .env("CLAUDE_PROJECT_DIR", root)
+        .env("GIT_CONFIG_GLOBAL", "/dev/null")
+        .env("GIT_CONFIG_NOSYSTEM", "1")
+        .output()
+        .expect("failed to run the session-context script")
+}
+
+/// Runs the hook against `root` with a PATH that names no living-docs
+/// binary, the state of a checkout whose CLI is not built yet.
+fn run_hook_without_cli(root: &Path) -> std::process::Output {
+    Command::new("/bin/bash")
+        .arg(hook_script())
+        .env("CLAUDE_PROJECT_DIR", root)
+        .env("PATH", "/usr/bin:/bin")
         .env("GIT_CONFIG_GLOBAL", "/dev/null")
         .env("GIT_CONFIG_NOSYSTEM", "1")
         .output()
@@ -121,20 +140,8 @@ fn hook_names_the_index_as_what_a_hand_written_edit_breaks() {
 
 #[test]
 fn hook_exits_zero_and_stays_one_line_without_a_cli() {
-    let root = Path::new(env!("CARGO_TARGET_TMPDIR")).join("session-context-no-cli");
-    std::fs::create_dir_all(&root).expect("create scratch project");
-    let script = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .parent()
-        .unwrap()
-        .join("skills/living-docs/hooks/session-context.sh");
-    let output = Command::new("/bin/bash")
-        .arg(&script)
-        .env("CLAUDE_PROJECT_DIR", &root)
-        .env("PATH", "/usr/bin:/bin")
-        .env("GIT_CONFIG_GLOBAL", "/dev/null")
-        .env("GIT_CONFIG_NOSYSTEM", "1")
-        .output()
-        .expect("failed to run the session-context script");
+    let root = common::Scratch::new("session-context-no-cli");
+    let output = run_hook_without_cli(&root);
     let out = String::from_utf8(output.stdout).expect("hook output is utf-8");
     assert!(output.status.success());
     assert!(out.contains("CLI not built"), "{out}");
