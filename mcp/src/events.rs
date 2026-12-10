@@ -2,67 +2,27 @@
 //!
 //! While a listener (a `subscriptions/listen` stream or, through
 //! `legacy_subscriptions`, a `resources/subscribe` session) asks for a
-//! resource notification, one task keeps the
-//! fingerprints of the records in force. Two things wake it: a server write
-//! (`Events::wrote`) and a file watcher on the bundle. Both coalesce over
-//! [`WINDOW`]: the debouncer for the watcher, a wait in the task for a write.
-//! Each wake rescans the bundle and reports only the difference from the last
-//! scan, so a change seen by both is reported once, and a file that is not a
-//! record reports nothing. With no such listener there is no task and no
-//! watcher.
+//! resource notification, one task per bundle keeps the fingerprints of the
+//! records in force and reports what differs between its scans; the task and
+//! its watcher live in [`watch`]. This module holds who is listening, starts
+//! that task for the first listener and stops it with the last, wakes it after
+//! a server write, and decides which of the events each listener asked for.
 
 use crate::legacy_subscriptions::{Channel, Key};
-use crate::records;
-use notify_debouncer_mini::notify::{RecommendedWatcher, RecursiveMode};
-use notify_debouncer_mini::{new_debouncer, DebounceEventResult, Debouncer};
 use rmcp::model::SubscriptionFilter;
 use rmcp::service::SubscriptionContext;
-use std::collections::hash_map::DefaultHasher;
-use std::collections::BTreeMap;
-use std::hash::{Hash, Hasher};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
-use std::time::Duration;
-use tokio::sync::mpsc::{unbounded_channel, UnboundedReceiver, UnboundedSender};
+use tokio::sync::mpsc::{unbounded_channel, UnboundedSender};
 use tokio::task::JoinHandle;
 
-const WINDOW: Duration = Duration::from_millis(200);
+mod watch;
 
-/// How often a task without a watcher asks again whether the bundle exists,
-/// so a bundle created after the listen is seen without a wake to trigger it.
-const RECHECK: Duration = Duration::from_secs(1);
-
-/// Each record in force by URI, with a hash of its file.
-type Seen = BTreeMap<String, u64>;
-
-fn scan(docs_dir: &Path) -> Seen {
-    records::entries(docs_dir)
-        .into_iter()
-        .map(|entry| {
-            let mut hasher = DefaultHasher::new();
-            entry.contents.hash(&mut hasher);
-            (entry.uri, hasher.finish())
-        })
-        .collect()
-}
-
-/// What differs between two scans: whether the set of records changed, and
-/// the URIs whose file changed.
-struct Changes {
-    list: bool,
-    updated: Vec<String>,
-}
-
-fn changes(before: &Seen, after: &Seen) -> Changes {
-    let updated = after
-        .iter()
-        .filter(|(uri, hash)| before.get(*uri).is_some_and(|old| old != *hash))
-        .map(|(uri, _)| uri.clone())
-        .collect();
-    Changes {
-        list: before.keys().ne(after.keys()),
-        updated,
-    }
+/// What one scan found different from the last: whether the set of records
+/// changed, and the URIs whose file changed.
+pub(super) struct Changes {
+    pub(super) list: bool,
+    pub(super) updated: Vec<String>,
 }
 
 /// Whether a filter asks for anything this server can send as a resource
@@ -217,118 +177,18 @@ impl Events {
         }
     }
 
-    /// Builds the watcher before the first scan, so an edit between the two
-    /// is still reported.
+    /// Starts the task of this bundle, which builds its watcher before the
+    /// first scan and takes the baseline as it starts.
     fn start(&self) -> Running {
         let (wake, woken) = unbounded_channel();
-        let watcher = watcher(&self.docs_dir, &wake);
-        let watch = Watch {
-            docs_dir: self.docs_dir.clone(),
-            shared: self.shared.clone(),
-            seen: scan(&self.docs_dir),
-            watcher,
-            wake: wake.clone(),
-        };
         Running {
+            task: watch::start(
+                self.shared.clone(),
+                self.docs_dir.clone(),
+                wake.clone(),
+                woken,
+            ),
             wake,
-            task: tokio::spawn(watch.run(woken)),
-        }
-    }
-}
-
-/// A watcher on the bundle whose every result, an error included, wakes the
-/// task; `None` while the bundle does not exist or the watcher cannot start,
-/// when only server writes are seen.
-fn watcher(docs_dir: &Path, wake: &UnboundedSender<Wake>) -> Option<Debouncer<RecommendedWatcher>> {
-    if !docs_dir.is_dir() {
-        return None;
-    }
-    let wake = wake.clone();
-    let on_result = move |_: DebounceEventResult| {
-        let _ = wake.send(Wake::Watched);
-    };
-    let mut debouncer = new_debouncer(WINDOW, on_result).ok()?;
-    debouncer
-        .watcher()
-        .watch(docs_dir, RecursiveMode::Recursive)
-        .ok()?;
-    Some(debouncer)
-}
-
-struct Watch {
-    docs_dir: PathBuf,
-    shared: Arc<Mutex<Shared>>,
-    seen: Seen,
-    watcher: Option<Debouncer<RecommendedWatcher>>,
-    wake: UnboundedSender<Wake>,
-}
-
-impl Watch {
-    /// Waits for a wake, or for the next re-arm tick while the bundle is still
-    /// missing. The tick is the only thing that can notice a bundle created
-    /// after the listen: with no watcher there is nothing to deliver a wake, so
-    /// a watcher's absence must not turn into a wait for someone else to speak.
-    async fn wait_for_work(&mut self, woken: &mut UnboundedReceiver<Wake>) -> bool {
-        let mut recheck = tokio::time::interval(RECHECK);
-        recheck.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
-        loop {
-            tokio::select! {
-                wake = woken.recv() => {
-                    let Some(wake) = wake else { return false };
-                    if matches!(wake, Wake::Write) {
-                        tokio::time::sleep(WINDOW).await;
-                    }
-                    while woken.try_recv().is_ok() {}
-                    return true;
-                }
-                _ = recheck.tick(), if self.watcher.is_none() => {
-                    if self.rearm() {
-                        return true;
-                    }
-                }
-            }
-        }
-    }
-
-    /// Builds the watcher now that the bundle exists, reporting whether the scan
-    /// is worth running; the held one is never rebuilt, so a bundle that vanishes
-    /// mid-session keeps the watcher that still watches its inode.
-    fn rearm(&mut self) -> bool {
-        if self.watcher.is_some() {
-            return false;
-        }
-        self.watcher = watcher(&self.docs_dir, &self.wake);
-        self.watcher.is_some()
-    }
-
-    async fn run(mut self, mut woken: UnboundedReceiver<Wake>) {
-        while self.wait_for_work(&mut woken).await {
-            self.scan_and_tell().await;
-        }
-    }
-
-    /// Scans the bundle and tells the listeners what differs from the last scan.
-    async fn scan_and_tell(&mut self) {
-        let dir = self.docs_dir.clone();
-        let Ok(now) = tokio::task::spawn_blocking(move || scan(&dir)).await else {
-            return;
-        };
-        let changes = changes(&self.seen, &now);
-        self.seen = now;
-        self.tell_all(&changes).await;
-    }
-
-    /// Tells every listener, then drops those whose channel has closed.
-    async fn tell_all(&self, changes: &Changes) {
-        let listeners = locked(&self.shared).listeners.clone();
-        let mut closed = Vec::new();
-        for listener in &listeners {
-            if !listener.tell(changes).await {
-                closed.push(listener.key.clone());
-            }
-        }
-        if !closed.is_empty() {
-            depart(&self.shared, |all| all.retain(|l| !closed.contains(&l.key)));
         }
     }
 }
