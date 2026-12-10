@@ -14,7 +14,10 @@ Found in the review of issue 0158 (2026-11-27). `living-docs --docs-dir <absolut
 
 ## Decision
 
-- None yet.
+- The refusal names the bundle root exactly as the caller gave it, before `resolve_target` narrows a path to its enclosing bundle, so `check` and `manage fmt` print the same string for the same argument. The original repro (`--docs-dir <absolute file>`) now prints that absolute path. Not taken: printing the bundle root `resolve_target` derived (it is a path the caller never passed, and `manage fmt` does not print it).
+- More than one positional path is refused with exit 2, naming every path given. `check` gates one bundle, so a silent first-wins pick is a wrong verdict the caller cannot see. Not taken: checking every root in one run (one report per root would change `check`'s exit code and JSON shape for a call that has one bundle in mind anyway).
+- The narrowings stay where they are: several records of one bundle go through `--changed-files`, several files through `--mermaid-only`, and the refusal names the latter so the sweep is still reachable.
+- Proof: `cli/tests/check_bundle_paths.rs` — the `check`/`manage fmt` messages compared for one missing path, a second path named in the refusal, a single missing path still refused with exit 2.
 
 ## Acceptance
 
