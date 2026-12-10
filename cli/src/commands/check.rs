@@ -42,9 +42,13 @@ pub(crate) fn run_check(
             return ExitCode::from(2);
         }
     };
-    let (bundle, scope) = resolve_target(check_bundle(docs_dir, paths), docs_dir, changes.files);
+    if let Some(code) = refuse_extra_paths(&paths) {
+        return code;
+    }
+    let target = check_bundle(docs_dir, paths);
+    let (bundle, scope) = resolve_target(target.clone(), docs_dir, changes.files);
     let Some(report) = compile_scoped(&bundle, require_owner, &scope, inputs.as_deref()) else {
-        return exit_bundle_root_not_found(&bundle);
+        return exit_bundle_root_not_found(&target);
     };
     if mode.is_json() {
         output::outln!("{}", output::to_json(&report));
@@ -63,12 +67,32 @@ pub(crate) fn run_check(
 }
 
 /// Tells the user where to run `check` from, and exits with the usage code.
-fn exit_bundle_root_not_found(bundle: &Path) -> ExitCode {
-    eprintln!("living-docs check: {}", missing_bundle::message(bundle));
+/// Names the bundle root as the caller gave it, the way `manage fmt` does.
+fn exit_bundle_root_not_found(target: &Path) -> ExitCode {
+    eprintln!("living-docs check: {}", missing_bundle::message(target));
     eprintln!(
         "       run from the repo root, or pass the docs directory: living-docs check path/to/docs"
     );
     ExitCode::from(2)
+}
+
+/// Refuses more than one positional bundle path with the usage code, naming
+/// every path given: `check` gates one bundle and never picks a first in
+/// silence.
+fn refuse_extra_paths(paths: &[PathBuf]) -> Option<ExitCode> {
+    if paths.len() < 2 {
+        return None;
+    }
+    let named: Vec<String> = paths
+        .iter()
+        .map(|path| path.display().to_string())
+        .collect();
+    eprintln!(
+        "living-docs check: takes at most one bundle root, got {}: {}; pass a single path, or use `check --mermaid-only` to sweep several files",
+        paths.len(),
+        named.join(" ")
+    );
+    Some(ExitCode::from(2))
 }
 
 /// Suggests `manage install hooks` on stderr when the repository holding `bundle`

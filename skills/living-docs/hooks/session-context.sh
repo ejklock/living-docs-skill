@@ -36,12 +36,14 @@ arm_githooks() {
 
 # True when $1 starts with a --- frontmatter block holding an okf_version: line
 # before the closing ---. Reads only the first lines; tolerates CRLF and one
-# leading UTF-8 byte order mark.
+# leading UTF-8 byte order mark. LC_ALL=C keeps the mark's bytes one character
+# each, which is how every awk reads them.
 has_okf_marker() {
   [ -f "$1" ] || return 1
-  head -n 50 "$1" 2>/dev/null | awk '
+  head -n 50 "$1" 2>/dev/null | LC_ALL=C awk '
+    BEGIN { bom = sprintf("%c%c%c", 239, 187, 191) }
     { sub(/\r$/, "") }
-    NR == 1 { sub(/^\357\273\277/, "") }
+    NR == 1 && index($0, bom) == 1 { $0 = substr($0, 4) }
     NR == 1 { if ($0 != "---") exit; next }
     $0 == "---" { exit }
     /^okf_version:/ { found = 1; exit }

@@ -7,7 +7,6 @@ use super::{
 };
 use crate::common::{connect, new_adr, Era, BODY};
 use crate::records::{fixture, write_record};
-use std::fs;
 use std::time::Duration;
 
 #[tokio::test]
@@ -82,6 +81,7 @@ async fn resource_events_outside_edits_ignore_an_index_file_that_claims_a_record
 /// cannot be read.
 #[cfg(target_os = "linux")]
 fn watching(dir: &std::path::Path) -> Option<bool> {
+    use std::fs;
     use std::os::unix::fs::MetadataExt;
     let inode = format!("ino:{:x} ", fs::metadata(dir).ok()?.ino());
     let found = fs::read_dir("/proc/self/fdinfo")
