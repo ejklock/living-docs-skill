@@ -28,6 +28,10 @@ use tokio::task::JoinHandle;
 
 const WINDOW: Duration = Duration::from_millis(200);
 
+/// How often a task without a watcher asks again whether the bundle exists,
+/// so a bundle created after the listen is seen without a wake to trigger it.
+const RECHECK: Duration = Duration::from_secs(1);
+
 /// Each record in force by URI, with a hash of its file.
 type Seen = BTreeMap<String, u64>;
 
@@ -61,12 +65,11 @@ fn changes(before: &Seen, after: &Seen) -> Changes {
     }
 }
 
+/// Whether a filter asks for anything this server can send as a resource
+/// change. An empty subscription list is a client asking for list changes only,
+/// never a client asking for nothing.
 fn wants_resources(filter: &SubscriptionFilter) -> bool {
-    filter.resources_list_changed == Some(true)
-        || filter
-            .resource_subscriptions
-            .as_ref()
-            .is_some_and(|uris| !uris.is_empty())
+    filter.resources_list_changed == Some(true) || filter.resource_subscriptions.is_some()
 }
 
 #[derive(Clone)]
@@ -261,23 +264,58 @@ struct Watch {
 }
 
 impl Watch {
-    async fn run(mut self, mut woken: UnboundedReceiver<Wake>) {
-        while let Some(wake) = woken.recv().await {
-            if matches!(wake, Wake::Write) {
-                tokio::time::sleep(WINDOW).await;
+    /// Waits for a wake, or for the next re-arm tick while the bundle is still
+    /// missing. The tick is the only thing that can notice a bundle created
+    /// after the listen: with no watcher there is nothing to deliver a wake, so
+    /// a watcher's absence must not turn into a wait for someone else to speak.
+    async fn wait_for_work(&mut self, woken: &mut UnboundedReceiver<Wake>) -> bool {
+        let mut recheck = tokio::time::interval(RECHECK);
+        recheck.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
+        loop {
+            tokio::select! {
+                wake = woken.recv() => {
+                    let Some(wake) = wake else { return false };
+                    if matches!(wake, Wake::Write) {
+                        tokio::time::sleep(WINDOW).await;
+                    }
+                    while woken.try_recv().is_ok() {}
+                    return true;
+                }
+                _ = recheck.tick(), if self.watcher.is_none() => {
+                    if self.rearm() {
+                        return true;
+                    }
+                }
             }
-            while woken.try_recv().is_ok() {}
-            if self.watcher.is_none() {
-                self.watcher = watcher(&self.docs_dir, &self.wake);
-            }
-            let dir = self.docs_dir.clone();
-            let Ok(now) = tokio::task::spawn_blocking(move || scan(&dir)).await else {
-                continue;
-            };
-            let changes = changes(&self.seen, &now);
-            self.seen = now;
-            self.tell_all(&changes).await;
         }
+    }
+
+    /// Builds the watcher now that the bundle exists, reporting whether the scan
+    /// is worth running; the held one is never rebuilt, so a bundle that vanishes
+    /// mid-session keeps the watcher that still watches its inode.
+    fn rearm(&mut self) -> bool {
+        if self.watcher.is_some() {
+            return false;
+        }
+        self.watcher = watcher(&self.docs_dir, &self.wake);
+        self.watcher.is_some()
+    }
+
+    async fn run(mut self, mut woken: UnboundedReceiver<Wake>) {
+        while self.wait_for_work(&mut woken).await {
+            self.scan_and_tell().await;
+        }
+    }
+
+    /// Scans the bundle and tells the listeners what differs from the last scan.
+    async fn scan_and_tell(&mut self) {
+        let dir = self.docs_dir.clone();
+        let Ok(now) = tokio::task::spawn_blocking(move || scan(&dir)).await else {
+            return;
+        };
+        let changes = changes(&self.seen, &now);
+        self.seen = now;
+        self.tell_all(&changes).await;
     }
 
     /// Tells every listener, then drops those whose channel has closed.
