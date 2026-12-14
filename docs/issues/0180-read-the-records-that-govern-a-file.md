@@ -32,13 +32,13 @@ Out: symbol resolution, any gate, and the `cited-path-changed` advisory itself, 
 
 ## Acceptance
 
-1. Given a path that a live record cites in inline code, the read prints that record; given a path no record cites, it prints none and exits 0. Proof: the tests that run both.
-2. A record citing `src/x.ts` is listed for `pkg/src/x.ts` when the suffix match of ADR 0121 holds. Proof: the test that runs it.
-3. A retired record is not listed. Proof: the test that runs it.
-4. Given a directory, the read prints the records that cite the directory or any path below it. Proof: the test that runs it.
+1. Given a path that a live record cites in inline code, the read prints that record; given a path no record cites, it prints none and exits 0. Proof: the tests that run both. Met: the `lists` tests of `cli/tests/read_cites.rs`.
+2. A record citing `src/x.ts` is listed for `pkg/src/x.ts` when the suffix match of ADR 0121 holds. Proof: the test that runs it. Met: the unit tests of `living-docs-core/src/commands/effective/tests/cites.rs`.
+3. A retired record is not listed. Proof: the test that runs it. Met: the `retired` tests of `cli/tests/read_cites.rs`.
+4. Given a directory, the read prints the records that cite the directory or any path below it. Proof: the test that runs it. Met: the directory cases of the `lists` tests, and the same answer over MCP in `cli/tests/mcp_parity.rs`.
 
 ## Plan
 
 - S1: `read records --cites <PATH>` lists the live records citing the path, with the matching citations, in the CLI | files: `living-docs-core/src/commands/effective.rs`, `living-docs-core/src/commands/effective/cites.rs`, `living-docs-core/src/check/path_missing.rs`, `cli/src/args/sub.rs`, `cli/src/commands/read.rs`, `cli/src/args/help.rs` | after: none | done in commit `afa332b`
-- S2: the MCP `read` tool takes `cites` with the same answer as the CLI | files: `mcp/src/args/flat.rs`, `mcp/src/args.rs`, `mcp/src/tools.rs`, `cli/tests/mcp_parity.rs` | after: S1
-- S3: the skill, its session hook text and the README tell an agent to run `read records --cites` before editing a file | files: `skills/living-docs/SKILL.md`, `skills/living-docs/rules/procedure.md`, `skills/living-docs/rules/delegated-exploration.md`, `skills/living-docs/hooks/session-context.sh`, `README.md` | after: S2
+- S2: the MCP `read` tool takes `cites` with the same answer as the CLI | files: `mcp/src/args/flat.rs`, `mcp/src/args.rs`, `mcp/src/tools.rs`, `cli/tests/mcp_parity.rs` | after: S1 | done in commit `213457b`
+- S3: the skill, its session hook text and the README tell an agent to run `read records --cites` before editing a file | files: `skills/living-docs/SKILL.md`, `skills/living-docs/rules/procedure.md`, `skills/living-docs/rules/delegated-exploration.md`, `skills/living-docs/hooks/session-context.sh`, `README.md` | after: S2 | done

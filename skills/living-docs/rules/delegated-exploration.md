@@ -10,6 +10,7 @@ Finding which records govern a topic, and locating the code they cite:
 - `living-docs read records --topic <term>` for the active records on a subject.
 - `living-docs read records --links-to <TYPE/NNNN>` for who links a record.
 - `living-docs read records --impact <TYPE/NNNN>` for who reaches it through a chain, with distance.
+- `living-docs read records --cites <PATH>` for the live records that cite a repository path (a file or a directory, a directory including what lies below it) in inline code; run it before editing that code.
 - Then search the repository for the files, symbols and tests those records name.
 
 Give the subagent the topic, the question to answer and the commands above. Read-only

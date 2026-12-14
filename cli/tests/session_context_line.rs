@@ -111,6 +111,17 @@ fn hook_teaches_reading_before_deciding_and_before_editing() {
 }
 
 #[test]
+fn hook_teaches_read_records_cites_before_editing_a_code_file() {
+    let out = hook_output();
+    assert!(
+        out.contains("living-docs read records --cites <PATH>"),
+        "{out}"
+    );
+    assert!(out.contains("before editing a code file"), "{out}");
+    assert!(out.contains("lists the records that cite it"), "{out}");
+}
+
+#[test]
 fn hook_names_the_index_as_what_a_hand_written_edit_breaks() {
     let out = hook_output();
     assert!(
