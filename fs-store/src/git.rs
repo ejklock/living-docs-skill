@@ -83,18 +83,70 @@ pub(crate) fn is_shallow(root: &Path) -> bool {
     answer.as_deref() != Some("false")
 }
 
-/// The hash of the commit that last changed `relative`, a path from the
-/// repository `root`. `None` when the path was never committed or the lookup
-/// fails.
-pub(crate) fn last_commit(root: &Path, relative: &Path) -> Option<String> {
+/// Where a record first named a cited string, as [`first_commit_naming`]
+/// finds it.
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) enum EntryCommit {
+    /// The earliest commit of the record whose text holds the string.
+    At(String),
+    /// The record has commits and none of them holds the string, so the string
+    /// entered the record after the last commit.
+    NotYet,
+}
+
+/// The earliest commit of `relative`, a path from the repository `root`, whose
+/// text holds `cited` as a literal substring: the commit where the record
+/// first named it. A longer string that contains `cited` counts. The search
+/// lists commits newest first and takes the last, and never follows a rename,
+/// whatever the user's `log.follow` setting says.
+///
+/// # Arguments
+/// * `root` - The repository root.
+/// * `relative` - The record, as a path from `root`.
+/// * `cited` - The string to find, passed to git as one literal argument.
+///
+/// # Returns
+/// The entry commit, [`EntryCommit::NotYet`] when the record has a commit and
+/// none holds the string, or `None` when the record was never committed or the
+/// lookup fails.
+pub(crate) fn first_commit_naming(
+    root: &Path,
+    relative: &Path,
+    cited: &str,
+) -> Option<EntryCommit> {
+    let output = Command::new("git")
+        .arg("-C")
+        .arg(root)
+        .args(["log", "--no-follow", "--format=%H"])
+        .arg(format!("-S{cited}"))
+        .arg("--")
+        .arg(relative)
+        .output()
+        .ok()?;
+    if !output.status.success() {
+        return None;
+    }
+    let listing = String::from_utf8_lossy(&output.stdout);
+    let oldest = listing
+        .lines()
+        .map(str::trim)
+        .rfind(|line| !line.is_empty());
+    match oldest {
+        Some(commit) => Some(EntryCommit::At(commit.to_owned())),
+        None => has_commit(root, relative).then_some(EntryCommit::NotYet),
+    }
+}
+
+/// Whether any commit changed `relative`, a path from the repository `root`.
+/// A failed lookup counts as no commit.
+fn has_commit(root: &Path, relative: &Path) -> bool {
     let output = Command::new("git")
         .arg("-C")
         .arg(root)
         .args(["log", "-1", "--format=%H", "--"])
         .arg(relative)
-        .output()
-        .ok()?;
-    non_empty(&output)
+        .output();
+    output.ok().and_then(|output| non_empty(&output)).is_some()
 }
 
 /// Every file and directory path of the tree at `commit`, from the repository

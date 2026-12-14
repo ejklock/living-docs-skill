@@ -6,7 +6,6 @@ pub mod git;
 mod lru;
 mod repository;
 
-use std::collections::HashMap;
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
@@ -30,7 +29,6 @@ pub struct FsStore {
     root: PathBuf,
     trees: Arc<Mutex<Lru<TreePaths>>>,
     shallow: Arc<OnceLock<bool>>,
-    commits: Arc<Mutex<HashMap<PathBuf, Option<String>>>>,
 }
 
 impl FsStore {
@@ -42,18 +40,7 @@ impl FsStore {
             root: bundle.into(),
             trees: Arc::new(Mutex::new(Lru::new(TREE_CACHE_LIMIT))),
             shallow: Arc::default(),
-            commits: Arc::default(),
         }
-    }
-
-    /// The commit that last changed `relative`, looked up once per record for
-    /// the life of the store, since a record cites many paths.
-    fn commit_of(&self, repository: &Path, relative: &Path) -> Option<String> {
-        let mut commits = self.commits.lock().ok()?;
-        commits
-            .entry(relative.to_path_buf())
-            .or_insert_with(|| git::last_commit(repository, relative))
-            .clone()
     }
 
     /// The paths of the tree at `commit`, kept for the most recently used
@@ -106,9 +93,13 @@ impl DocStore for FsStore {
         }
         let relative = fs::canonicalize(record).ok()?;
         let relative = relative.strip_prefix(&root).ok()?;
-        let commit = self.commit_of(&root, relative)?;
-        let tree = self.tree_at(&root, &commit)?;
-        Some(git::resolve_in_tree(&tree, cited))
+        match git::first_commit_naming(&root, relative, cited)? {
+            git::EntryCommit::NotYet => Some(CitedPathHistory::Absent),
+            git::EntryCommit::At(commit) => {
+                let tree = self.tree_at(&root, &commit)?;
+                Some(git::resolve_in_tree(&tree, cited))
+            }
+        }
     }
 
     fn repository_files(&self, globs: &[String]) -> Option<RepositoryFiles> {

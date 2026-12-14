@@ -1,7 +1,7 @@
 //! `path-missing` advisory: a live record names, in inline code, a
 //! repository-relative path that no longer exists. Existence and history are
 //! read through the store port: a path is reported only when it existed at the
-//! commit that last changed the record, and a path written relative to a
+//! commit where the record first named it, and a path written relative to a
 //! package root resolves by a unique suffix match at that commit. Without
 //! history the existence check alone stands and the message says so; a store
 //! that knows no repository root keeps the rule silent. It never fails the
@@ -48,12 +48,12 @@ fn finding(store: &dyn DocStore, record: &Path, path: &str) -> Option<String> {
         )),
         Some(CitedPathHistory::Absent) => None,
         Some(CitedPathHistory::Existed(then)) if then == path.trim_end_matches('/') => Some(
-            format!("names `{path}`, which existed when the record was last changed and no longer exists in the repository"),
+            format!("names `{path}`, which existed when the record first named it and no longer exists in the repository"),
         ),
         Some(CitedPathHistory::Existed(then)) => {
             let gone = store.repository_entry_exists(Path::new(&then)) == Some(false);
             gone.then(|| {
-                format!("names `{path}`, which resolved to `{then}` when the record was last changed; `{then}` no longer exists in the repository")
+                format!("names `{path}`, which resolved to `{then}` when the record first named it; `{then}` no longer exists in the repository")
             })
         }
     }

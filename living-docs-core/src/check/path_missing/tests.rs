@@ -189,6 +189,23 @@ fn a_path_resolved_to_a_file_that_is_gone_names_the_resolved_path() {
     let message = finding_with(Some(then)).expect("a finding");
     assert!(message.contains("`src/x.ts`"), "{message}");
     assert!(message.contains("`pkg/src/x.ts`"), "{message}");
+    assert!(
+        message.contains("when the record first named it"),
+        "{message}"
+    );
+    assert!(!message.contains("last changed"), "{message}");
+}
+
+#[test]
+fn an_exact_path_that_is_gone_says_it_existed_when_the_record_first_named_it() {
+    let then = crate::store::CitedPathHistory::Existed("src/x.ts".to_owned());
+    let message = finding_with(Some(then)).expect("a finding");
+    assert!(message.contains("`src/x.ts`"), "{message}");
+    assert!(
+        message.contains("when the record first named it"),
+        "{message}"
+    );
+    assert!(!message.contains("last changed"), "{message}");
 }
 
 #[test]
