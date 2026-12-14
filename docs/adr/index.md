@@ -84,6 +84,8 @@ repo teaches. The decision *log* is this listing plus each record's `status` /
 * [0119 — Accepted ADRs are living records edited in place, and supersede leaves the write surface while existing Superseded records stay readable](0119-accepted-adrs-are-living-records-edited-in-place-and-supersede-leaves-the-write-surface-while-existing-superseded-records-stay-readable.md) - Accepted
 * [0120 — anchor-missing becomes a check violation, and path-missing judges a cited path by its history before it gates](0120-anchor-missing-becomes-a-check-violation-and-path-missing-judges-a-cited-path-by-its-history-before-it-gates.md) - Accepted
 * [0121 — check advises when a commit changes a code path that a live record cites](0121-check-advises-when-a-commit-changes-a-code-path-that-a-live-record-cites.md) - Accepted
+* [0122 — The binary links the ael-ast crate to extract a repository's import graph](0122-the-binary-links-the-ael-ast-crate-to-extract-a-repository-s-import-graph.md) - Accepted
+* [0123 — read records --cites lists the live records that cite a repository path](0123-read-records-cites-lists-the-live-records-that-cite-a-repository-path.md) - Accepted
 
 ## Superseded
 

@@ -20,6 +20,11 @@ one slice per fresh context, starting from the skeleton.
 * [0169 — Measure cost and benefit per delivered slice before more process work](0169-measure-cost-and-benefit-per-delivered-slice-before-more-process-work.md) - open
 * [0171 — Make the site's SVG scrub read markup the way an HTML parser does](0171-make-the-site-s-svg-scrub-read-markup-the-way-an-html-parser-does.md) - open
 * [0173 — Stop doc drift that a consumer bundle accumulated without a failing gate](0173-stop-doc-drift-that-a-consumer-bundle-accumulated-without-a-failing-gate.md) - open
+* [0177 — check flags a dated note block in an Accepted ADR](0177-check-flags-a-dated-note-block-in-an-accepted-adr.md) - open
+* [0179 — path-missing misses a cited path that left before the record's latest edit](0179-path-missing-misses-a-cited-path-that-left-before-the-record-s-latest-edit.md) - open
+* [0180 — Read the records that govern a file](0180-read-the-records-that-govern-a-file.md) - open
+* [0181 — Generate a module view from the import graph with a ready-made extractor](0181-generate-a-module-view-from-the-import-graph-with-a-ready-made-extractor.md) - open
+* [0182 — Measure the git program calls against a git library](0182-measure-the-git-program-calls-against-a-git-library.md) - open
 
 ## Closed
 
@@ -186,3 +191,4 @@ one slice per fresh context, starting from the skeleton.
 * [0174 — check advises on a heading repeated at the same level in one record](0174-check-advises-on-a-heading-repeated-at-the-same-level-in-one-record.md) - closed
 * [0175 — write set accepts every path form of a nested record and names the rule it breaks](0175-write-set-accepts-every-path-form-of-a-nested-record-and-names-the-rule-it-breaks.md) - closed
 * [0176 — write set reports whether it changed the record](0176-write-set-reports-whether-it-changed-the-record.md) - closed
+* [0178 — Symbol anchors that fail check when a cited symbol changes](0178-symbol-anchors-that-fail-check-when-a-cited-symbol-changes.md) - closed
