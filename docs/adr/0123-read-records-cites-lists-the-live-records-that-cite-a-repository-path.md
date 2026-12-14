@@ -11,7 +11,7 @@ timestamp: 2026-12-14T04:30:22Z
 
 ## Context
 
-An agent about to edit a file has no command that lists the decisions citing it. `read records --topic` matches words, and `--links-to` and `--impact` follow links between records, not citations of code. `check` already extracts the paths a record cites in inline code, and [ADR 0121](0121-check-advises-when-a-commit-changes-a-code-path-that-a-live-record-cites.md) defines when a cited path matches a repository path: by suffix, because a record often cites a path from a package root. [Issue 0180](../issues/0180-read-the-records-that-govern-a-file.md) carries the work.
+An agent about to edit a file has no command that lists the decisions citing it. `read records --topic` matches words, and `--links-to` and `--impact` follow links between records, not citations of code. `check` already extracts the paths a record cites in inline code, and [ADR 0121](0121-check-advises-when-a-commit-changes-a-code-path-that-a-live-record-cites.md) defines when a cited path matches a repository path: by suffix, because a record often cites a path from a package root. [Issue 0185](../issues/0185-read-the-records-that-govern-a-file.md) carries the work.
 
 ## Decision
 
@@ -40,7 +40,7 @@ Rejected alternatives:
 - A record that names a file without a path separator is not found, because the path extraction requires one.
 
 **Follow-ups:**
-- None beyond issue 0180.
+- None beyond issue 0185.
 
 ## Verification
 

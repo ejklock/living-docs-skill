@@ -1,7 +1,7 @@
 ---
 name: living-docs
 description: Run a project's engineering decisions as a living log — MADR-lite ADRs (edited in place, retired with Deprecated, never deleted) for decisions expensive to reverse, issues for the work (and its cheap-to-reverse choices), research artifacts, an optional PRD, a project constitution, and living Mermaid architecture views, where every record has exactly one home, indexes never drift, and a record is earned by materiality, not written per layer. Use when setting up or maintaining project docs, writing an ADR/PRD/constitution/issue/research note, drawing or updating an architecture diagram, or enforcing the no-drift maintenance rule.
-version: "0.38.0"
+version: "0.39.0"
 metadata:
   type: skill
   layer: procedural
@@ -49,7 +49,7 @@ a record per layer.
 ## Working through the MCP server
 
 - **Read before deciding.** Call `read` with `topic` for the subject, and with `links_to` or `impact` on a record before you change or retire it.
-- **A mid-work choice** goes into the active issue's Decision section the moment you make it: `write` with operation `set`, the issue's reference, heading `Decision` and the whole new section text, since it replaces the section, so pass its current bullets plus the new one. The materiality test for an ADR: write an ADR only when a future reader would pay to rediscover the choice, that is, when it is expensive to reverse.
+- **A mid-work choice** goes into the active issue's Decision section the moment you make it: `write` with operation `set`, the issue's reference, heading `Decision` and the whole new section text, since it replaces the section, so pass the section as it should read now: keep the bullets that still hold, rewrite or drop a bullet the new choice replaces, then add the new one; git history keeps the earlier text. The materiality test for an ADR: write an ADR only when a future reader would pay to rediscover the choice, that is, when it is expensive to reverse.
 
 Optional record types have triggers: an architecture change earns a `view`, a domain term or business rule a `domain` record, external evidence behind a choice a `research` note, and scope and non-negotiables the `constitution`; `check` advises when one is missing.
 

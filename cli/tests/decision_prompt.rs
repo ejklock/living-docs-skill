@@ -31,6 +31,13 @@ fn hook_adds_the_materiality_reminder_once() {
     assert!(!reason.contains("and stop"), "{reason}");
     assert!(reason.contains("replaces the whole section"), "{reason}");
     assert!(
+        reason.contains(
+            "keep the bullets that still hold, rewrite or drop a bullet the new choice replaces, then add the new one"
+        ),
+        "{reason}"
+    );
+    assert!(!reason.contains("plus the new one"), "{reason}");
+    assert!(
         reason.contains("only when a future reader would pay to rediscover"),
         "{reason}"
     );

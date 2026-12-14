@@ -13,7 +13,7 @@ timestamp: 2026-12-14T04:27:09Z
 
 living-docs can keep a generated diagram fresh, but it cannot produce one. `manage view --splice` writes Mermaid text from standard input into a view's stamped region, and `check` compares the stamp ([ADR 0101](0101-generated-view-regions-carry-a-hash-of-their-inputs-stamped-by-manage-view-splice-and-checked-for-staleness.md)). The text comes from an extractor the project installs and runs itself, and the guide says so: "The `living-docs` binary runs no extractor" (`skills/living-docs/rules/architecture-diagrams.md`). A project in a language with no named extractor, or one that will not install a second tool, has no module view.
 
-[Issue 0181](../issues/0181-generate-a-module-view-from-the-import-graph-with-a-ready-made-extractor.md) asks for a module view generated from the import graph, under the owner's constraint that nothing is built from scratch. [Research 0008](../research/0008-ready-made-tools-that-give-an-import-graph-or-an-ast-for-generated-views-and-record-to-code-links.md) compared the ready-made candidates. One of them is a Rust library: `ael-ast`, the syntax crate of the AEL project (`https://github.com/0xff-ai/ael`, Apache-2.0, published on crates.io). It parses Rust, TypeScript and TSX, C, Go and Python with tree-sitter, extracts symbols and imports, and resolves each import to a file of the repository. Its own description says it depends on neither AEL's graph nor its specification language.
+[Issue 0184](../issues/0184-generate-a-module-view-from-the-import-graph-with-a-ready-made-extractor.md) asks for a module view generated from the import graph, under the owner's constraint that nothing is built from scratch. [Research 0008](../research/0008-ready-made-tools-that-give-an-import-graph-or-an-ast-for-generated-views-and-record-to-code-links.md) compared the ready-made candidates. One of them is a Rust library: `ael-ast`, the syntax crate of the AEL project (`https://github.com/0xff-ai/ael`, Apache-2.0, published on crates.io). It parses Rust, TypeScript and TSX, C, Go and Python with tree-sitter, extracts symbols and imports, and resolves each import to a file of the repository. Its own description says it depends on neither AEL's graph nor its specification language.
 
 The session ran it on 2026-12-14 at release 0.3.0-alpha.0 (research 0008):
 
@@ -24,7 +24,7 @@ The session ran it on 2026-12-14 at release 0.3.0-alpha.0 (research 0008):
 | Imports of this repository left unresolved | 1,077 of 4,355, not classified; the standard library is the likely bulk (an inference) |
 | Size of a trial binary that links only the crate | 15 MB |
 
-Two earlier decisions touch this ground. [ADR 0032](0032-doc-code-lineage-is-declared-not-inferred.md) decided tree-sitter symbol anchors for doc-to-code lineage and is Deprecated. [ADR 0096](0096-check-advises-on-an-inline-code-repository-path-that-no-longer-exists.md) rejected symbol presence as a check. Both concern linking a record to a symbol; [issue 0178](../issues/0178-symbol-anchors-that-fail-check-when-a-cited-symbol-changes.md) measured that such a link catches nothing in five bundles. This decision does not reopen them.
+Two earlier decisions touch this ground. [ADR 0032](0032-doc-code-lineage-is-declared-not-inferred.md) decided tree-sitter symbol anchors for doc-to-code lineage and is Deprecated. [ADR 0096](0096-check-advises-on-an-inline-code-repository-path-that-no-longer-exists.md) rejected symbol presence as a check. Both concern linking a record to a symbol; [issue 0187](../issues/0187-symbol-anchors-that-fail-check-when-a-cited-symbol-changes.md) measured that such a link catches nothing in five bundles. This decision does not reopen them.
 
 The constitution says the CLI binary stays self-contained, with no host tools. The workspace links no C code today and pins Rust 1.96.0; the crate needs Rust 1.95 and compiles five tree-sitter grammars from C.
 
@@ -68,8 +68,8 @@ Rejected alternatives:
 - No PHP, and no language the crate does not parse.
 
 **Follow-ups:**
-- Issue 0181 carries the implementation and the command surface that asks for the view.
-- [Issue 0182](../issues/0182-measure-the-git-program-calls-against-a-git-library.md) measures the `git` program calls against a library, now that `gix` enters the tree.
+- Issue 0184 carries the implementation and the command surface that asks for the view.
+- [Issue 0183](../issues/0183-measure-the-git-program-calls-against-a-git-library.md) measures the `git` program calls against a library, now that `gix` enters the tree.
 
 ## Verification
 

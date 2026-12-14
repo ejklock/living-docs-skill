@@ -10,7 +10,7 @@ timestamp: 2026-12-14T03:58:53Z
 
 ## Question
 
-Which existing tools or libraries give living-docs an import graph or a syntax tree, so that a module view is generated and a record is linked to code without writing a parser here? It feeds [issue 0181](../issues/0181-generate-a-module-view-from-the-import-graph-with-a-ready-made-extractor.md) and [issue 0180](../issues/0180-read-the-records-that-govern-a-file.md).
+Which existing tools or libraries give living-docs an import graph or a syntax tree, so that a module view is generated and a record is linked to code without writing a parser here? It feeds [issue 0184](../issues/0184-generate-a-module-view-from-the-import-graph-with-a-ready-made-extractor.md) and [issue 0185](../issues/0185-read-the-records-that-govern-a-file.md).
 
 ## Method
 
@@ -43,11 +43,11 @@ Web search and page reads on 2026-12-14 (fifteen queries, the project pages of t
 
 ## Implications
 
-- A module view from imports needs no new code in the binary: it is one more extractor behind the stamped region. Issue 0181 can add a Rust module-level row with cargo-modules and a project script, as `scripts/crate-graph.sh` does for crates.
-- A parser inside the binary would be tree-sitter plus a grammar crate per language, which is what every multi-language tool found here does. Nothing found offers import resolution across languages as one embeddable library, so that path means writing a resolver per language. The probe in issue 0178 found no case that needs it.
+- A module view from imports needs no new code in the binary: it is one more extractor behind the stamped region. Issue 0184 can add a Rust module-level row with cargo-modules and a project script, as `scripts/crate-graph.sh` does for crates.
+- A parser inside the binary would be tree-sitter plus a grammar crate per language, which is what every multi-language tool found here does. Nothing found offers import resolution across languages as one embeddable library, so that path means writing a resolver per language. The probe in issue 0187 found no case that needs it.
 - arborist-metrics shows the packaging to copy if that day comes: one Cargo feature per grammar, so a build carries only the languages it needs.
 - codegraph can serve as one extractor for every stack it parses, behind the same stamped region: a project script in Node asks the library for the import pairs and prints Mermaid. It costs Node and a built index in CI, where cargo-modules costs the Rust toolchain and covers Rust only. Bringing its engine into the binary is ruled out by its size and by the constitution's self-contained binary with no database.
-- Reading the records that govern a file (issue 0180) needs no syntax tree: it matches a cited path against the given path.
+- Reading the records that govern a file (issue 0185) needs no syntax tree: it matches a cited path against the given path.
 
 ## Open Questions
 

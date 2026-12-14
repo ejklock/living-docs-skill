@@ -6,7 +6,7 @@ status: open
 timestamp: 2026-12-14T03:58:53Z
 ---
 
-## 0181. Generate a module view from the import graph with a ready-made extractor
+## 0184. Generate a module view from the import graph with a ready-made extractor
 
 ## Context
 
@@ -22,7 +22,7 @@ Out: any rule in `check` built on the graph, a link from a record to a symbol, a
 
 - The owner, 2026-12-14: generate views from imports, and build nothing from scratch; search for tools that already give the syntax tree or the graph. Not taken in the same round: a declared forbidden-dependency rule; a review listing of Accepted decisions changed against a base.
 - [Research 0008](../research/0008-ready-made-tools-that-give-an-import-graph-or-an-ast-for-generated-views-and-record-to-code-links.md): the mechanism exists and the binary runs no extractor; cargo-modules 0.28.0 prints the module `use` graph as DOT (296 edges over `living-docs-core` at depth 2, about one minute), so the work is a project script that turns sorted edges into Mermaid and groups them, as `scripts/crate-graph.sh` does for crates.
-- The owner, 2026-12-14: confirmed the playback of the three slices (this baseline, the read of the records that cite a file in issue 0180, the generated module view in issue 0181); a symbol link and a forbidden-dependency rule stay out. The playback also kept a parser out of the binary; the owner's later choice below replaces that part.
+- The owner, 2026-12-14: confirmed the playback of the three slices (this baseline, the read of the records that cite a file in issue 0185, the generated module view in issue 0184); a symbol link and a forbidden-dependency rule stay out. The playback also kept a parser out of the binary; the owner's later choice below replaces that part.
 - The owner asked, 2026-12-14, whether codegraph's way of mapping code and symbols, or its engine, could come here. Research 0008: the engine cannot be linked into the binary (a Node program with a native addon and a SQLite index), and its library returns file-to-file import pairs for more than thirty languages, so it was a second candidate extractor beside cargo-modules.
 - The owner, 2026-12-14: adopt `ael-ast`, the syntax crate of the AEL project (`https://github.com/0xff-ai/ael`), as a dependency, and credit it: it extracts symbols and imports with tree-sitter and resolves each import to a repository file (Rust, TypeScript, C, Go and Python; about 11,700 lines; Apache-2.0; release 0.3.0-alpha.0). Not taken: porting the algorithms of a Node code-graph tool to Rust; copying the crate's code into the workspace; cargo-modules or a Node library as the only extractor.
 - Trial of `ael-ast`, 2026-12-14 (research 0008): it found 1,940 of 1,940 relative imports in agent-memory's TypeScript and 53 of 53 module edges of `living-docs-core` that cargo-modules reports, cold in 3.1 s and 0.6 s. The measured precision supports the adoption.

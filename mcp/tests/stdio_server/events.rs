@@ -253,5 +253,7 @@ async fn resource_events_lifecycle_end_the_server_when_the_client_closes() {
     assert!(ended.expect("the server ends").expect("no panic").is_ok());
 }
 
+#[path = "events/late_bundle.rs"]
+mod late_bundle;
 #[path = "events/windows.rs"]
 mod windows;

@@ -6,7 +6,7 @@ status: open
 timestamp: 2026-12-14T03:58:53Z
 ---
 
-## 0180. Read the records that govern a file
+## 0185. Read the records that govern a file
 
 ## Context
 
@@ -22,7 +22,7 @@ Out: symbol resolution, any gate, and the `cited-path-changed` advisory itself, 
 
 - The owner, 2026-12-14: build this read. Not taken in the same round: a declared forbidden-dependency rule; a review listing of Accepted decisions changed against a base.
 - It needs no syntax tree ([research 0008](../research/0008-ready-made-tools-that-give-an-import-graph-or-an-ast-for-generated-views-and-record-to-code-links.md)).
-- The owner, 2026-12-14: confirmed the playback of the three slices (this baseline, the read of the records that cite a file in issue 0180, the generated module view in issue 0181).
+- The owner, 2026-12-14: confirmed the playback of the three slices (this baseline, the read of the records that cite a file in issue 0185, the generated module view in issue 0184).
 - The owner, 2026-12-14: the flag is `--cites` on `read records`, and a directory argument lists the records citing the directory or anything below it ([ADR 0123](../adr/0123-read-records-cites-lists-the-live-records-that-cite-a-repository-path.md)). Not taken: exact match only for a directory; the name `--governs`; the premise is wrong.
 - Cheap choices by the session, 2026-12-14, within ADR 0123:
   - A citation `C` matches the argument `P` in four cases, the first three being the rule of ADR 0121: `P` equals `C`; `P` ends with `/C` (the suffix rule); `C` ends in `/` and `P` lies below that directory; or `C` lies below `P` taken as a directory. Examples: `--cites fs-store/src/git.rs` lists a record citing `fs-store/src/git.rs`, `src/git.rs` or `fs-store/src/`; `--cites fs-store/src` lists a record citing `fs-store/src/git.rs`; `--cites store/src` lists neither, since a match starts on a path segment. A citation written from a package root is not matched under a directory argument. A citation that is a pattern (it holds `NNNN` or `...`) matches nothing, as in ADR 0121. The first form of this rule left out the cited directory and the pattern clause; the review of the first slice found that a file query missed five live records of this repository, and the rule was corrected before any commit.

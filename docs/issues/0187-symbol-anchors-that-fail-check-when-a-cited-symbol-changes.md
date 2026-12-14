@@ -6,7 +6,7 @@ status: closed
 timestamp: 2026-12-14T03:34:48Z
 ---
 
-## 0178. Symbol anchors that fail check when a cited symbol changes
+## 0187. Symbol anchors that fail check when a cited symbol changes
 
 ## Context
 

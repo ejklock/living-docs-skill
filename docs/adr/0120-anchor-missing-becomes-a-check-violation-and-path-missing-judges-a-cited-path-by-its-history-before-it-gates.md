@@ -35,7 +35,7 @@ Rejected alternatives:
 - **Gate `path-missing` on views, domain records and the constitution only** (the advisor's proposal). It leaves ADRs, now living records, without a gate.
 - **Promote `path-missing` now with no filter.** About half of the consumer's findings are patterns, planned or generated paths; a gate that fails on them gets bypassed.
 - **A per-kind switch in each project.** Rejected in ADR 0095.
-- **Judge the path at the commit that last changed the record.** This was the first form of the rule. Any later edit of the record moves that commit past the removal, and the path then counts as never having existed: over five bundles it hid 302 citations against 193 reported ([issue 0179](../issues/0179-path-missing-misses-a-cited-path-that-left-before-the-record-s-latest-edit.md)).
+- **Judge the path at the commit that last changed the record.** This was the first form of the rule. Any later edit of the record moves that commit past the removal, and the path then counts as never having existed: over five bundles it hid 302 citations against 193 reported ([issue 0186](../issues/0186-path-missing-misses-a-cited-path-that-left-before-the-record-s-latest-edit.md)).
 - **Judge the path at any commit of the record that held the citation.** It also reports a path cited as a plan, created and removed later; it costs more history reads per record and was not measured.
 - **Report any cited path that the repository ever tracked.** It needs no record history, and it reports a record written after the removal that names the removed path on purpose.
 

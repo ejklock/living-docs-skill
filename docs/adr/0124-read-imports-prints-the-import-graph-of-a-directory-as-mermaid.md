@@ -11,7 +11,7 @@ timestamp: 2026-12-14T06:19:02Z
 
 ## Context
 
-[ADR 0122](0122-the-binary-links-the-ael-ast-crate-to-extract-a-repository-s-import-graph.md) links the `ael-ast` crate into the binary as the source of a repository's file-to-file import graph. Nothing yet turns that graph into text a view can hold. `manage view --splice` already writes Mermaid text from standard input into a view's stamped region ([ADR 0101](0101-generated-view-regions-carry-a-hash-of-their-inputs-stamped-by-manage-view-splice-and-checked-for-staleness.md)), so what is missing is a command that prints the text. [Issue 0181](../issues/0181-generate-a-module-view-from-the-import-graph-with-a-ready-made-extractor.md) carries the work.
+[ADR 0122](0122-the-binary-links-the-ael-ast-crate-to-extract-a-repository-s-import-graph.md) links the `ael-ast` crate into the binary as the source of a repository's file-to-file import graph. Nothing yet turns that graph into text a view can hold. `manage view --splice` already writes Mermaid text from standard input into a view's stamped region ([ADR 0101](0101-generated-view-regions-carry-a-hash-of-their-inputs-stamped-by-manage-view-splice-and-checked-for-staleness.md)), so what is missing is a command that prints the text. [Issue 0184](../issues/0184-generate-a-module-view-from-the-import-graph-with-a-ready-made-extractor.md) carries the work.
 
 Three facts shape the command. A graph with one node per file is unreadable past a few dozen files, and `living-docs-core` alone has about 420. The crate follows re-exports: when one file imports a name that a second file only re-exports from a third, it answers both targets. And the crate classifies a file as test code by its path (a `test`, `tests`, `bench` or `benches` directory, or a file stem such as `test_x`, `x_test`, `x.test` or `x.spec`), which leaves out this repository's own conventions: a sibling file named `tests.rs`, and a file whose stem ends in `_tests`, such as `scope_tests.rs`.
 
@@ -51,7 +51,7 @@ Rejected alternatives:
 - A change of the default depth, or of which edges are drawn, makes every stamped view stale until it is regenerated.
 
 **Follow-ups:**
-- None beyond issue 0181.
+- None beyond issue 0184.
 
 ## Verification
 
