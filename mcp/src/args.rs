@@ -115,6 +115,13 @@ pub struct SetArgs {
 pub enum ReadArgs {
     Records(RecordsArgs),
     Guide(GuideArgs),
+    Imports(ImportsArgs),
+}
+
+/// The directory to read and how many path segments below it a node keeps.
+pub struct ImportsArgs {
+    pub dir: String,
+    pub depth: usize,
 }
 
 pub struct GuideArgs {
@@ -130,6 +137,7 @@ pub struct RecordsArgs {
     pub all: bool,
     pub links_to: Option<String>,
     pub impact: Option<String>,
+    pub cites: Option<String>,
 }
 
 /// A manage call after validation: the operation and its parameters.

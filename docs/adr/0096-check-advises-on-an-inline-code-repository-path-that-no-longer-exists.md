@@ -19,7 +19,7 @@ The filesystem store is rooted at the bundle ([ADR 0073](0073-the-filesystem-sto
 
 ## Decision
 
-> Amended by [ADR 0120](0120-anchor-missing-becomes-a-check-violation-and-path-missing-judges-a-cited-path-by-its-history-before-it-gates.md) (2026-11-29): `path-missing` reports a path only when it existed at the record's last commit and is gone now, and resolves a package-root-relative path by suffix.
+> Amended by [ADR 0120](0120-anchor-missing-becomes-a-check-violation-and-path-missing-judges-a-cited-path-by-its-history-before-it-gates.md) (2026-11-29): `path-missing` reports a path only when it existed at the commit where the citation entered the record and is gone now, and resolves a package-root-relative path by suffix.
 
 We will have `check` report a `path-missing` advisory for a live record that names, in inline code outside a fenced block, a repository-relative path that does not exist.
 

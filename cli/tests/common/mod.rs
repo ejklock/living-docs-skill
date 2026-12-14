@@ -1,10 +1,12 @@
 #![allow(dead_code)]
 
 pub mod decision_prompt;
+pub mod git_history;
 pub mod legacy_supersede;
 pub mod mcp_session;
 pub mod parity;
 pub mod parity_bundles;
+pub mod regen_views;
 pub mod retired_bundle;
 
 pub use legacy_supersede::link_superseded;

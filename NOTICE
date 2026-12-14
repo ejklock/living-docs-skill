@@ -19,3 +19,11 @@ an LLM (`gemini-flash-latest`) to generate directory descriptions, was
 intentionally omitted. `living-docs` is deterministic by construction — see
 ADR 0001 (docs/adr/0001-living-docs-cli.md) — and contains no LLM call of
 any kind.
+
+This product links the `ael-ast` crate, used to extract a repository's
+import graph:
+
+    ael-ast, from the AEL project
+    https://github.com/0xff-ai/ael
+    Licensed under the Apache License, Version 2.0
+    https://www.apache.org/licenses/LICENSE-2.0

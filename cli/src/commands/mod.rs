@@ -5,6 +5,7 @@ pub(crate) mod completions;
 pub(crate) mod fmt;
 pub(crate) mod guide;
 pub(crate) mod html;
+pub(crate) mod imports;
 pub(crate) mod index;
 pub(crate) mod install;
 pub(crate) mod mcp;

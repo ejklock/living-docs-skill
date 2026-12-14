@@ -23,7 +23,7 @@ pub enum GlobReach {
 }
 
 /// What a path cited by a record was, read from the repository's history at the
-/// commit that last changed the record, as
+/// commit where the record first named it, as
 /// [`DocStore::cited_path_at_record_commit`] reports it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CitedPathHistory {
@@ -82,12 +82,17 @@ pub trait DocStore {
     }
 
     /// What `cited`, a repository path as a record at `record` writes it, was
-    /// at the commit that last changed `record`. `None` means no history: no
-    /// repository root is known, the record is not committed, the repository
-    /// is a shallow clone (its oldest commit stands in for history it lacks),
-    /// or git cannot be read; the caller then falls back to today's existence
-    /// check. Renaming or renumbering the record starts its history afresh
-    /// (renames are not followed). The default knows no history.
+    /// at the commit where the record first named it: the earliest commit of
+    /// `record` whose text holds `cited` as a literal substring, so a longer
+    /// path that holds `cited` counts, and a later edit of the record never
+    /// moves it. A citation that no commit of a committed record holds yet
+    /// entered the record after its last commit, so it answers
+    /// [`CitedPathHistory::Absent`]. `None` means no history: no repository
+    /// root is known, the record has no commit, the repository is a shallow
+    /// clone (its oldest commit stands in for history it lacks), or git cannot
+    /// be read; the caller then falls back to today's existence check.
+    /// Renaming or renumbering the record starts its history afresh (renames
+    /// are not followed). The default knows no history.
     fn cited_path_at_record_commit(&self, record: &Path, cited: &str) -> Option<CitedPathHistory> {
         let _ = (record, cited);
         None

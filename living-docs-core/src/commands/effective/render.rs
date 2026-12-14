@@ -58,6 +58,9 @@ fn index_line(view: &View) -> String {
     if let Some(distance) = view.distance {
         line.push_str(&format!(" [distance {distance}]"));
     }
+    if let Some(cites) = &view.cites {
+        line.push_str(&format!(" [cites {}]", cites.join(", ")));
+    }
     line
 }
 
@@ -68,6 +71,9 @@ fn full_block(view: &View) -> String {
     }
     if let Some(distance) = view.distance {
         header.push_str(&format!("\n_distance {distance}_"));
+    }
+    if let Some(cites) = &view.cites {
+        header.push_str(&format!("\n_cites {}_", cites.join(", ")));
     }
     format!("{}\n\n{}", header, view.body.trim_end())
 }

@@ -1,0 +1,16 @@
+[package]
+name = "import-graph"
+version = "0.1.0"
+edition = "2021"
+description = "ImportGraph adapter over the ael-ast crate: a repository's file-to-file import edges."
+
+[lib]
+name = "import_graph"
+path = "src/lib.rs"
+
+[dependencies]
+ael-ast = "=0.3.0-alpha.0"
+living-docs-core = { path = "../living-docs-core" }
+
+[lints]
+workspace = true

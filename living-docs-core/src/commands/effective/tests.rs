@@ -2,6 +2,7 @@ use super::*;
 use crate::test_support::MapStore;
 use std::collections::BTreeMap;
 
+mod cites;
 mod dependents;
 mod dependents_query;
 mod lineage;
@@ -22,6 +23,7 @@ fn options(topic: Option<&str>, full: bool) -> Options {
         contract: false,
         all: false,
         dependents: None,
+        cites: None,
     }
 }
 

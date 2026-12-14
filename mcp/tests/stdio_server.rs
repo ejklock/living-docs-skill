@@ -22,6 +22,8 @@ mod export_view;
 mod flat_schema;
 #[path = "stdio_server/guide.rs"]
 mod guide;
+#[path = "stdio_server/imports.rs"]
+mod imports;
 #[path = "stdio_server/legacy_subscriptions.rs"]
 mod legacy_subscriptions;
 #[path = "stdio_server/missing_bundle.rs"]

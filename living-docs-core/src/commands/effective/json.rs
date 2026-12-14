@@ -15,6 +15,8 @@ struct RecordJson {
     body: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     distance: Option<usize>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    cites: Option<Vec<String>>,
 }
 
 #[derive(Serialize)]
@@ -34,6 +36,7 @@ pub(super) fn json_of(withheld: usize, views: Vec<View>, options: &Options) -> S
             lineage: view.lineage,
             body: (options.full || options.contract).then_some(view.body),
             distance: view.distance,
+            cites: view.cites,
         })
         .collect();
     serde_json::to_string(&EffectiveJson { withheld, records })

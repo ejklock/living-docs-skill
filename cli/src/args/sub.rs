@@ -72,14 +72,29 @@ pub(crate) struct CheckArgs {
     pub(crate) advisories: bool,
 }
 
-/// The `read` verb's operations: the in-force record view and the embedded
-/// skill corpus.
+/// The `read` verb's operations: the in-force record view, the embedded skill
+/// corpus and the import graph of a directory.
 #[derive(Subcommand)]
 pub(crate) enum ReadCmd {
     #[command(about = help::RECORDS_ABOUT, long_about = None, after_help = help::with_exit_codes(help::RECORDS_EXAMPLES))]
     Records(ReadArgs),
     #[command(about = help::GUIDE_ABOUT, long_about = None, after_help = help::with_exit_codes(help::GUIDE_EXAMPLES))]
     Guide(GuideArgs),
+    #[command(about = help::IMPORTS_ABOUT, long_about = None, after_help = help::with_exit_codes(help::IMPORTS_EXAMPLES))]
+    Imports {
+        /// The directory to read, as a path from the repository root (`.` for
+        /// the whole repository). Nodes are the directories and files below
+        /// it, grouped to `--depth`; an import of a file outside it is not
+        /// drawn. Piped into `manage view --splice`, pass `--plain` so the
+        /// text is Mermaid and not JSON.
+        #[arg(value_name = "DIR")]
+        dir: String,
+        /// How many path segments below DIR a node keeps: `check.rs` and
+        /// everything under `check/` are one node at 1, `check/path` is a node
+        /// at 2. Must be at least 1.
+        #[arg(long, value_name = "N", default_value_t = 1)]
+        depth: usize,
+    },
 }
 
 /// Arguments for `read records`, factored into their own `Args` struct so the
@@ -100,7 +115,8 @@ pub(crate) struct ReadArgs {
     #[arg(long, conflicts_with = "full")]
     pub(crate) contract: bool,
     /// Include the retired records (superseded, deprecated, closed, done)
-    /// the view withholds by default, `--links-to` and `--impact` included.
+    /// the view withholds by default, `--links-to`, `--impact` and `--cites`
+    /// included.
     #[arg(long)]
     pub(crate) all: bool,
     /// Print only the live records whose body links the named record
@@ -113,6 +129,15 @@ pub(crate) struct ReadArgs {
     /// link), nearest first.
     #[arg(long, value_name = "TYPE/NNNN", conflicts_with = "topic")]
     pub(crate) impact: Option<String>,
+    /// Print only the live records that cite the repository path in inline
+    /// code, each with the citations that matched. A file matches a record
+    /// citing it in full or from a package root (`src/x.ts` for
+    /// `pkg/src/x.ts`) or citing a directory above it (`src/`); a directory
+    /// matches the records citing it or any path below it. A citation that
+    /// is a pattern (`NNNN`, `*`, `...`) matches nothing. Run it before
+    /// editing a file.
+    #[arg(long, value_name = "PATH", conflicts_with_all = ["topic", "links_to", "impact"])]
+    pub(crate) cites: Option<String>,
 }
 
 /// Arguments for `read guide`.

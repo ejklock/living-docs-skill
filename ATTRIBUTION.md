@@ -18,6 +18,12 @@ The OKF spec is vendored **verbatim** so the format rules are usable offline and
 diffable in version control. It is not authored here and is not covered by this
 repository's MIT license.
 
+## Linked third-party code
+
+| Crate | Source | Upstream license | Used for |
+|---|---|---|---|
+| `ael-ast` 0.3.0-alpha.0 | The syntax crate of the AEL project, [0xff-ai/ael](https://github.com/0xff-ai/ael), published on crates.io | Apache-2.0 | Extracting a repository's import graph: it parses the code and resolves each import to a file of the repository. Linked into the binary as a Cargo dependency, version pinned exactly; no source of it is vendored here. |
+
 ## Methods this work composes (credit, not ownership)
 
 - **"Living Documentation"** — Cyrille Martraire, *Living Documentation: continuous knowledge sharing by design* (Addison-Wesley, 2019). The name and methodology.

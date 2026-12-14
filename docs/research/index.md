@@ -11,3 +11,4 @@ spawns implementation slices.
 * [0005 — Engineering documentation in AI-assisted development: living architecture, domain language and rules, decision capture, issue waves and a local HTML view](0005-engineering-documentation-in-ai-assisted-development-living-architecture-domain-language-and-rules-decision-capture-issue-waves-and-a-local-html-view.md) - Draft
 * [0006 — How decision-drift catch rates are measured](0006-how-decision-drift-catch-rates-are-measured.md) - Draft
 * [0007 — Doc drift a living-docs bundle accumulated without a failing gate](0007-doc-drift-a-living-docs-bundle-accumulated-without-a-failing-gate.md) - Draft
+* [0008 — Ready-made tools that give an import graph or an AST for generated views and record-to-code links](0008-ready-made-tools-that-give-an-import-graph-or-an-ast-for-generated-views-and-record-to-code-links.md) - Draft

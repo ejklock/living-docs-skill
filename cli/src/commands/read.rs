@@ -5,31 +5,20 @@
 use crate::args::ReadArgs;
 use crate::output::{write_stdout_bytes, OutputMode};
 use crate::store::build_store;
-use living_docs_core::commands::effective::{self, empty_topic_note, Options, Reading};
+use living_docs_core::commands::effective::{self, empty_topic_note, Cites, Options, Reading};
+use living_docs_core::store::DocStore;
 use serde_json::Value;
 use std::path::Path;
 use std::process::ExitCode;
 
 pub(crate) fn run_read(docs_dir: &Path, args: ReadArgs, mode: OutputMode, quiet: bool) -> ExitCode {
     let store = build_store(docs_dir);
-    let dependents = match effective::resolve_dependents(
-        store.as_ref(),
-        docs_dir,
-        args.links_to.as_deref(),
-        args.impact.as_deref(),
-    ) {
-        Ok(dependents) => dependents,
+    let options = match options_of(store.as_ref(), docs_dir, args) {
+        Ok(options) => options,
         Err(message) => {
             eprintln!("living-docs read records: {message}");
             return ExitCode::from(2);
         }
-    };
-    let options = Options {
-        topic: args.topic,
-        full: args.full,
-        contract: args.contract,
-        all: args.all,
-        dependents,
     };
     let reading = effective::read(store.as_ref(), docs_dir, &options, mode.is_json());
     match options.topic.as_deref().filter(|_| reading.matched == 0) {
@@ -40,6 +29,30 @@ pub(crate) fn run_read(docs_dir: &Path, args: ReadArgs, mode: OutputMode, quiet:
         None => write_stdout_bytes(reading.output.as_bytes()),
     }
     ExitCode::SUCCESS
+}
+
+/// The read's options from the command line, the `--links-to`, `--impact`
+/// and `--cites` arguments resolved.
+///
+/// # Errors
+/// The message naming a reference that resolves to no record, or the reason a
+/// `--cites` path is refused.
+fn options_of(store: &dyn DocStore, docs_dir: &Path, args: ReadArgs) -> Result<Options, String> {
+    let dependents = effective::resolve_dependents(
+        store,
+        docs_dir,
+        args.links_to.as_deref(),
+        args.impact.as_deref(),
+    )?;
+    let cites = args.cites.as_deref().map(Cites::parse).transpose();
+    Ok(Options {
+        topic: args.topic,
+        full: args.full,
+        contract: args.contract,
+        all: args.all,
+        dependents,
+        cites: cites.map_err(|reason| format!("--cites: {reason}"))?,
+    })
 }
 
 /// Prints an empty topic answer: stdout as usual, with `in_force` and `note`

@@ -4,7 +4,7 @@
 use crate::common::{connect, Era, Scratch};
 
 const INSTRUCTIONS_CEILING: usize = 600;
-const TOOLS_LIST_CEILING: usize = 6_517;
+const TOOLS_LIST_CEILING: usize = 6_710;
 
 /// The instructions with the served bundle's own path left off, the same
 /// guidance bytes on every host: the ceiling holds what the server says, and
@@ -73,6 +73,16 @@ async fn the_budget_refuses_guidance_beyond_the_ceiling() {
             sent.len()
         );
     }
+}
+
+#[tokio::test]
+async fn the_read_tool_description_names_the_imports_operation() {
+    let scratch = Scratch::new();
+    let client = connect(&scratch.bundle(), Era::Initialize).await;
+    let tools = client.list_all_tools().await.expect("tools/list");
+    let read = tools.iter().find(|tool| tool.name == "read").expect("read");
+    let description = read.description.as_deref().expect("a description");
+    assert!(description.contains("`imports`"), "{description}");
 }
 
 #[tokio::test]

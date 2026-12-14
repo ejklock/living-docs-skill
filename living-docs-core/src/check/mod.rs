@@ -28,6 +28,7 @@ mod liveness;
 mod mermaid;
 mod moved_source;
 mod path_missing;
+pub(crate) use path_missing::candidate_paths;
 mod placeholder;
 mod read_once;
 mod records;

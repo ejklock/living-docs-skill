@@ -1,79 +1,18 @@
 //! The `path-missing` advisory judged by git history: a cited path is
-//! reported only when it existed at the commit that last changed the record
-//! and does not exist now; a path written relative to a package root resolves
-//! by a unique suffix match at that commit; without history the advisory falls
-//! back to today's existence check and says so.
+//! reported only when it existed at the commit where the record first named
+//! it and does not exist now, however often the record was edited since; a
+//! path written relative to a package root resolves by a unique suffix match
+//! at that commit; without history the advisory falls back to today's
+//! existence check and says so.
 
-use serde_json::Value;
 use std::fs;
-use std::path::Path;
-use std::process::Command;
 
 mod common;
-use common::{living_docs, write};
-
-fn adr(body: &str) -> String {
-    format!(
-        "---\ntype: ADR\ntitle: X\ndescription: A record.\nowner: a@b.c\nstatus: Accepted\ntimestamp: 2026-11-20T10:00:00Z\n---\n\n# 0001. X\n\n{body}\n\n## Context\n\nc.\n\n## Decision\n\nd.\n\n## Consequences\n\nq.\n"
-    )
-}
-
-fn git(root: &Path, args: &[&str]) {
-    let output = Command::new("git")
-        .arg("-C")
-        .arg(root)
-        .args(["-c", "user.name=t", "-c", "user.email=t@t.t"])
-        .args(["-c", "commit.gpgsign=false"])
-        .args(args)
-        .output()
-        .expect("git runs");
-    assert!(output.status.success(), "git {args:?}: {output:?}");
-}
-
-fn commit_all(root: &Path, message: &str) {
-    git(root, &["add", "-A"]);
-    git(root, &["commit", "-q", "-m", message]);
-}
-
-/// A scratch git repository whose `docs` bundle holds one ADR citing `body`,
-/// with `files` tracked beside it, all committed together.
-fn committed(label: &str, files: &[&str], body: &str) -> common::Scratch {
-    let bundle = common::temp_bundle("path-missing-history", label);
-    let root = bundle.parent().unwrap().to_path_buf();
-    git(&root, &["init", "-q"]);
-    for file in files {
-        write(&root, file, "x");
-    }
-    write(&bundle, "index.md", "# Index\n\n- [adr](adr/index.md)\n");
-    write(&bundle, "adr/0001-x.md", &adr(body));
-    common::index_bundle(&bundle);
-    commit_all(&root, "add");
-    bundle
-}
-
-fn delete_and_commit(bundle: &Path, file: &str) {
-    let root = bundle.parent().unwrap();
-    let path = root.join(file);
-    fs::remove_file(&path).unwrap();
-    let _ = fs::remove_dir(path.parent().unwrap());
-    commit_all(root, "delete");
-}
-
-fn findings(bundle: &Path) -> Vec<String> {
-    let output = living_docs()
-        .args(["check", "--json", "--advisories", "--"])
-        .arg(bundle)
-        .output()
-        .expect("failed to run living-docs check");
-    let json: Value = serde_json::from_slice(&output.stdout).expect("check --json prints JSON");
-    json["advisories"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .filter(|a| a["kind"] == "path-missing")
-        .map(|a| a["message"].as_str().unwrap().to_owned())
-        .collect()
-}
+use common::git_history::{
+    adr, assert_advised, citing_gone, commit_all, committed, delete_and_commit, edit_record,
+    findings, git,
+};
+use common::write;
 
 #[test]
 fn history_a_path_deleted_after_the_record_was_committed_is_advised() {
@@ -85,6 +24,71 @@ fn history_a_path_deleted_after_the_record_was_committed_is_advised() {
     assert_eq!(found.len(), 1, "{found:?}");
     assert!(found[0].contains("`src/gone.rs`"), "{found:?}");
     assert!(!found[0].contains("unavailable"), "{found:?}");
+}
+
+#[test]
+fn later_edit_of_another_line_keeps_a_deleted_path_advised() {
+    let bundle = citing_gone("edit-other");
+    delete_and_commit(&bundle, "src/gone.rs");
+    edit_record(&bundle, "## Context\n\nc.", "## Context\n\nchanged.");
+    assert_advised(&bundle, "src/gone.rs");
+}
+
+#[test]
+fn later_edit_rewriting_the_citing_line_keeps_a_deleted_path_advised() {
+    let bundle = citing_gone("edit-line");
+    delete_and_commit(&bundle, "src/gone.rs");
+    edit_record(&bundle, "See `src/gone.rs`.", "Read `src/gone.rs` first.");
+    assert_advised(&bundle, "src/gone.rs");
+}
+
+#[test]
+fn later_edit_twice_keeps_a_deleted_path_advised() {
+    let bundle = citing_gone("edit-twice");
+    edit_record(&bundle, "## Context\n\nc.", "## Context\n\none.");
+    delete_and_commit(&bundle, "src/gone.rs");
+    edit_record(&bundle, "## Context\n\none.", "## Context\n\ntwo.");
+    assert_advised(&bundle, "src/gone.rs");
+}
+
+#[test]
+fn later_edit_after_a_citation_added_in_the_second_commit_is_advised() {
+    let bundle = committed("edit-second", &["src/lib.rs", "src/gone.rs"], "nothing");
+    edit_record(&bundle, "nothing", "See `src/gone.rs`.");
+    delete_and_commit(&bundle, "src/gone.rs");
+    edit_record(&bundle, "## Context\n\nc.", "## Context\n\nchanged.");
+    assert_advised(&bundle, "src/gone.rs");
+}
+
+#[test]
+fn history_a_path_deleted_before_the_citation_was_written_is_not_advised() {
+    let bundle = committed("cited-after", &["src/lib.rs", "src/gone.rs"], "nothing");
+    delete_and_commit(&bundle, "src/gone.rs");
+    edit_record(&bundle, "nothing", "See `src/gone.rs`.");
+    let found = findings(&bundle);
+    assert!(found.is_empty(), "{found:?}");
+}
+
+#[test]
+fn literal_path_with_option_or_pattern_characters_deleted_since_is_advised() {
+    let odd = "src/-odd/a+b~c.rs";
+    let bundle = committed(
+        "odd-advised",
+        &["src/lib.rs", odd],
+        "See `src/-odd/a+b~c.rs`.",
+    );
+    delete_and_commit(&bundle, odd);
+    assert_advised(&bundle, odd);
+}
+
+#[test]
+fn literal_path_with_option_or_pattern_characters_cited_after_deletion_is_not_advised() {
+    let odd = "src/-odd/a+b~c.rs";
+    let bundle = committed("odd-not-advised", &["src/lib.rs", odd], "nothing");
+    delete_and_commit(&bundle, odd);
+    edit_record(&bundle, "nothing", "See `src/-odd/a+b~c.rs`.");
+    let found = findings(&bundle);
+    assert!(found.is_empty(), "{found:?}");
 }
 
 #[test]

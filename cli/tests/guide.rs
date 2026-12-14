@@ -3,15 +3,9 @@
 //! command and `--topic` flag. JSON-shape coverage lives
 //! in `cli/tests/guide_json.rs`, split out to stay under the file-size cap.
 
-use std::process::{Command, Output};
-
-fn living_docs() -> Command {
-    Command::new(env!("CARGO_BIN_EXE_living-docs"))
-}
-
-fn stdout_of(output: &Output) -> String {
-    String::from_utf8_lossy(&output.stdout).to_string()
-}
+mod common;
+use common::{living_docs, stdout_of};
+use std::process::Output;
 
 fn stderr_of(output: &Output) -> String {
     String::from_utf8_lossy(&output.stderr).to_string()
@@ -26,10 +20,7 @@ fn run_guide(args: &[&str]) -> Output {
 }
 
 fn run_root(args: &[&str]) -> Output {
-    living_docs()
-        .args(args)
-        .output()
-        .expect("failed to run living-docs")
+    living_docs().args(args).output().unwrap()
 }
 
 #[test]
@@ -294,4 +285,15 @@ fn delegated_exploration_topic_prints_the_return_shape_and_the_limits() {
             "missing {phrase:?}; got:\n{stdout}"
         );
     }
+}
+
+#[test]
+fn architecture_diagrams_topic_names_the_import_graph_command_and_no_other_extractor() {
+    let output = run_guide(&["architecture-diagrams", "--plain"]);
+    let stdout = stdout_of(&output);
+    assert_eq!(output.status.code(), Some(0), "{}", stderr_of(&output));
+    for phrase in ["read imports", "--plain"] {
+        assert!(stdout.contains(phrase), "missing {phrase:?}");
+    }
+    assert!(!stdout.contains("The `living-docs` binary runs no extractor"));
 }
