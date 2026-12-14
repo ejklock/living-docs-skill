@@ -19,7 +19,7 @@ timestamp: 2026-07-16T00:00:00Z
 **In scope:**
 
 - The hexagonal `living-docs-core` (domain plus the `DocStore` port) in a Cargo workspace, with `cli` as a thin front over the `fs-store` adapter. — ADR 0002, 0033
-- Four verbs over the `.md` tree, `write` (`new`, `set`, `supersede`), `read` (`records`, `guide`), `manage` (`index`, `fmt`, `html`, `install`, `uninstall`, `completions`) and `check`, plus `mcp`, which serves the same four as tools over stdio and the skills over the MCP skills extension. — ADR 0001, 0059, 0076, 0078, 0110
+- Four verbs over the `.md` tree, `write` (`new`, `set`, `supersede`), `read` (`records`, `guide`, `imports`), `manage` (`index`, `fmt`, `html`, `install`, `uninstall`, `completions`) and `check`, plus `mcp`, which serves the same four as tools over stdio and the skills over the MCP skills extension. — ADR 0001, 0059, 0076, 0078, 0110, 0124
 - The record taxonomy as one registry: ADR, issue, research, constitution, an optional PRD, architecture views, and domain records (terms and business rules in `docs/context/`, nested in folders by bounded context). — ADR 0026, 0057, 0099
 - The skill corpus served from the binary, with slim harness stubs. — ADR 0014, 0017
 - A local, read-only, multi-page HTML render of the bundle (`manage html`) into a folder that opens from disk in any browser, with diagrams drawn as SVG at generation by the same `merman` core `check` uses and no script fetched from the network; never served and never published. — ADR 0115, 0116

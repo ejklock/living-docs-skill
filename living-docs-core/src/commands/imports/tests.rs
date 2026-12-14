@@ -161,18 +161,36 @@ fn a_view_is_empty_only_when_no_file_lies_below_the_directory() {
     assert!(!query.group(&files(&["src/x.rs"]), &[]).is_empty());
 }
 
-/// Proves: the view holds the root, the depth, the sorted nodes and the
-/// sorted edges as data.
+/// Proves: the view holds the root, the depth, the sorted nodes, the sorted
+/// edges and the Mermaid text as data.
 #[test]
-fn the_view_serializes_the_root_the_depth_the_nodes_and_the_edges() {
+fn the_view_serializes_the_root_the_depth_the_nodes_the_edges_and_the_mermaid_text() {
     let query = ImportsQuery::new("./src/", 1).expect("a valid query");
     let view = query.group(
         &files(&["src/b.rs", "src/a.rs"]),
         &edges(&[("src/b.rs", "src/a.rs")]),
     );
     let json = serde_json::to_string(&view).expect("serialize the view");
-    let expected = "{\"root\":\"src\",\"depth\":1,\"nodes\":[\"a\",\"b\"],\"edges\":[{\"from\":\"b\",\"to\":\"a\"}]}";
+    let expected = "{\"root\":\"src\",\"depth\":1,\"nodes\":[\"a\",\"b\"],\"edges\":[{\"from\":\"b\",\"to\":\"a\"}],\"mermaid\":\"graph TD\\n  a\\n  b\\n  b --> a\\n\"}";
     assert_eq!(json, expected);
+}
+
+/// Proves: the serialized `mermaid` is the text the view renders, for a node
+/// that cannot stand bare and for the empty graph.
+#[test]
+fn the_serialized_mermaid_text_is_the_rendered_text() {
+    let query = ImportsQuery::new("src", 1).expect("a valid query");
+    let keyword = query.group(
+        &files(&["src/interpolate.rs", "src/a.rs"]),
+        &edges(&[("src/a.rs", "src/interpolate.rs")]),
+    );
+    let empty = query.group(&[], &[]);
+    for view in [&keyword, &empty] {
+        let json = serde_json::to_value(view).expect("serialize the view");
+        assert_eq!(json["mermaid"], view.mermaid());
+    }
+    assert!(keyword.mermaid().contains("[\"interpolate\"]"));
+    assert_eq!(empty.mermaid(), "graph TD\n");
 }
 
 /// Proves: `./src/` reads as `src` and `.` stays the repository root.

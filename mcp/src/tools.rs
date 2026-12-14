@@ -1,15 +1,17 @@
+mod read;
+
 use crate::args::{
-    CheckArgs, FmtArgs, GuideArgs, IndexArgs, ManageArgs, ManageCall, NewArgs, ReadArgs, ReadCall,
-    RecordsArgs, SetArgs, ViewArgs, WriteArgs, WriteCall,
+    CheckArgs, FmtArgs, IndexArgs, ManageArgs, ManageCall, NewArgs, ReadArgs, ReadCall, SetArgs,
+    ViewArgs, WriteArgs, WriteCall,
 };
 use crate::{export_view, BundleServer};
 use fs_store::{git, FsStore};
 use living_docs_core::check;
-use living_docs_core::commands::effective::{self, Cites, Dependents};
+use living_docs_core::commands::effective;
 use living_docs_core::commands::fmt::{self, Outcome as FmtOutcome, Seeds};
 use living_docs_core::commands::index::Indexed;
 use living_docs_core::commands::{index, missing_bundle, new, set, splice};
-use living_docs_core::guide;
+use read::run_read;
 use rmcp::handler::server::wrapper::Parameters;
 use rmcp::model::{CallToolResult, ContentBlock};
 use rmcp::{tool, tool_router};
@@ -130,80 +132,6 @@ fn run_write(docs_dir: &Path, args: &WriteArgs) -> Written {
     }
 }
 
-/// The refusal for parameters of a records call that exclude one another.
-fn conflict_of(args: &RecordsArgs) -> Option<&'static str> {
-    let depends = args.links_to.is_some() || args.impact.is_some();
-    if args.cites.is_some() && (args.topic.is_some() || depends) {
-        return Some("cites, topic, links_to and impact exclude one another");
-    }
-    let conflicts = [args.topic.is_some() && depends, args.full && args.contract];
-    conflicts
-        .contains(&true)
-        .then_some("topic, links_to and impact exclude one another, as do full and contract")
-}
-
-/// The path of a records call's `cites`, parsed by the core.
-fn cites_of(args: &RecordsArgs) -> Result<Option<Cites>, String> {
-    let parsed = args.cites.as_deref().map(Cites::parse).transpose();
-    parsed.map_err(|reason| format!("cites: {reason}"))
-}
-
-fn dependents_of(docs_dir: &Path, args: &RecordsArgs) -> Result<Option<Dependents>, String> {
-    effective::resolve_dependents(
-        &store(docs_dir),
-        docs_dir,
-        args.links_to.as_deref(),
-        args.impact.as_deref(),
-    )
-}
-
-fn rendered_guide(args: &GuideArgs) -> Result<String, String> {
-    if args.list {
-        if args.skill.is_some() || args.topic.is_some() {
-            return Err("list excludes skill and topic".to_string());
-        }
-        return guide::list_json();
-    }
-    let skill = args.skill.as_deref().unwrap_or(guide::DEFAULT_SKILL);
-    match args.topic.as_deref() {
-        Some(topic) => guide::topic_json(skill, topic),
-        None => guide::body_json(skill),
-    }
-}
-
-fn run_guide(args: &GuideArgs) -> Answer {
-    let rendered = rendered_guide(args)?;
-    serde_json::from_str(&rendered).map_err(|error| error.to_string())
-}
-
-fn run_read(docs_dir: &Path, args: &ReadArgs) -> Answer {
-    let args = match args {
-        ReadArgs::Records(args) => args,
-        ReadArgs::Guide(args) => return run_guide(args),
-    };
-    if let Some(conflict) = conflict_of(args) {
-        return Err(conflict.to_string());
-    }
-    let options = effective::Options {
-        topic: args.topic.clone(),
-        full: args.full,
-        contract: args.contract,
-        all: args.all,
-        dependents: dependents_of(docs_dir, args)?,
-        cites: cites_of(args)?,
-    };
-    let reading = effective::read(&store(docs_dir), docs_dir, &options, true);
-    let mut answer: Value = serde_json::from_str(&reading.output).map_err(|e| e.to_string())?;
-    if let (Some(topic), 0, Value::Object(fields)) =
-        (options.topic.as_deref(), reading.matched, &mut answer)
-    {
-        let note = effective::empty_topic_note(reading.in_force, topic, docs_dir);
-        fields.insert("in_force".to_string(), reading.in_force.into());
-        fields.insert("note".to_string(), note.into());
-    }
-    Ok(answer)
-}
-
 fn run_view(docs_dir: &Path, args: &ViewArgs) -> Written {
     let request = splice::Request {
         view: &args.view,
@@ -265,7 +193,7 @@ impl BundleServer {
 
     #[tool(
         name = "read",
-        description = "Read the bundle. operation `records` returns the in-force records, filtered by `topic`, by `links_to` / `impact` for the records that depend on one, or by `cites` for those citing a path; `guide` reads the authoring guide: `list` the skills and topics, or a `skill`'s SKILL.md (default living-docs), or one `topic` of it."
+        description = "Read the bundle. operation `records` returns the in-force records, filtered by `topic`, `links_to` / `impact` or `cites`; `guide` reads the authoring guide: `list`, a `skill`'s SKILL.md or one `topic`; `imports` returns the import graph of a `dir`, its `mermaid` text for `manage` view."
     )]
     pub(crate) fn read(&self, Parameters(call): Parameters<ReadCall>) -> CallToolResult {
         let args = ReadArgs::try_from(call);

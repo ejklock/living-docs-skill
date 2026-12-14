@@ -5,7 +5,8 @@
 
 use crate::imports::ImportEdge;
 use merman_core::{MermaidEngine, ParseOptions};
-use serde::Serialize;
+use serde::ser::SerializeStruct;
+use serde::{Serialize, Serializer};
 use std::collections::BTreeSet;
 use std::error::Error;
 use std::fmt;
@@ -59,13 +60,26 @@ pub struct NodeEdge {
 }
 
 /// The grouped graph: the directory read, the depth, and the sorted nodes and
-/// edges.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+/// edges. Serialized, it also carries the Mermaid text [`ImportView::mermaid`]
+/// renders, in a `mermaid` field after the edges.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ImportView {
     root: String,
     depth: usize,
     nodes: Vec<String>,
     edges: Vec<NodeEdge>,
+}
+
+impl Serialize for ImportView {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        let mut view = serializer.serialize_struct("ImportView", 5)?;
+        view.serialize_field("root", &self.root)?;
+        view.serialize_field("depth", &self.depth)?;
+        view.serialize_field("nodes", &self.nodes)?;
+        view.serialize_field("edges", &self.edges)?;
+        view.serialize_field("mermaid", &self.mermaid())?;
+        view.end()
+    }
 }
 
 impl ImportsQuery {

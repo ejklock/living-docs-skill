@@ -2332,6 +2332,7 @@ name = "living-docs-mcp"
 version = "0.38.0"
 dependencies = [
  "fs-store",
+ "import-graph",
  "living-docs-core",
  "notify-debouncer-mini",
  "percent-encoding",

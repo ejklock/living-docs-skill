@@ -7,7 +7,7 @@ use std::fs;
 
 const OPERATIONS: [(&str, &[&str]); 3] = [
     ("write", &["new", "set"]),
-    ("read", &["records", "guide"]),
+    ("read", &["records", "guide", "imports"]),
     ("manage", &["index", "fmt", "view", "export_view"]),
 ];
 
@@ -21,7 +21,7 @@ type Case = (
     &'static str,
 );
 
-const CASES: [Case; 8] = [
+const CASES: [Case; 9] = [
     (
         "write",
         "new",
@@ -38,6 +38,7 @@ const CASES: [Case; 8] = [
     ),
     ("read", "records", "{}", &[], "skill"),
     ("read", "guide", "{}", &[], "full"),
+    ("read", "imports", r#"{"dir":"src"}"#, &["dir"], "skill"),
     ("manage", "index", "{}", &[], "check_only"),
     ("manage", "fmt", "{}", &[], "type"),
     (
@@ -174,7 +175,7 @@ async fn an_unknown_key_or_operation_is_refused() {
 }
 
 /// The optional parameters of each operation.
-const OPTIONAL: [(&str, &str, &[&str]); 8] = [
+const OPTIONAL: [(&str, &str, &[&str]); 9] = [
     (
         "write",
         "new",
@@ -189,6 +190,7 @@ const OPTIONAL: [(&str, &str, &[&str]); 8] = [
         ],
     ),
     ("read", "guide", &["skill", "topic", "list"]),
+    ("read", "imports", &["depth"]),
     ("manage", "index", &["type"]),
     ("manage", "fmt", &["check_only"]),
     ("manage", "view", &["command"]),
@@ -225,6 +227,7 @@ async fn seeded() -> (Scratch, Client) {
 fn sample(name: &str) -> Value {
     match name {
         "full" | "contract" | "all" | "list" | "check_only" => json!(true),
+        "depth" => json!(2),
         _ => json!("x"),
     }
 }

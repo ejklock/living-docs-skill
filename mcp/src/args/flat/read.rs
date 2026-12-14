@@ -1,8 +1,8 @@
 //! The input of the `read` tool: the flat parameter set, the rules per
 //! operation and the conversion into the typed arguments.
 
-use crate::args::{given, GuideArgs, ReadArgs, RecordsArgs, Rule};
-use schemars::JsonSchema;
+use crate::args::{given, GuideArgs, ImportsArgs, ReadArgs, RecordsArgs, Rule};
+use schemars::{JsonSchema, Schema};
 use serde::{Deserialize, Serialize};
 
 /// The operations of the `read` tool.
@@ -12,13 +12,15 @@ use serde::{Deserialize, Serialize};
 pub enum ReadOperation {
     Records,
     Guide,
+    Imports,
 }
 
 impl ReadOperation {
     fn rule(self) -> Rule {
-        let (operation, optional, example): (_, &[_], _) = match self {
+        let (operation, required, optional, example): (_, &[_], &[_], _) = match self {
             Self::Records => (
                 "records",
+                &[],
                 &[
                     "topic", "full", "contract", "all", "links_to", "impact", "cites",
                 ],
@@ -26,19 +28,36 @@ impl ReadOperation {
             ),
             Self::Guide => (
                 "guide",
+                &[],
                 &["skill", "topic", "list"],
                 r#"{"operation":"guide","topic":"adr"}"#,
             ),
+            Self::Imports => (
+                "imports",
+                &["dir"],
+                &["depth"],
+                r#"{"operation":"imports","dir":"src"}"#,
+            ),
         };
-        Rule::of("read", operation, (&[], optional), example)
+        Rule::of("read", operation, (required, optional), example)
     }
+}
+
+/// Drops the `format` and `minimum` a `usize` publishes from a whole-number
+/// property: the core refuses a value below its own bound.
+///
+/// # Arguments
+/// * `schema` - The property's schema, edited in place.
+fn without_bounds(schema: &mut Schema) {
+    schema.remove("format");
+    schema.remove("minimum");
 }
 
 /// The input of the `read` tool.
 #[derive(Deserialize, Serialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct ReadCall {
-    /// `records` returns the in-force records: active only, supersede chains collapsed to the head; `guide` returns the authoring guide: list the skills and topics, a skill's SKILL.md, or one topic.
+    /// `records` returns the in-force records: active only, supersede chains collapsed to the head; `guide` the authoring guide; `imports` the import graph of `dir`.
     operation: ReadOperation,
     /// `records`: keep records where every term starts a word of the title, description or body. `guide`: one topic of the skill, such as `adr`; omitted returns the skill's SKILL.md.
     topic: Option<String>,
@@ -58,6 +77,11 @@ pub struct ReadCall {
     skill: Option<String>,
     /// `guide`: list every skill with its topics; excludes `skill` and `topic`.
     list: Option<bool>,
+    /// `imports`: the directory to read, from the repository root; `.` is the whole repository.
+    dir: Option<String>,
+    /// `imports`: how many path segments below `dir` a node keeps; at least 1, default 1.
+    #[schemars(transform = without_bounds)]
+    depth: Option<usize>,
 }
 
 impl TryFrom<ReadCall> for ReadArgs {
@@ -81,6 +105,10 @@ impl TryFrom<ReadCall> for ReadArgs {
                 skill: call.skill,
                 topic: call.topic,
                 list: flag(call.list),
+            }),
+            ReadOperation::Imports => Self::Imports(ImportsArgs {
+                dir: rule.need(call.dir, "dir")?,
+                depth: call.depth.unwrap_or(1),
             }),
         })
     }

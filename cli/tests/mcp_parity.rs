@@ -224,3 +224,72 @@ fn retired_cases() -> Vec<RetiredCase> {
         ),
     ]
 }
+
+const SOURCES: [(&str, &str); 6] = [
+    (
+        "Cargo.toml",
+        "[package]\nname = \"fx\"\nversion = \"0.1.0\"\n",
+    ),
+    ("src/lib.rs", "pub mod check;\npub mod store;\n"),
+    ("src/check.rs", "pub mod path;\nuse crate::store::open;\n"),
+    ("src/check/path.rs", "pub fn p() {}\n"),
+    ("src/store.rs", "pub fn open() {}\n"),
+    ("assets/logo.txt", "not code\n"),
+];
+
+/// A repository holding [`SOURCES`] and a `docs` bundle.
+fn imports_repository(label: &str) -> common::Scratch {
+    let repo = common::Scratch::with_subdir(&format!("mcp-parity-imports-{label}"), "repo");
+    for (path, text) in SOURCES {
+        common::write(&repo, path, text);
+    }
+    common::write(&repo, "docs/index.md", "# Index\n");
+    let init = std::process::Command::new("git")
+        .args(["init", "-q"])
+        .arg(&*repo)
+        .status();
+    assert!(init.expect("git runs").success());
+    repo
+}
+
+/// Each MCP `imports` call with the CLI arguments that mean the same, and
+/// whether both fronts refuse it.
+fn imports_cases() -> Vec<(serde_json::Value, Vec<&'static str>, bool)> {
+    let call = |dir: &str| json!({"operation": "imports", "dir": dir});
+    let mut deeper = call("src");
+    deeper["depth"] = json!(2);
+    let mut cases = vec![
+        (call("src"), vec!["src"], false),
+        (deeper, vec!["src", "--depth", "2"], false),
+        (call("assets"), vec!["assets"], false),
+    ];
+    for dir in ["/tmp", "src/../assets", "nowhere", "src/lib.rs"] {
+        cases.push((call(dir), vec![dir], true));
+    }
+    cases
+}
+
+#[test]
+fn read_imports_matches_the_cli() {
+    let cli_repo = imports_repository("cli");
+    let mcp_repo = imports_repository("mcp");
+    let mut session = common::mcp_session::Session::start(&mcp_repo.join("docs"));
+    session.initialize();
+    for (id, (arguments, flags, refused)) in (2u64..).zip(imports_cases()) {
+        let mut command = common::living_docs();
+        command.current_dir(&cli_repo);
+        command.args(["--docs-dir", "docs", "read", "imports", "--json"]);
+        let cli = command.args(&flags).output().unwrap();
+        let mut mcp = session.call(id, "read", &arguments);
+        assert_eq!(mcp["isError"] == json!(true), refused, "{arguments}");
+        assert_eq!(!cli.status.success(), refused, "{arguments}");
+        if refused {
+            continue;
+        }
+        let cli: serde_json::Value = serde_json::from_slice(&cli.stdout).unwrap();
+        let mut graph = mcp["structuredContent"].take();
+        let note = graph.as_object_mut().unwrap().remove("note");
+        assert_eq!(note.is_some(), cli["nodes"] == json!([]), "{arguments}");
+        assert_eq!(cli, graph, "{arguments}");
+    }
+}

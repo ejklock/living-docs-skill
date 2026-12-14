@@ -10,6 +10,7 @@ path = "src/lib.rs"
 
 [dependencies]
 fs-store = { path = "../fs-store" }
+import-graph = { path = "../import-graph" }
 living-docs-core = { path = "../living-docs-core" }
 notify-debouncer-mini = "0.8"
 percent-encoding = "2"

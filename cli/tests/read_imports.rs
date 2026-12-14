@@ -40,9 +40,23 @@ fn assert_depth_one_document(stdout: &[u8]) {
         "depth": 1,
         "nodes": ["check", "facade", "lib", "store"],
         "edges": [{"from": "check", "to": "store"}, {"from": "facade", "to": "store"}],
+        "mermaid": DEPTH_ONE,
     });
     assert_eq!(document, expected);
-    assert!(!text_of(stdout).contains("graph TD"));
+}
+
+#[test]
+fn the_mermaid_field_of_the_json_is_the_plain_output_of_the_same_run() {
+    let repo = repository("mermaid-field");
+    for (dir, depth) in [("src", "1"), ("src", "2"), ("web", "1"), ("assets", "1")] {
+        let run = |flags: &[&str]| imports(&repo, &[&[dir, "--depth", depth], flags].concat());
+        let plain = run(&["--plain"]).stdout;
+        for flags in [&[][..], &["--json"][..]] {
+            let document: Value = serde_json::from_slice(&run(flags).stdout).expect("one JSON");
+            let mermaid = document["mermaid"].as_str().expect("a mermaid field");
+            assert_eq!(mermaid.as_bytes(), plain, "{dir} {depth} {flags:?}");
+        }
+    }
 }
 
 #[test]
@@ -110,6 +124,7 @@ fn prints_an_empty_graph_in_both_modes_with_the_note_on_standard_error() {
     assert_eq!(data.status.code(), Some(0));
     let document: Value = serde_json::from_slice(&data.stdout).expect("one JSON document");
     assert_eq!(document["nodes"], json!([]));
+    assert_eq!(document["mermaid"], "graph TD\n");
     assert!(text_of(&data.stderr).contains(EMPTY_NOTE));
 }
 
