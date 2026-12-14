@@ -2,7 +2,7 @@
 type: Issue
 title: path-missing misses a cited path that left before the record's latest edit
 description: Measure the stale cited paths that path-missing hides when a record is edited after the path left, and decide whether its history baseline changes.
-status: open
+status: closed
 timestamp: 2026-12-14T03:46:43Z
 ---
 

@@ -2,7 +2,7 @@
 type: Issue
 title: Generate a module view from the import graph with a ready-made extractor
 description: A module view of this repository generated from the real use graph by cargo-modules through the stamped region, with no parser in the binary.
-status: open
+status: closed
 timestamp: 2026-12-14T03:58:53Z
 ---
 

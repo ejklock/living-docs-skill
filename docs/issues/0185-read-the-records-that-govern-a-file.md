@@ -2,7 +2,7 @@
 type: Issue
 title: Read the records that govern a file
 description: A read that takes a repository path and lists the live records citing it, so an agent reads the governing decisions before editing.
-status: open
+status: closed
 timestamp: 2026-12-14T03:58:53Z
 ---
 
