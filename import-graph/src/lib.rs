@@ -1,11 +1,11 @@
 //! `ImportGraph` adapter over the `ael-ast` crate: reads a repository's
-//! production code and answers its sorted file-to-file import edges.
+//! production code and answers its sorted files and file-to-file import edges.
 
 use std::collections::BTreeSet;
 use std::path::Path;
 
 use ael_ast::{classify_repo_path, RepoFileKind, SymbolIndex};
-use living_docs_core::imports::{ImportEdge, ImportGraph};
+use living_docs_core::imports::{ImportEdge, ImportGraph, ImportScan};
 
 /// Reads import edges with the `ael-ast` crate.
 #[derive(Debug, Default, Clone, Copy)]
@@ -26,19 +26,22 @@ fn is_test_code(path: &str) -> bool {
 }
 
 impl ImportGraph for AelImportGraph {
-    /// Builds the crate's symbol index of `repo_root` and pairs every
-    /// production file with each other production file it imports, directly
-    /// or through a re-export.
+    /// Builds the crate's symbol index of `repo_root` once, lists every
+    /// production file it parsed, and pairs each with each other production
+    /// file it imports, directly or through a re-export.
     ///
     /// # Arguments
     /// * `repo_root` - The root directory of the repository to read.
     ///
     /// # Returns
-    /// The sorted, duplicate-free edges between two distinct production files.
-    fn edges(&self, repo_root: &Path) -> Vec<ImportEdge> {
+    /// The sorted production files and the sorted, duplicate-free edges
+    /// between two distinct ones.
+    fn scan(&self, repo_root: &Path) -> ImportScan {
         let index = SymbolIndex::build(repo_root, &[]);
+        let mut files = BTreeSet::new();
         let mut edges = BTreeSet::new();
         for file in index.parsed_files().filter(|file| !is_test_code(file)) {
+            files.insert(file.to_owned());
             for span in index.file_imports(file) {
                 for target in index.resolve_import(span).files {
                     if target.file != file && !is_test_code(&target.file) {
@@ -50,6 +53,9 @@ impl ImportGraph for AelImportGraph {
                 }
             }
         }
-        edges.into_iter().collect()
+        ImportScan {
+            files: files.into_iter().collect(),
+            edges: edges.into_iter().collect(),
+        }
     }
 }

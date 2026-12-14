@@ -110,6 +110,9 @@ fn run_read(docs_dir: &Path, operation: ReadCmd, mode: OutputMode, quiet: bool) 
     match operation {
         ReadCmd::Records(args) => commands::read::run_read(docs_dir, args, mode, quiet),
         ReadCmd::Guide(args) => commands::guide::run_guide(args, mode),
+        ReadCmd::Imports { dir, depth } => {
+            commands::imports::run_imports(docs_dir, &dir, depth, mode, quiet)
+        }
     }
 }
 

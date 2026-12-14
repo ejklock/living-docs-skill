@@ -6,6 +6,8 @@ mod common;
 use std::fs;
 
 use common::{assert_edges, Fixture};
+use import_graph::AelImportGraph;
+use living_docs_core::imports::ImportGraph;
 
 type Source = (&'static str, &'static str);
 
@@ -217,6 +219,50 @@ fn left_out_a_syntax_error_does_not_panic_and_the_other_files_are_still_answered
     let lib = ("src/lib.rs", "pub mod a;\npub mod b;\npub mod broken;\n");
     let repo = Fixture::repo(&[MANIFEST, lib, RS_A, RS_B_IMPORTS_A, broken]);
     assert_edges(&repo, &[("src/b.rs", "src/a.rs")]);
+}
+
+fn scanned_files(repo: &Fixture) -> Vec<String> {
+    AelImportGraph.scan(&repo.root).files
+}
+
+#[test]
+fn files_list_every_production_file_sorted_and_an_isolated_file_stays() {
+    let repo = Fixture::repo(&[
+        PACKAGE,
+        ("src/z.ts", "import \"./a\";\n"),
+        TS_A,
+        ("src/lonely.ts", "export const l = 1;\n"),
+    ]);
+    let expected = ["src/a.ts", "src/lonely.ts", "src/z.ts"];
+    assert_eq!(scanned_files(&repo), expected);
+    assert_edges(&repo, &[("src/z.ts", "src/a.ts")]);
+}
+
+#[test]
+fn files_leave_out_test_code_and_unparsed_files() {
+    let repo = Fixture::repo(&[
+        MANIFEST,
+        RS_LIB_A_B,
+        RS_A,
+        RS_B_IMPORTS_A,
+        ("src/b/tests.rs", RS_TEST_IMPORTS_A.1),
+        ("src/c_tests.rs", RS_TEST_IMPORTS_A.1),
+        ("tests/it.rs", RS_TEST_IMPORTS_A.1),
+        ("README.md", "# nothing to parse\n"),
+    ]);
+    assert_eq!(scanned_files(&repo), ["src/a.rs", "src/b.rs", "src/lib.rs"]);
+}
+
+#[test]
+fn files_of_a_directory_without_a_parsed_file_are_empty() {
+    let repo = Fixture::repo(&[("README.md", "# nothing to parse\n")]);
+    assert!(scanned_files(&repo).is_empty());
+}
+
+#[test]
+fn files_are_the_same_on_every_run() {
+    let repo = Fixture::repo(&[PACKAGE, TS_A_IMPORTS_B, TS_B]);
+    assert_eq!(scanned_files(&repo), scanned_files(&repo));
 }
 
 #[test]

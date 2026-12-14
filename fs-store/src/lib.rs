@@ -18,6 +18,13 @@ use living_docs_core::store::{CitedPathHistory, DocStore, GlobReaches, Repositor
 /// The paths of one commit's tree, shared between the records that cite it.
 type TreePaths = Arc<Vec<String>>;
 
+/// The root of the repository that holds `bundle`: its nearest ancestor
+/// (itself included) with a `.git` entry, resolved through symbolic links.
+/// `None` when the bundle does not exist or no ancestor holds one.
+pub fn repository_root_of(bundle: &Path) -> Option<PathBuf> {
+    repository::repository_root(bundle)
+}
+
 /// How many commits' tree listings a store keeps; the least recently used
 /// listing is dropped first.
 const TREE_CACHE_LIMIT: usize = 16;

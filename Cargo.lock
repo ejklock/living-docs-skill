@@ -2301,6 +2301,7 @@ dependencies = [
  "clap",
  "clap_complete",
  "fs-store",
+ "import-graph",
  "living-docs-core",
  "living-docs-mcp",
  "rust-embed",

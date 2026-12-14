@@ -12,6 +12,7 @@ path = "src/main.rs"
 clap = { version = "4", features = ["derive"] }
 clap_complete = "4"
 fs-store = { path = "../fs-store" }
+import-graph = { path = "../import-graph" }
 living-docs-core = { path = "../living-docs-core" }
 living-docs-mcp = { path = "../mcp" }
 serde = { version = "1", features = ["derive"] }

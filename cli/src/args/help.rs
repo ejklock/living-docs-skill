@@ -198,10 +198,11 @@ pub(crate) const WRITE_EXAMPLES: &[&str] = &[
 ];
 
 pub(crate) const READ_ABOUT: &str =
-    "Reads the bundle and the embedded skill corpus: records, guide.";
+    "Reads the bundle, the embedded skill corpus and the code: records, guide, imports.";
 pub(crate) const READ_EXAMPLES: &[&str] = &[
     "living-docs read records --topic caching",
     "living-docs read guide adr",
+    "living-docs read imports src --depth 2",
 ];
 
 pub(crate) const MANAGE_ABOUT: &str =
@@ -230,6 +231,14 @@ pub(crate) const GUIDE_EXAMPLES: &[&str] = &[
     "living-docs read guide conformance --skill okf-knowledge-format",
 ];
 
+pub(crate) const IMPORTS_ABOUT: &str =
+    "Prints the import graph of the code under a directory: Mermaid on a terminal or with --plain, JSON otherwise.";
+pub(crate) const IMPORTS_EXAMPLES: &[&str] = &[
+    "living-docs read imports src",
+    "living-docs read imports src --depth 2 --json",
+    "living-docs read imports . --plain | living-docs manage view view/modules --splice",
+];
+
 pub(crate) const COMPLETIONS_ABOUT: &str = "Prints a shell completion script.";
 pub(crate) const COMPLETIONS_EXAMPLES: &[&str] = &[
     "living-docs manage completions bash > /etc/bash_completion.d/living-docs",
@@ -243,7 +252,7 @@ pub(crate) const MCP_EXAMPLES: &[&str] = &[
     "claude mcp add living-docs -- living-docs mcp --docs-dir docs",
 ];
 
-const EXAMPLES: [(&[&str], &[&str]); 19] = [
+const EXAMPLES: [(&[&str], &[&str]); 20] = [
     (&["write"], WRITE_EXAMPLES),
     (&["write", "new"], NEW_EXAMPLES),
     (&["write", "set"], SET_EXAMPLES),
@@ -252,6 +261,7 @@ const EXAMPLES: [(&[&str], &[&str]); 19] = [
     (&["read"], READ_EXAMPLES),
     (&["read", "records"], RECORDS_EXAMPLES),
     (&["read", "guide"], GUIDE_EXAMPLES),
+    (&["read", "imports"], IMPORTS_EXAMPLES),
     (&["manage"], MANAGE_EXAMPLES),
     (&["manage", "index"], INDEX_EXAMPLES),
     (&["manage", "fmt"], FMT_EXAMPLES),
