@@ -23,6 +23,7 @@ const READ_RECORDS: &[&str] = &[
     r#"read records contract | read records --contract | read | {"operation":"records","contract":true}"#,
     r#"read records links_to | read records --links-to adr/0001 | read | {"operation":"records","links_to":"adr/0001"}"#,
     r#"read records impact | read records --impact adr/0001 | read | {"operation":"records","impact":"adr/0001"}"#,
+    r#"read records cites a path no record cites | read records --cites src/nowhere.rs | read | {"operation":"records","cites":"src/nowhere.rs"}"#,
 ];
 
 const READ_GUIDE: &[&str] = &[
@@ -123,6 +124,73 @@ fn read_records_all_matches_the_cli_on_retired_records() {
         assert_eq!(cli, mcp, "{arguments}");
         let count = cli["records"].as_array().unwrap().len();
         assert_eq!((count, cli["withheld"].as_u64()), (listed, Some(withheld)));
+    }
+}
+
+/// A live decision citing `src/a/x.rs`, one citing `src/a/z.rs` and a
+/// superseded one citing `src/a/x.rs`, as (file, title, status, cited path).
+const CITING: [(&str, &str, &str, &str); 3] = [
+    ("adr/0001-a.md", "Alpha", "Accepted", "src/a/x.rs"),
+    ("adr/0002-b.md", "Beta", "Accepted", "src/a/z.rs"),
+    ("adr/0003-c.md", "Gamma", "Superseded", "src/a/x.rs"),
+];
+
+fn write_citing_bundle(docs: &std::path::Path) {
+    for (file, title, status, cited) in CITING {
+        let text = format!(
+            "---\ntype: ADR\ntitle: {title}\ndescription: d\nstatus: {status}\n---\n\nSee `{cited}`.\n"
+        );
+        common::write(docs, file, &text);
+    }
+}
+
+type CitingCase = (serde_json::Value, Vec<&'static str>, usize);
+
+/// Each MCP call with the CLI flags that mean the same, and the number of
+/// records the citing bundle yields for it.
+fn citing_cases() -> Vec<CitingCase> {
+    let call = |extra: serde_json::Value| {
+        let mut call = json!({"operation": "records"});
+        call.as_object_mut()
+            .unwrap()
+            .extend(extra.as_object().unwrap().clone());
+        call
+    };
+    vec![
+        (
+            call(json!({"cites": "src/a/x.rs"})),
+            vec!["--cites", "src/a/x.rs"],
+            1,
+        ),
+        (call(json!({"cites": "src/a"})), vec!["--cites", "src/a"], 2),
+        (
+            call(json!({"cites": "src/a/x.rs", "all": true})),
+            vec!["--cites", "src/a/x.rs", "--all"],
+            2,
+        ),
+        (
+            call(json!({"cites": "src/nowhere.rs"})),
+            vec!["--cites", "src/nowhere.rs"],
+            0,
+        ),
+    ]
+}
+
+#[test]
+fn read_records_cites_matches_the_cli() {
+    let cli_docs = common::temp_bundle("mcp-parity", "cites-cli");
+    let mcp_docs = common::temp_bundle("mcp-parity", "cites-mcp");
+    write_citing_bundle(&cli_docs);
+    write_citing_bundle(&mcp_docs);
+    let mut session = common::mcp_session::Session::start(&mcp_docs);
+    session.initialize();
+
+    for (id, (arguments, flags, listed)) in (2u64..).zip(citing_cases()) {
+        let cli = cli_records(&cli_docs, &flags);
+        let mcp = session.call(id, "read", &arguments)["structuredContent"].clone();
+        assert_eq!(cli, mcp, "{arguments}");
+        let count = cli["records"].as_array().unwrap().len();
+        assert_eq!(count, listed, "{arguments}");
     }
 }
 

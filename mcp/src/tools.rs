@@ -5,7 +5,7 @@ use crate::args::{
 use crate::{export_view, BundleServer};
 use fs_store::{git, FsStore};
 use living_docs_core::check;
-use living_docs_core::commands::effective::{self, Dependents};
+use living_docs_core::commands::effective::{self, Cites, Dependents};
 use living_docs_core::commands::fmt::{self, Outcome as FmtOutcome, Seeds};
 use living_docs_core::commands::index::Indexed;
 use living_docs_core::commands::{index, missing_bundle, new, set, splice};
@@ -130,16 +130,25 @@ fn run_write(docs_dir: &Path, args: &WriteArgs) -> Written {
     }
 }
 
-fn dependents_of(docs_dir: &Path, args: &RecordsArgs) -> Result<Option<Dependents>, String> {
-    let conflicts = [
-        args.topic.is_some() && (args.links_to.is_some() || args.impact.is_some()),
-        args.full && args.contract,
-    ];
-    if conflicts.contains(&true) {
-        return Err(
-            "topic, links_to and impact exclude one another, as do full and contract".to_string(),
-        );
+/// The refusal for parameters of a records call that exclude one another.
+fn conflict_of(args: &RecordsArgs) -> Option<&'static str> {
+    let depends = args.links_to.is_some() || args.impact.is_some();
+    if args.cites.is_some() && (args.topic.is_some() || depends) {
+        return Some("cites, topic, links_to and impact exclude one another");
     }
+    let conflicts = [args.topic.is_some() && depends, args.full && args.contract];
+    conflicts
+        .contains(&true)
+        .then_some("topic, links_to and impact exclude one another, as do full and contract")
+}
+
+/// The path of a records call's `cites`, parsed by the core.
+fn cites_of(args: &RecordsArgs) -> Result<Option<Cites>, String> {
+    let parsed = args.cites.as_deref().map(Cites::parse).transpose();
+    parsed.map_err(|reason| format!("cites: {reason}"))
+}
+
+fn dependents_of(docs_dir: &Path, args: &RecordsArgs) -> Result<Option<Dependents>, String> {
     effective::resolve_dependents(
         &store(docs_dir),
         docs_dir,
@@ -172,13 +181,16 @@ fn run_read(docs_dir: &Path, args: &ReadArgs) -> Answer {
         ReadArgs::Records(args) => args,
         ReadArgs::Guide(args) => return run_guide(args),
     };
+    if let Some(conflict) = conflict_of(args) {
+        return Err(conflict.to_string());
+    }
     let options = effective::Options {
         topic: args.topic.clone(),
         full: args.full,
         contract: args.contract,
         all: args.all,
         dependents: dependents_of(docs_dir, args)?,
-        cites: None,
+        cites: cites_of(args)?,
     };
     let reading = effective::read(&store(docs_dir), docs_dir, &options, true);
     let mut answer: Value = serde_json::from_str(&reading.output).map_err(|e| e.to_string())?;
@@ -253,7 +265,7 @@ impl BundleServer {
 
     #[tool(
         name = "read",
-        description = "Read the bundle. operation `records` returns the in-force records, filtered by `topic`, or by `links_to` / `impact` for the records that depend on one; `guide` reads the authoring guide: `list` the skills and topics, or a `skill`'s SKILL.md (default living-docs), or one `topic` of it."
+        description = "Read the bundle. operation `records` returns the in-force records, filtered by `topic`, by `links_to` / `impact` for the records that depend on one, or by `cites` for those citing a path; `guide` reads the authoring guide: `list` the skills and topics, or a `skill`'s SKILL.md (default living-docs), or one `topic` of it."
     )]
     pub(crate) fn read(&self, Parameters(call): Parameters<ReadCall>) -> CallToolResult {
         let args = ReadArgs::try_from(call);

@@ -130,6 +130,7 @@ pub struct RecordsArgs {
     pub all: bool,
     pub links_to: Option<String>,
     pub impact: Option<String>,
+    pub cites: Option<String>,
 }
 
 /// A manage call after validation: the operation and its parameters.

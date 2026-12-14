@@ -39,5 +39,6 @@ Out: symbol resolution, any gate, and the `cited-path-changed` advisory itself, 
 
 ## Plan
 
-- S1: `read records --cites <PATH>` lists the live records citing the path, with the matching citations, in the CLI | files: `living-docs-core/src/commands/effective.rs`, a new `cites` module beside it, `living-docs-core/src/check/path_missing.rs`, `cli/src/args/sub.rs`, `cli/src/commands/read.rs`, `cli/src/args/help.rs` | after: none
-- S2: the MCP `read` tool takes `cites` with the same answer as the CLI, and the skill, guide and README name the flag | files: `mcp/src/args/flat.rs`, `mcp/src/args.rs`, `mcp/src/tools.rs`, `cli/tests/mcp_parity.rs`, `skills/living-docs/SKILL.md`, `README.md` | after: S1
+- S1: `read records --cites <PATH>` lists the live records citing the path, with the matching citations, in the CLI | files: `living-docs-core/src/commands/effective.rs`, `living-docs-core/src/commands/effective/cites.rs`, `living-docs-core/src/check/path_missing.rs`, `cli/src/args/sub.rs`, `cli/src/commands/read.rs`, `cli/src/args/help.rs` | after: none | done in commit `afa332b`
+- S2: the MCP `read` tool takes `cites` with the same answer as the CLI | files: `mcp/src/args/flat.rs`, `mcp/src/args.rs`, `mcp/src/tools.rs`, `cli/tests/mcp_parity.rs` | after: S1
+- S3: the skill, its session hook text and the README tell an agent to run `read records --cites` before editing a file | files: `skills/living-docs/SKILL.md`, `skills/living-docs/rules/procedure.md`, `skills/living-docs/rules/delegated-exploration.md`, `skills/living-docs/hooks/session-context.sh`, `README.md` | after: S2

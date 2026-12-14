@@ -184,7 +184,9 @@ const OPTIONAL: [(&str, &str, &[&str]); 8] = [
     (
         "read",
         "records",
-        &["topic", "full", "contract", "all", "links_to", "impact"],
+        &[
+            "topic", "full", "contract", "all", "links_to", "impact", "cites",
+        ],
     ),
     ("read", "guide", &["skill", "topic", "list"]),
     ("manage", "index", &["type"]),
@@ -246,6 +248,19 @@ async fn every_operations_example_call_succeeds_as_given() {
             message(&result)
         );
     }
+}
+
+#[tokio::test]
+async fn the_read_schema_describes_what_cites_lists() {
+    let scratch = Scratch::new();
+    let client = connect(&scratch.bundle(), Era::Initialize).await;
+    let schema = schema_of(&client, "read").await;
+    let description = schema["properties"]["cites"]["description"]
+        .as_str()
+        .expect("cites is published with a description");
+    assert!(description.starts_with("`records`:"), "{description}");
+    assert!(description.contains("cite"), "{description}");
+    assert!(description.contains("below"), "{description}");
 }
 
 #[tokio::test]
