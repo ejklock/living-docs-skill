@@ -19,8 +19,10 @@
 # marker inside a fenced code block of the prose is not a region.
 #
 # Usage:  regen-views.sh [--check] [--docs-dir DIR]
-# Env:    LIVING_DOCS_BIN  the living-docs binary (default: the newer of the repository's
-#         target/release and target/debug builds, else living-docs on PATH)
+# Env:    LIVING_DOCS_BIN  the living-docs binary; a relative path with a slash is taken from
+#         the directory the runner is started in (default: the newer of the repository's
+#         target/release and target/debug builds, else living-docs on PATH); the runner
+#         resolves it once and hands it to every marker command as LIVING_DOCS_BIN
 # Exit:   0 = every region is current (or regenerated), 1 = a region would change under
 #         --check, a command failed, or a marker could not be parsed, 2 = usage error.
 
@@ -84,6 +86,9 @@ find_binary() {
 		done
 		bin="${bin:-living-docs}"
 	fi
+	if [[ "$bin" == */* && "$bin" != /* ]]; then
+		bin="$PWD/$bin"
+	fi
 	command -v "$bin" >/dev/null 2>&1 || {
 		echo "regen-views: no living-docs binary found; set LIVING_DOCS_BIN to its path" >&2
 		return 1
@@ -138,7 +143,7 @@ parse_marker() {
 splice_view() {
 	local view="$1" repo="$2" target="$3" output
 	output="$(mktemp "$scratch/output.XXXXXX")"
-	if ! (cd "$repo" && bash -o pipefail -c "$command_text") >"$output"; then
+	if ! (cd "$repo" && LIVING_DOCS_BIN="$bin" bash -o pipefail -c "$command_text") >"$output"; then
 		echo "regen-views: the command of $view failed: $command_text" >&2
 		return 1
 	fi
