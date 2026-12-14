@@ -151,6 +151,7 @@ fn in_force_labels(store: &FsStore, bundle: &Path) -> Result<BTreeSet<String>, B
         contract: false,
         all: false,
         dependents: None,
+        cites: None,
     };
     let reading = effective::read(store, bundle, &options, false);
     let labels: BTreeSet<String> = reading

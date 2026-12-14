@@ -178,6 +178,7 @@ fn run_read(docs_dir: &Path, args: &ReadArgs) -> Answer {
         contract: args.contract,
         all: args.all,
         dependents: dependents_of(docs_dir, args)?,
+        cites: None,
     };
     let reading = effective::read(&store(docs_dir), docs_dir, &options, true);
     let mut answer: Value = serde_json::from_str(&reading.output).map_err(|e| e.to_string())?;

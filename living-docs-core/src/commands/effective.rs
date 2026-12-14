@@ -1,13 +1,15 @@
 //! `living-docs read records` (the module keeps its original name `effective`
 //! internally): the agent-facing read of the bundle — active records only
 //! (every record its doc type retires, a closed or done issue included, is
-//! withheld and counted; `--all` lists them), supersede chains collapsed to the head
-//! with a one-line lineage, grouped by kind then number. `--topic` restricts
-//! to records where every term starts a word of the title, description or
-//! body (case- and accent-insensitive) and ranks them by term frequency.
-//! `--full` prints bodies instead of the one-line index, and `--contract` the
-//! same minus detail-tier sections. Derived, never committed: the records
-//! stay the SSOT.
+//! withheld and counted; `--all` lists them), supersede chains collapsed to
+//! the head with a one-line lineage, grouped by kind then number. `--topic`
+//! restricts to records where every term starts a word of the title,
+//! description or body (case- and accent-insensitive) and ranks them by term
+//! frequency.
+//! `--cites` restricts to records that cite a repository path in inline code
+//! and shows the matching citations. `--full` prints bodies instead of the
+//! one-line index, and `--contract` the same minus detail-tier sections.
+//! Derived, never committed: the records stay the SSOT.
 
 use crate::commands::in_force::{is_in_force, typed_records};
 use crate::record::ExtractedRecord;
@@ -15,6 +17,7 @@ use crate::store::DocStore;
 use crate::{doc_type, sections};
 pub use ask::{adr_ask, adr_ask_line, adr_asked, candidate_line, Asked, Query};
 pub use candidates::Candidate;
+pub use cites::Cites;
 pub use dependents::{resolve_dependents, Dependents};
 use json::json_of;
 pub use render::empty_topic_note;
@@ -23,6 +26,7 @@ use std::path::{Path, PathBuf};
 
 mod ask;
 mod candidates;
+mod cites;
 mod dependents;
 mod json;
 mod render;
@@ -38,6 +42,9 @@ pub struct Options {
     pub all: bool,
     /// Narrows the view to the dependents of one record; excludes `topic`.
     pub dependents: Option<Dependents>,
+    /// Narrows the view to the records that cite a repository path in inline
+    /// code; excludes `topic` and `dependents`.
+    pub cites: Option<Cites>,
 }
 
 /// One record that survived selection, flattened to what the renderer needs.
@@ -50,6 +57,9 @@ pub(crate) struct View {
     pub lineage: Option<String>,
     /// Link distance to the queried record; set only under `Dependents::Impact`.
     pub distance: Option<usize>,
+    /// The record's citations that match the queried path, in document order;
+    /// set only under `Options::cites`.
+    pub cites: Option<Vec<String>>,
 }
 
 /// A read record paired with its `bundle`-prefixed path.
@@ -67,7 +77,10 @@ pub(crate) fn collect(
     let in_force = records.iter().filter(|(_, r)| is_in_force(r)).count();
     let retired = records.len() - in_force;
     let withheld = if options.all { 0 } else { retired };
-    let ranked = rank_in_force(&records, options);
+    let mut ranked = rank_in_force(&records, options);
+    if let Some(query) = &options.cites {
+        ranked = query.narrow(&records, ranked);
+    }
     let selected = match &options.dependents {
         Some(query) => dependents::narrow(&records, bundle, query, ranked),
         None => ranked.into_iter().map(|index| (index, None)).collect(),
@@ -77,6 +90,10 @@ pub(crate) fn collect(
         .into_iter()
         .map(|(index, distance)| View {
             distance,
+            cites: options
+                .cites
+                .as_ref()
+                .map(|q| q.cited_in(&records[index].1.body)),
             ..view_of(&records[index].1, &by_key, options.contract)
         })
         .collect();
@@ -141,9 +158,10 @@ pub fn read(store: &dyn DocStore, bundle: &Path, options: &Options, json: bool) 
 
 /// Minified-JSON counterpart of [`compile`]:
 /// `{"withheld":N,"records":[{"type","number","title","description",
-/// "lineage","body"?,"distance"?}]}` — `body` appears under `options.full`
-/// and under `options.contract`, the latter without detail-tier sections;
-/// `distance` appears only under `Dependents::Impact`.
+/// "lineage","body"?,"distance"?,"cites"?}]}` — `body` appears under
+/// `options.full` and under `options.contract`, the latter without
+/// detail-tier sections; `distance` appears only under `Dependents::Impact`
+/// and `cites` only under `options.cites`.
 pub fn compile_json(store: &dyn DocStore, bundle: &Path, options: &Options) -> String {
     read(store, bundle, options, true).output
 }
@@ -164,6 +182,7 @@ fn view_of(record: &ExtractedRecord, by_key: &RecordsByKey, contract: bool) -> V
         body,
         lineage: lineage_of(record, by_key),
         distance: None,
+        cites: None,
     }
 }
 

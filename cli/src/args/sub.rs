@@ -100,7 +100,8 @@ pub(crate) struct ReadArgs {
     #[arg(long, conflicts_with = "full")]
     pub(crate) contract: bool,
     /// Include the retired records (superseded, deprecated, closed, done)
-    /// the view withholds by default, `--links-to` and `--impact` included.
+    /// the view withholds by default, `--links-to`, `--impact` and `--cites`
+    /// included.
     #[arg(long)]
     pub(crate) all: bool,
     /// Print only the live records whose body links the named record
@@ -113,6 +114,15 @@ pub(crate) struct ReadArgs {
     /// link), nearest first.
     #[arg(long, value_name = "TYPE/NNNN", conflicts_with = "topic")]
     pub(crate) impact: Option<String>,
+    /// Print only the live records that cite the repository path in inline
+    /// code, each with the citations that matched. A file matches a record
+    /// citing it in full or from a package root (`src/x.ts` for
+    /// `pkg/src/x.ts`) or citing a directory above it (`src/`); a directory
+    /// matches the records citing it or any path below it. A citation that
+    /// is a pattern (`NNNN`, `*`, `...`) matches nothing. Run it before
+    /// editing a file.
+    #[arg(long, value_name = "PATH", conflicts_with_all = ["topic", "links_to", "impact"])]
+    pub(crate) cites: Option<String>,
 }
 
 /// Arguments for `read guide`.

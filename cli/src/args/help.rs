@@ -219,6 +219,7 @@ pub(crate) const RECORDS_EXAMPLES: &[&str] = &[
     "living-docs read records --full",
     "living-docs read records --links-to adr/0012",
     "living-docs read records --impact adr/0012 --json",
+    "living-docs read records --cites src/commands/read.rs",
 ];
 
 pub(crate) const GUIDE_ABOUT: &str =
