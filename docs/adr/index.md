@@ -86,6 +86,7 @@ repo teaches. The decision *log* is this listing plus each record's `status` /
 * [0121 — check advises when a commit changes a code path that a live record cites](0121-check-advises-when-a-commit-changes-a-code-path-that-a-live-record-cites.md) - Accepted
 * [0122 — The binary links the ael-ast crate to extract a repository's import graph](0122-the-binary-links-the-ael-ast-crate-to-extract-a-repository-s-import-graph.md) - Accepted
 * [0123 — read records --cites lists the live records that cite a repository path](0123-read-records-cites-lists-the-live-records-that-cite-a-repository-path.md) - Accepted
+* [0124 — read imports prints the import graph of a directory as Mermaid](0124-read-imports-prints-the-import-graph-of-a-directory-as-mermaid.md) - Accepted
 
 ## Superseded
 

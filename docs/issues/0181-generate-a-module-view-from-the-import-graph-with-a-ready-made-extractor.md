@@ -14,11 +14,9 @@ The only generated view in this repository is the crate graph. The module layout
 
 ## Scope
 
-In: a read that prints a repository's file-to-file import graph as Mermaid, built on the `ael-ast` crate linked into the binary (ADR 0122), and a module view of this repository generated from it through `manage view --splice`.
+In: `read imports <DIR>`, a read that prints the import graph of the code under a directory as Mermaid, built on the `ael-ast` crate linked into the binary (ADR 0122 and ADR 0124), in the CLI and in the MCP `read` tool; and a module view of this repository generated from it through `manage view --splice`.
 
-Out: any rule in `check` built on the graph, a link from a record to a symbol, a flag on `manage view` that generates the text, and extractors for languages the crate does not parse.
-
-Not yet specified: the read's arguments beyond the root directory, how it groups files into modules, and whether it draws re-export and test-only edges. These are settled before the slice that builds the read.
+Out: any rule in `check` built on the graph, a link from a record to a symbol, a flag on `manage view` that generates the text, a flag that includes test code, and extractors for languages the crate does not parse.
 
 ## Decision
 
@@ -30,9 +28,24 @@ Not yet specified: the read's arguments beyond the root directory, how it groups
 - Trial of `ael-ast`, 2026-12-14 (research 0008): it found 1,940 of 1,940 relative imports in agent-memory's TypeScript and 53 of 53 module edges of `living-docs-core` that cargo-modules reports, cold in 3.1 s and 0.6 s. The measured precision supports the adoption.
 - The owner, 2026-12-14: the crate is linked inside the `living-docs` binary, always. Not taken: a separate extractor binary of the workspace that the main binary never links (the session's recommendation: the crate is an alpha release, the trial binary that links it is 15 MB, and the guide says the binary runs no extractor); inside the binary behind a Cargo feature; the premise is wrong. [ADR 0122](../adr/0122-the-binary-links-the-ael-ast-crate-to-extract-a-repository-s-import-graph.md) records the adoption and what it reverses. The owner accepted it as written the same day, with the crate in a new adapter behind a core port and the version pinned exactly. Not taken: accepting any later alpha of the same minor version; reading it first.
 - The owner, 2026-12-14: a new read prints the import graph as Mermaid and the existing `manage view --splice` writes it, as in `living-docs read imports living-docs-core/src | living-docs manage view view/modules --splice`. Not taken: a flag on `manage view` that generates and writes in one step; both surfaces; the premise is wrong.
+- The owner, 2026-12-14, on the read ([ADR 0124](../adr/0124-read-imports-prints-the-import-graph-of-a-directory-as-mermaid.md)):
+  - Nodes are directories up to `--depth N` below the given directory, default 1. Not taken: directories always at the first level; one node per file.
+  - An import followed through a re-export is drawn like a direct one. Not taken: direct edges only (the session's recommendation: a facade still reads as a facade, and the trial matched an independent tool on those edges); direct edges with a flag for the others.
+  - Test code is left out, with no flag. Not taken: a flag that includes it; test code always in.
+- Found by the session after that answer, 2026-12-14: the crate classifies test code by path (a `test`, `tests`, `bench` or `benches` directory, or a stem such as `x_test` or `x.spec`) and does not treat a sibling `tests.rs` as test code, which the question's own example assumed. Cheap choice by the session: the read also leaves out a file whose stem is `tests` or `test`. Not taken: the crate's classification alone.
+- Cheap choices by the session, 2026-12-14: the command is `read imports <DIR>`; the graph is a Mermaid `graph TD`, as the crate view already is; an edge leaving the directory is dropped; the adapter crate of the workspace is named `import-graph`.
 
 ## Acceptance
 
-1. A view under `docs/architecture/` holds a stamped region generated from the module `use` graph of `living-docs-core`, and `regen-views.sh --check` passes on an unchanged tree. Proof: the command's output.
-2. A second run on unchanged code writes no byte. Proof: the splice reports no change.
-3. The guide names the extractor and its output for Rust at module level. Proof: the guide test that reads the served topics.
+1. `living-docs read imports <DIR>` prints a sorted Mermaid graph of the directories under `DIR` and their imports, as ADR 0124 states. Proof: the tests that assert the exact text at depth 1 and depth 2.
+2. A view under `docs/architecture/` holds a stamped region generated from the import graph of `living-docs-core`, and `regen-views.sh --check` passes on an unchanged tree. Proof: the command's output.
+3. A second run on unchanged code writes no byte. Proof: the splice reports no change.
+4. The guide says the binary extracts the import graph itself and names the command. Proof: the guide test that reads the served topics.
+5. `ATTRIBUTION.md` and `NOTICE` credit the `ael-ast` crate and its project, and the change that adds the dependency states the release binary's size before and after. Proof: the two files and the dated line in Decision.
+
+## Plan
+
+- S1: the workspace gains the `import-graph` adapter, which answers the sorted file-to-file import edges of a repository through a port of the core, with the crate pinned and credited | files: `Cargo.toml`, a new `import-graph` crate, `living-docs-core/src/store.rs` or a new port module beside it, `ATTRIBUTION.md`, `NOTICE` | after: none
+- S2: `living-docs read imports <DIR> [--depth N]` prints the grouped graph as Mermaid or JSON in the CLI | files: `cli/src/args/sub.rs`, a new `cli/src/commands` module, a new rendering module in `living-docs-core/src/commands` | after: S1
+- S3: the MCP `read` tool gains the operation `imports` with the CLI's answer | files: `mcp/src/args/flat/read.rs`, `mcp/src/args.rs`, `mcp/src/tools.rs` (at the 300-line cap, split first) | after: S2
+- S4: this repository's module view is generated through the splice, kept fresh by `regen-views.sh`, and the guide names the command | files: a new view under `docs/architecture/`, `skills/living-docs/rules/architecture-diagrams.md`, `skills/living-docs/scripts/regen-views.sh` | after: S2
