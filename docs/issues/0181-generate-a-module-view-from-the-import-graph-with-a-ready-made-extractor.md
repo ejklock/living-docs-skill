@@ -34,6 +34,8 @@ Out: any rule in `check` built on the graph, a link from a record to a symbol, a
   - Test code is left out, with no flag. Not taken: a flag that includes it; test code always in.
 - Found by the session after that answer, 2026-12-14: the crate classifies test code by path (a `test`, `tests`, `bench` or `benches` directory, or a stem such as `x_test` or `x.spec`) and does not treat a sibling `tests.rs` as test code, which the question's own example assumed. Cheap choice by the session: the read also leaves out a file whose stem is `tests` or `test`. Not taken: the crate's classification alone.
 - Cheap choices by the session, 2026-12-14: the command is `read imports <DIR>`; the graph is a Mermaid `graph TD`, as the crate view already is; an edge leaving the directory is dropped; the adapter crate of the workspace is named `import-graph`.
+- Review of the adapter, 2026-12-14: approved. Its measurements over this repository: 653 edges among 177 files, in about 0.2 s, identical on three runs. The lock file goes from 274 packages to 434 (ADR 0122 holds the detail, the MPL-2.0 package included). Found by the review: files named `*_tests.rs` are source to the crate and gave 23 of the 653 edges. Cheap choice by the session: the rule for test code also covers a stem ending in `_tests`; ADR 0124 is edited in place. Not taken: leaving those files in the graph.
+- Not done here, for the owner to place: `CLAUDE.md` still draws the architecture with one port and one adapter; the new port and the `import-graph` adapter are missing from it.
 
 ## Acceptance
 

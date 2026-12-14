@@ -60,9 +60,10 @@ Rejected alternatives:
 
 **Harder / accepted trade-offs:**
 - The program that gates every commit now carries an alpha dependency. A defect or an abandoned upstream is ours to work around; the exact pin limits the surprise to upgrades.
-- Building living-docs needs a C compiler on every release target, which it did not before.
+- Building living-docs needs a C compiler on every release target, which it did not before: the tree-sitter runtime, its five grammars and `blake3` compile C in their build scripts.
 - The binary grows; the trial suggests an order of 15 MB before any sharing with what is already linked. The real number is measured in the change that adds the dependency.
-- The crate brings `gix` and about as many transitive packages as the workspace has today (258 in the trial's lock file against 273 here, overlap not measured).
+- The lock file grows from 274 packages to 434: 160 new entries, among them 50 `gix` crates, tree-sitter with five grammars, `oxc_resolver` and `rayon`. Eight crates now sit in two major versions side by side.
+- One new package, `uluru`, reached through `gix-pack`, is under MPL-2.0, a file-level copyleft license; the rest offer MIT, Apache-2.0 or an equally permissive choice. The repository enforces no license policy.
 - Extra edges need a rule: the crate follows re-exports and sees test-only modules, so the view must say whether it draws them.
 - No PHP, and no language the crate does not parse.
 

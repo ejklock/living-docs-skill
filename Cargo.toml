@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["cli", "fs-store", "living-docs-core", "mcp"]
+members = ["cli", "fs-store", "import-graph", "living-docs-core", "mcp"]
 
 [workspace.lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = ['cfg(kani)'] }

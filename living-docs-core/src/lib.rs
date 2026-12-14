@@ -12,6 +12,7 @@ pub mod frontmatter;
 pub mod generated_region;
 pub mod guide;
 pub mod html;
+pub mod imports;
 pub mod inputs_hash;
 mod lifecycle;
 mod line_ending;

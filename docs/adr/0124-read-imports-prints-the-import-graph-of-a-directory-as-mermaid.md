@@ -13,7 +13,7 @@ timestamp: 2026-12-14T06:19:02Z
 
 [ADR 0122](0122-the-binary-links-the-ael-ast-crate-to-extract-a-repository-s-import-graph.md) links the `ael-ast` crate into the binary as the source of a repository's file-to-file import graph. Nothing yet turns that graph into text a view can hold. `manage view --splice` already writes Mermaid text from standard input into a view's stamped region ([ADR 0101](0101-generated-view-regions-carry-a-hash-of-their-inputs-stamped-by-manage-view-splice-and-checked-for-staleness.md)), so what is missing is a command that prints the text. [Issue 0181](../issues/0181-generate-a-module-view-from-the-import-graph-with-a-ready-made-extractor.md) carries the work.
 
-Three facts shape the command. A graph with one node per file is unreadable past a few dozen files, and `living-docs-core` alone has about 420. The crate follows re-exports: when one file imports a name that a second file only re-exports from a third, it answers both targets. And the crate classifies a file as test code by its path (a `test`, `tests`, `bench` or `benches` directory, or a file stem such as `test_x`, `x_test`, `x.test` or `x.spec`), which leaves out this repository's own convention of a sibling file named `tests.rs`.
+Three facts shape the command. A graph with one node per file is unreadable past a few dozen files, and `living-docs-core` alone has about 420. The crate follows re-exports: when one file imports a name that a second file only re-exports from a third, it answers both targets. And the crate classifies a file as test code by its path (a `test`, `tests`, `bench` or `benches` directory, or a file stem such as `test_x`, `x_test`, `x.test` or `x.spec`), which leaves out this repository's own conventions: a sibling file named `tests.rs`, and a file whose stem ends in `_tests`, such as `scope_tests.rs`.
 
 ## Decision
 
@@ -22,7 +22,7 @@ We will add `read imports <DIR>`: it prints the import graph of the code under a
 1. **Argument.** `DIR` is a directory, as a path from the repository root. An absolute path, a `..` segment or a path that is not a directory is refused with exit code 2.
 2. **Nodes.** A node is a directory, or a file with its extension dropped, up to `--depth N` path segments below `DIR`; the default is 1. So `check.rs` and everything under `check/` are the one node `check` at depth 1, and `check/path_missing` is a node at depth 2.
 3. **Edges.** An edge `a --> b` means a file of node `a` imports a file of node `b`. An import followed through a re-export counts like a direct one. An edge from a node to itself is dropped, and so is an import whose target lies outside `DIR` or outside the repository.
-4. **Test code is left out.** A file the crate classifies as test code is not read, and neither is a file whose stem is `tests` or `test`.
+4. **Test code is left out.** A file the crate classifies as test code is not read, and neither is a file whose stem is `tests` or `test` or ends in `_tests`.
 5. **Output.** Nodes, then edges, each sorted, so an unchanged tree gives the same bytes. With `--json` the command prints the root, the depth, the nodes and the edges as data instead.
 6. **Languages.** Those the crate parses. A directory with no file it parses prints a graph with no node and exits 0, with a note on standard error.
 
@@ -34,7 +34,7 @@ Rejected alternatives:
 - **One node per file, or directories always at the first level.** The first is unreadable at this size; the second cannot show two levels in one diagram.
 - **Direct edges only, or a flag for the re-export edges.** The session recommended direct edges only, since a facade file then still reads as a facade and the result matched an independent tool edge for edge. The owner chose to draw both without distinction: the diagram shows where code really comes from.
 - **A flag that includes test code.** No one has asked to see test dependencies; a flag can be added without breaking a caller.
-- **Trusting the crate's classification alone.** A sibling `tests.rs` would count as production code and draw edges production does not have.
+- **Trusting the crate's classification alone.** A sibling `tests.rs` or a `scope_tests.rs` would count as production code and draw edges production does not have: over this repository, 23 of 653 edges came from files named `*_tests.rs`.
 
 ## Consequences
 
@@ -56,6 +56,6 @@ Rejected alternatives:
 
 **Verification criteria:**
 - A test over a fixture repository asserts the exact Mermaid text at depth 1 and at depth 2, with a file and a directory of the same name merged into one node.
-- A test asserts that an import through a re-export draws an edge, that a self-edge and an edge leaving `DIR` do not, and that a file in a `tests` directory and a sibling `tests.rs` draw none.
+- A test asserts that an import through a re-export draws an edge, that a self-edge and an edge leaving `DIR` do not, and that a file in a `tests` directory a sibling `tests.rs` and a file named `x_tests.rs` draw none.
 - A test runs the command twice and asserts identical bytes.
 - A test pipes the output into `manage view --splice` and asserts that `check` accepts the view and that a second splice changes nothing.
