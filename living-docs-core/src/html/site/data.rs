@@ -13,7 +13,7 @@ pub(super) fn data_js(ctx: &Ctx) -> String {
             json!({
                 "id": recs[at].id,
                 "type": recs[at].record.doc_type,
-                "status": recs[at].record.status.clone().unwrap_or_default(),
+                "status": recs[at].record.status.as_deref().unwrap_or_default().trim(),
                 "title": recs[at].record.title,
                 "page": ctx.model.type_of(at).page,
             })

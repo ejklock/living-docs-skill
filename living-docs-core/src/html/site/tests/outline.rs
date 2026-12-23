@@ -122,3 +122,44 @@ fn a_blank_status_counts_as_no_status() {
     assert!(!text(&site, "domain.html").contains("<dt>Status</dt>"));
     assert!(!text(&site, "index.html").contains("class=\"st "));
 }
+
+#[test]
+fn the_index_of_a_type_without_statuses_has_no_status_column() {
+    let site = render(&mixed());
+    let bare = between(
+        &text(&site, "domain.html"),
+        "<table class=\"idx\">",
+        "</table>",
+    );
+    assert!(!bare.contains("<th>Status</th>"), "{bare}");
+    assert!(bare.contains("<th colspan=\"2\">"), "{bare}");
+    assert!(!bare.contains("<td></td>"), "{bare}");
+    let kept = between(
+        &text(&site, "adr.html"),
+        "<table class=\"idx\">",
+        "</table>",
+    );
+    assert!(kept.contains("<th>Status</th>"), "{kept}");
+    assert!(kept.contains("<th colspan=\"3\">"), "{kept}");
+}
+
+#[test]
+fn the_index_keeps_the_status_column_when_only_some_records_have_one() {
+    let files = vec![
+        file("context/a.md", CONTEXT, "text"),
+        file("context/b.md", &format!("{CONTEXT}\nstatus: Draft"), "text"),
+    ];
+    let page = text(&render(&files), "domain.html");
+    let table = between(&page, "<table class=\"idx\">", "</table>");
+    assert!(table.contains("<th>Status</th>"), "{table}");
+    assert_eq!(table.matches("<th colspan=\"3\">").count(), 2, "{table}");
+    assert_eq!(table.matches("<td>").count(), 4, "{table}");
+}
+
+#[test]
+fn the_search_data_gives_a_blank_status_as_none() {
+    let front = format!("{CONTEXT}\nstatus: \"  \"");
+    let site = render(&vec![file("context/screen.md", &front, "text")]);
+    let data = text(&site, "assets/data.js");
+    assert!(data.contains("\"status\":\"\""), "{data}");
+}
