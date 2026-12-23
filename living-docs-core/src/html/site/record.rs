@@ -33,7 +33,10 @@ fn main_column(ctx: &Ctx, index: usize) -> String {
     let recs = &ctx.graph.recs;
     let rec = &recs[index];
     let kind = ctx.model.type_of(index);
-    let resolve = |dest: &str| Some(ctx.model.href(recs, ctx.graph.target(index, dest)?));
+    let resolve = |dest: &str| {
+        let at = ctx.graph.target(index, dest)?;
+        Some(ctx.model.href_of(recs, at, dest))
+    };
     let description = Some(&rec.record.description)
         .filter(|text| !text.is_empty())
         .map(|text| format!("<p class=\"rec-desc\">{}</p>", escape(text)))

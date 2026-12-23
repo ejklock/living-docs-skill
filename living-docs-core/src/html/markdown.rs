@@ -4,8 +4,9 @@
 //! relative destination; a `mermaid` fence becomes the drawn diagram; HTML
 //! comments are dropped.
 
+use crate::check::links::event_slugs;
 use pulldown_cmark::{
-    html::push_html, CodeBlockKind, Event, HeadingLevel, Options, Parser, Tag, TagEnd,
+    html::push_html, CodeBlockKind, CowStr, Event, HeadingLevel, Options, Parser, Tag, TagEnd,
 };
 use pulldown_cmark_escape::escape_html;
 
@@ -20,20 +21,22 @@ pub(super) fn escape(text: &str) -> String {
 /// Renders `body` for the reading site: a `mermaid` fence becomes whatever
 /// `draw` returns for its source, an HTML comment is dropped, and a leading
 /// heading that ends with `title` is dropped because the page shows the
-/// title. `resolve` maps a link destination to the href of the record it
+/// title. `ids` holds the id of each heading that is left, in document order
+/// (see [`shown_anchors`]). `resolve` maps a link destination to the href of the record it
 /// names, if any.
 pub(super) fn to_site_html(
     body: &str,
     title: &str,
+    ids: Vec<String>,
     resolve: &dyn Fn(&str) -> Option<String>,
     draw: &mut dyn FnMut(&str) -> String,
 ) -> String {
-    let options = Options::ENABLE_TABLES | Options::ENABLE_STRIKETHROUGH;
-    let parsed = without_repeated_title(Parser::new_ext(body, options).collect(), title);
+    let parsed = without_repeated_title(parse(body), title);
     let mut builder = Builder {
         resolve,
         draw,
         top: outline_top(&parsed),
+        ids: ids.into_iter(),
         events: Vec::new(),
         fence: None,
         html_block: None,
@@ -46,12 +49,27 @@ pub(super) fn to_site_html(
     out
 }
 
+fn parse(body: &str) -> Vec<Event<'_>> {
+    let options = Options::ENABLE_TABLES | Options::ENABLE_STRIKETHROUGH;
+    Parser::new_ext(body, options).collect()
+}
+
+/// The anchor of each heading [`to_site_html`] shows for `body`, as `check`
+/// numbers them: the dropped title still counts when a heading repeats it.
+pub(super) fn shown_anchors(body: &str, title: &str) -> Vec<String> {
+    let events = parse(body);
+    let mut anchors = event_slugs(&events);
+    let shown = event_slugs(&without_repeated_title(events, title)).len();
+    anchors.split_off(anchors.len() - shown)
+}
+
 /// The events kept so far, with the level the body's outline starts at and
 /// the state of the fence or raw-HTML block being read.
 struct Builder<'a, 'e> {
     resolve: &'a dyn Fn(&str) -> Option<String>,
     draw: &'a mut dyn FnMut(&str) -> String,
     top: usize,
+    ids: std::vec::IntoIter<String>,
     events: Vec<Event<'e>>,
     fence: Option<String>,
     html_block: Option<String>,
@@ -80,6 +98,10 @@ impl<'e> Builder<'_, 'e> {
                 self.push_text(&raw);
             }
             Event::Html(text) | Event::InlineHtml(text) => self.push_text(&text),
+            Event::Start(Tag::Heading { level, .. }) => {
+                let id = self.ids.next().map(Into::into);
+                self.events.push(heading(below_title(level, self.top), id));
+            }
             other => self
                 .events
                 .extend(neutralise(other, self.top, self.resolve)),
@@ -154,7 +176,17 @@ fn without_repeated_title<'a>(mut events: Vec<Event<'a>>, title: &str) -> Vec<Ev
     events
 }
 
-/// `event` with its heading placed below the record's title, its link
+/// The start of a heading at `level` carrying `id`.
+fn heading<'a>(level: HeadingLevel, id: Option<CowStr<'a>>) -> Event<'a> {
+    Event::Start(Tag::Heading {
+        level,
+        id,
+        classes: Vec::new(),
+        attrs: Vec::new(),
+    })
+}
+
+/// `event` with the end of its heading placed below the record's title, its link
 /// resolved, raw HTML turned into text and an image dropped.
 fn neutralise<'a>(
     event: Event<'a>,
@@ -164,17 +196,6 @@ fn neutralise<'a>(
     match event {
         Event::Html(text) | Event::InlineHtml(text) => Some(Event::Text(text)),
         Event::Start(Tag::Image { .. }) | Event::End(TagEnd::Image) => None,
-        Event::Start(Tag::Heading {
-            level,
-            id,
-            classes,
-            attrs,
-        }) => Some(Event::Start(Tag::Heading {
-            level: below_title(level, top),
-            id,
-            classes,
-            attrs,
-        })),
         Event::End(TagEnd::Heading(level)) => {
             Some(Event::End(TagEnd::Heading(below_title(level, top))))
         }

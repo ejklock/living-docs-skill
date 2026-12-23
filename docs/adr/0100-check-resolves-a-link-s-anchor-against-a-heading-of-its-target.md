@@ -22,5 +22,5 @@ We will have `check` resolve the fragment of a local markdown link whose target 
 - Renaming or deleting a rule heading shows every link it breaks, in domain records and in any other record.
 - External links, links to non-markdown files and links with no fragment are not judged; an inline HTML anchor (`<a id>`) is not read, so a link to one is reported until its author links a heading instead.
 - The slug must match the renderer the owner reads on; a mismatch would report true links as missing, so the implementation is tested against GitHub's algorithm, including repeated headings and non-ASCII text.
-- `manage html` emits ids per record only, so a rule anchor does not resolve inside the local HTML file; that is a separate change.
+- The reading site gives each heading the same anchor, prefixed with its record's id, so a link to a rule opens the record at that rule.
 - No rule identifier syntax is added: the anchor is the heading, so the BR-ID grammar issue 0144 rejected stays rejected.

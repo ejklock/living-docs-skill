@@ -8,7 +8,7 @@ const ISSUE: &str = "type: Issue\ntitle: Work\ndescription: d\nstatus: open";
 fn outline(files: &Files, page: &str) -> Vec<(u8, String)> {
     let page = text(&render(files), page);
     let body = between(&page, "<div class=\"body\">", "<aside");
-    Regex::new(r"<h([1-6])>(.*?)</h[1-6]>")
+    Regex::new(r"<h([1-6])[^>]*>(.*?)</h[1-6]>")
         .unwrap()
         .captures_iter(&body)
         .map(|hit| (hit[1].parse().unwrap(), hit[2].to_string()))

@@ -104,11 +104,9 @@ fn an_image_is_reduced_to_its_alt_text() {
 fn body_headings_never_outrank_the_record_title() {
     let html = one_body("# Big\n\n## Mid");
 
-    for outranking in ["<h1>Big", "<h2>Big", "<h2>Mid", "<h1>Mid"] {
-        assert!(!html.contains(outranking), "{outranking}");
+    for shown in ["Big</h3>", "Mid</h4>"] {
+        assert!(html.contains(shown), "{shown} in {html}");
     }
-    assert!(html.contains("Big</h"), "{html}");
-    assert!(html.contains("Mid</h"), "{html}");
 }
 
 #[test]
