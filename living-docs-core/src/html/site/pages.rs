@@ -46,7 +46,7 @@ pub(super) fn base64(bytes: &[u8]) -> String {
 
 /// A status as a coloured dot and its word; nothing for no status.
 pub(super) fn status_tag(status: &str) -> String {
-    if status.is_empty() {
+    if status.trim().is_empty() {
         return String::new();
     }
     format!(
@@ -125,16 +125,20 @@ pub(super) fn index_page(ctx: &Ctx) -> String {
 }
 
 /// Every status of the bundle's records, case-insensitively distinct, in the
-/// order the records come.
+/// order the records come; a record without one adds none.
 fn statuses_in_use(ctx: &Ctx) -> Vec<String> {
     let mut statuses: Vec<String> = Vec::new();
-    for rec in &ctx.graph.recs {
-        let status = rec.record.status.clone().unwrap_or_default();
-        if !statuses
+    for status in ctx
+        .graph
+        .recs
+        .iter()
+        .filter_map(|rec| rec.record.status.as_ref())
+    {
+        let seen = statuses
             .iter()
-            .any(|seen| seen.eq_ignore_ascii_case(&status))
-        {
-            statuses.push(status);
+            .any(|seen| seen.eq_ignore_ascii_case(status));
+        if !seen && !status.trim().is_empty() {
+            statuses.push(status.clone());
         }
     }
     statuses

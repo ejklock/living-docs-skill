@@ -69,10 +69,12 @@ fn side_rail(ctx: &Ctx, index: usize) -> String {
             s.linked
         )
     };
+    let status = Some(status_tag(rec.record.status.as_deref().unwrap_or("")))
+        .filter(|tag| !tag.is_empty())
+        .map(|tag| format!("<dt>{}</dt><dd>{tag}</dd>", s.status))
+        .unwrap_or_default();
     format!(
-        "<aside class=\"rec-side\"><dl><dt>{}</dt><dd>{}</dd><dt>{}</dt><dd class=\"mono path\">{}</dd></dl>{links}</aside>",
-        s.status,
-        status_tag(rec.record.status.as_deref().unwrap_or("")),
+        "<aside class=\"rec-side\"><dl>{status}<dt>{}</dt><dd class=\"mono path\">{}</dd></dl>{links}</aside>",
         s.file,
         escape(&rec.rel)
     )

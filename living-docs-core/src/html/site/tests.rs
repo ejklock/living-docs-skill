@@ -8,6 +8,7 @@ mod body;
 mod deterministic;
 mod diagrams;
 mod hostile;
+mod outline;
 
 const BUNDLE: &str = "/private/secret-location/docs";
 const TOKENS: [&str; 7] = [
@@ -152,10 +153,9 @@ fn layout_counts_match_the_records_of_each_page() {
 }
 
 #[test]
-fn layout_empty_types_say_how_to_start_and_the_domain_is_a_glossary() {
+fn layout_empty_types_say_how_to_start() {
     let site = render(&mixed());
     assert!(text(&site, "prd.html").contains("living-docs write new prd \"…\""));
-    assert!(text(&site, "domain.html").contains("<h1>Domain glossary</h1>"));
 }
 
 #[test]
@@ -265,8 +265,8 @@ fn locale_picks_the_interface_language_on_every_page() {
         }
     }
     let (en_domain, pt_domain) = (text(&en, "domain.html"), text(&pt, "domain.html"));
-    assert!(en_domain.contains("Domain glossary") && !en_domain.contains("Glossário"));
-    assert!(pt_domain.contains("Glossário do domínio") && !pt_domain.contains("Domain glossary"));
+    assert!(en_domain.contains("Rules and terms") && !en_domain.contains("Regras"));
+    assert!(pt_domain.contains("Regras e termos") && !pt_domain.contains("Rules and terms"));
 }
 
 #[test]

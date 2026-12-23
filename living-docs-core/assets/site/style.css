@@ -108,7 +108,10 @@ body:has(.rec:target) .idx-block { display: none; }
 
 /* Record body typography */
 .body { font-size: 15.5px; overflow-wrap: anywhere; }
+.body h3 { font-size: 20px; font-weight: 700; line-height: 1.3; letter-spacing: -.01em; margin: 40px 0 10px; }
+.body h4 { font-size: 16px; font-weight: 700; line-height: 1.4; margin: 28px 0 6px; }
 .body h5, .body h6 { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 34px 0 8px; }
+.body h6 { font-size: 12px; font-weight: 600; }
 .body p, .body li { line-height: 1.7; }
 .body ul, .body ol { padding-left: 22px; }
 .body li + li { margin-top: 4px; }
