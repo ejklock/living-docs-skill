@@ -83,7 +83,7 @@
       var t = esc(r.title), k = t.toLowerCase().indexOf(esc(q));
       if (k >= 0) t = t.slice(0, k) + '<mark>' + t.slice(k, k + esc(q).length) + '</mark>' + t.slice(k + esc(q).length);
       return '<li role="option" class="' + (i === active ? 'active' : '') + '" data-i="' + i + '">' + icon(r.type) +
-        '<span class="s-title">' + t + '</span><span class="s-meta">' + esc((S.names || {})[r.type] || r.type) + ' · ' + esc(r.status) + '</span></li>';
+        '<span class="s-title">' + t + '</span><span class="s-meta">' + esc([typeName(r.type), r.status].filter(Boolean).join(' · ')) + '</span></li>';
     }).join('');
     list.hidden = false;
   }

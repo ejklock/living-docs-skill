@@ -69,7 +69,7 @@ table.idx, table.overview { width: 100%; border-collapse: collapse; font-size: 1
 .idx th, .idx td, .overview th, .overview td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
 .idx thead th, .overview thead th { font-size: 11.5px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; border-bottom-color: var(--text); padding-top: 18px; }
 .idx td:first-child { width: 110px; color: var(--muted); font-size: 12.5px; white-space: nowrap; }
-.idx td:last-child { width: 150px; }
+.idx td:nth-child(3) { width: 150px; }
 .idx tbody tr:not(.grp):hover { background: var(--accent-soft); }
 .idx tr.grp th { padding: 22px 12px 8px; border-bottom: 1px solid var(--line); font-weight: 600; scroll-margin-top: 16px; }
 .idx tr.grp .st { color: var(--text); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
@@ -151,7 +151,7 @@ pre.diagram-error { white-space: pre-wrap; }
   html.collapsed .label, html.collapsed .n, html.collapsed .search, html.collapsed .brand { display: revert; }
   html.collapsed .nav-item, html.collapsed .theme-btn { justify-content: flex-start; padding: 0 16px 0 18px; }
   .content { margin-left: 0; padding: 24px 16px 64px; }
-  .idx td:last-child { width: auto; }
+  .idx td:nth-child(3) { width: auto; }
   .idx td:first-child { width: auto; }
 }
 @media print {

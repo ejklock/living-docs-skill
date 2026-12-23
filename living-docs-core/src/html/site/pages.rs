@@ -2,7 +2,7 @@
 //! is escaped where it is written; the only scripts are the head snippet and
 //! the two asset files.
 
-use super::model::{anchor_slug, ident, TypeGroup};
+use super::model::{anchor_slug, ident, StatusGroup, TypeGroup};
 use super::record::section;
 use super::Ctx;
 use crate::html::markdown::escape;
@@ -196,33 +196,53 @@ pub(super) fn type_page(ctx: &Ctx, kind: &TypeGroup) -> String {
     shell(ctx, name, &kind.page, &body)
 }
 
+/// The index of a type, grouped by status; the status column is left out when
+/// no record of the type has a status.
 fn index_table(ctx: &Ctx, kind: &TypeGroup) -> String {
-    let recs = &ctx.graph.recs;
-    let mut rows = String::new();
-    for group in kind.statuses(recs) {
-        let label = status_tag(&group.name);
-        let label = if label.is_empty() {
-            ctx.strings.no_status.to_string()
-        } else {
-            label
-        };
-        rows.push_str(&format!(
-            "<tr class=\"grp\" id=\"{}-{}\"><th colspan=\"3\">{label}</th></tr>",
-            anchor_slug(&kind.name),
-            anchor_slug(&group.name)
-        ));
-        for &at in &group.recs {
-            rows.push_str(&format!(
-                "<tr><td class=\"mono\">{}</td><td><a href=\"#{}\">{}</a></td><td>{}</td></tr>",
-                escape(&ident(&recs[at], &kind.token)),
-                escape(&recs[at].id),
-                escape(&recs[at].record.title),
-                status_tag(&group.name)
-            ));
-        }
-    }
+    let groups = kind.statuses(&ctx.graph.recs);
+    let has_status = groups.iter().any(|group| !group.name.trim().is_empty());
+    let status_head = if has_status {
+        format!("<th>{}</th>", ctx.strings.status)
+    } else {
+        String::new()
+    };
+    let rows: String = groups
+        .iter()
+        .map(|group| index_group(ctx, kind, group, has_status))
+        .collect();
     format!(
-        "<table class=\"idx\"><thead><tr><th>ID</th><th>{}</th><th>{}</th></tr></thead><tbody>{rows}</tbody></table>",
-        ctx.strings.index, ctx.strings.status
+        "<table class=\"idx\"><thead><tr><th>ID</th><th>{}</th>{status_head}</tr></thead><tbody>{rows}</tbody></table>",
+        ctx.strings.index
     )
+}
+
+/// The heading row of one status and a row per record, with a status cell only
+/// when `has_status`.
+fn index_group(ctx: &Ctx, kind: &TypeGroup, group: &StatusGroup, has_status: bool) -> String {
+    let recs = &ctx.graph.recs;
+    let tag = status_tag(&group.name);
+    let label = if tag.is_empty() {
+        ctx.strings.no_status
+    } else {
+        &tag
+    };
+    let (span, status_cell) = if has_status {
+        (3, format!("<td>{tag}</td>"))
+    } else {
+        (2, String::new())
+    };
+    let mut rows = format!(
+        "<tr class=\"grp\" id=\"{}-{}\"><th colspan=\"{span}\">{label}</th></tr>",
+        anchor_slug(&kind.name),
+        anchor_slug(&group.name)
+    );
+    for &at in &group.recs {
+        rows.push_str(&format!(
+            "<tr><td class=\"mono\">{}</td><td><a href=\"#{}\">{}</a></td>{status_cell}</tr>",
+            escape(&ident(&recs[at], &kind.token)),
+            escape(&recs[at].id),
+            escape(&recs[at].record.title)
+        ));
+    }
+    rows
 }
