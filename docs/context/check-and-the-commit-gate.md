@@ -62,6 +62,13 @@ A plain `check` says nothing about hooks that are not armed.
 
 ## The pre-commit hook
 
+### A commit prints only what it has to act on
+
+By default the hook judges the whole bundle. A failing check prints the full report. A passing one prints only the advisories of the staged files and of the views they feed, or nothing.
+
+- **Not taken:** print the report on every commit; stay silent on every pass, which hides a stale view; stay silent only when the bundle has no advisory.
+- **Source:** owner, issue 0151, extended to the default mode on 2026-12-23.
+
 ### The repository build runs before the binary on PATH
 
 The hook uses the release build of the repository when there is one, then `PATH`.
@@ -71,7 +78,7 @@ The hook uses the release build of the repository when there is one, then `PATH`
 
 ### A staged path outside the bundle only wakes stamped views
 
-In changed-only mode these paths arrive on standard input and match only the input globs of views.
+These paths arrive on standard input and match only the input globs of views.
 
 - **Not taken:** pass every staged path as `--changed-files`, which pulled in old violations and overflowed the argument list; ignore paths outside the bundle; a capped list.
 - **Source:** owner, issue 0151.

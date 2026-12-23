@@ -13,8 +13,8 @@ timestamp: 2026-12-23T18:21:11Z
 
 They name the server in words a search finds, give one clause per tool and point to the `guide`, which holds the authoring rules.
 
-- **Not taken:** name there when each record type fits, which the owner had chosen in issue 0165.
-- **Source:** session, issue 0170, replacing that choice.
+- **Not taken:** name there when each record type fits, which every session would pay for (issue 0165).
+- **Source:** issue 0170, confirmed by the owner on 2026-12-23.
 
 ### The tool-list budget is the measured size
 
