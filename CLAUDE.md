@@ -69,16 +69,18 @@ Maintainability is a gate, not an advisory. Layout rules for all Rust code:
 A **modular monolith** organized hexagonally, cut to the authoring core by ADR 0059:
 
 ```
-living-docs-core   — domain + the DocStore port, no I/O
-adapters:
-    fs-store       → .md files in git
-fronts:
-    cli            → depends on core, injects fs-store
+living-docs-core   — domain + the DocStore and ImportGraph ports, no I/O
+adapters, each depends on core:
+    fs-store       → DocStore over the .md files in git
+    import-graph   → ImportGraph over the repository's source code
+fronts, each depends on core and injects both adapters:
+    cli            → the four verbs; its `mcp` command starts the mcp front
+    mcp            → the same four verbs as tools over stdio
 ```
 
 ### Locked decisions
 
-- **Single repository, Cargo workspace.** `core`, `fs-store` and `cli` share one domain and
+- **Single repository, Cargo workspace.** The five crates share one domain and
   ship together. The hexagonal port is the extraction seam: a new consumer is born as a
   workspace front (ADR 0033), never a new repo, until it needs its own deploy cadence.
 - **The `.md` tree in git is the only backend (ADR 0059).** There is no read-model, no

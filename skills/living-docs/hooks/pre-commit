@@ -8,13 +8,16 @@
 # record fails in the authoring session, not at CI. Fail-open when no binary
 # is resolvable (CI still gates); never bypass a real failure with --no-verify.
 #
+# The commit prints only what it has to act on: the full report when the check
+# fails, else the advisories of the staged records and of the stamped views
+# whose input globs match a staged path. With none, it prints nothing; an
+# advisory never fails the commit. `living-docs check` lists every advisory.
+#
 # LIVING_DOCS_BUNDLE=<dir> sets the docs bundle (default docs).
 # LIVING_DOCS_CHECK_CHANGED_ONLY=1 narrows the verdict to the staged records
 # plus the type index of a staged or deleted record, and the stamped views
 # whose input globs match any staged path, so a bundle carrying legacy debt
-# can arm this hook while it pays that debt down. A stale view is only
-# advised, never a reason to fail the commit, and a commit with no finding
-# prints nothing. CI still runs the full gate.
+# can arm this hook while it pays that debt down. CI still runs the full gate.
 # LIVING_DOCS_REQUIRE_OWNER=1 requires an owner on the records checked.
 #
 # When the check passes and the commit stages a path of the bundle, the hook
@@ -69,41 +72,51 @@ if [ "${LIVING_DOCS_REQUIRE_OWNER:-0}" = "1" ]; then
   ARGS+=(--require-owner)
 fi
 
-if [ "${LIVING_DOCS_CHECK_CHANGED_ONLY:-0}" = "1" ]; then
-  STAGED=()
+# The verdict over the whole bundle; prints the report only when it fails.
+check_bundle() {
+  local report status
+  report="$("$BIN" "${ARGS[@]}" --plain "$BUNDLE")"
+  status=$?
+  if [ "$status" -ne 0 ] && [ -n "$report" ]; then
+    printf '%s\n' "$report"
+  fi
+  return "$status"
+}
+
+# The findings of the staged files; prints the report only when check names a
+# violation or an advisory, or exits non-zero.
+check_staged() {
+  local path report staged=()
   while IFS= read -r -d "" path; do
-    STAGED+=("--changed-files=$path")
-  done < <(git diff --cached --name-only -z --diff-filter=ACMR -- "$BUNDLE")
+    staged+=("--changed-files=$path")
+  done < <(git diff --cached --name-only -z --diff-filter=ACMR -- "$BUNDLE" 2>/dev/null)
   while IFS= read -r -d "" path; do
-    STAGED+=("--changed-files=$(dirname -- "$path")/index.md")
-  done < <(git diff --cached --name-only -z --diff-filter=D -- "$BUNDLE")
+    staged+=("--changed-files=$(dirname -- "$path")/index.md")
+  done < <(git diff --cached --name-only -z --diff-filter=D -- "$BUNDLE" 2>/dev/null)
   # Every staged path goes to the CLI on standard input, which matches it
   # against the input globs stamped in the views and nothing else, so a path
   # outside the bundle never reaches a record and a large commit never grows
   # the argument list.
-  LIST="$(mktemp)" || { echo "living-docs pre-commit: no temporary file — doc-gate skipped, CI will enforce it." >&2; exit 0; }
+  LIST="$(mktemp)" || { echo "living-docs pre-commit: no temporary file — the staged files were not checked, CI will check them." >&2; return 0; }
   trap 'rm -f "$LIST"' EXIT
   git diff --cached --name-only -z --no-renames > "$LIST"
-  if [ "${#STAGED[@]}" -eq 0 ] && [ ! -s "$LIST" ]; then
-    exit 0
+  if [ "${#staged[@]}" -eq 0 ] && [ ! -s "$LIST" ]; then
+    return 0
   fi
-  # A commit with no finding prints nothing: the report is shown only when
-  # check names a violation or an advisory, or exits non-zero.
-  REPORT="$("$BIN" "${ARGS[@]}" --json ${STAGED[@]+"${STAGED[@]}"} --changed-inputs-from - -- "$BUNDLE" < "$LIST" 2>/dev/null)"
-  STATUS=$?
-  if [ "$STATUS" -eq 0 ]; then
-    case "$REPORT" in
-      *'"violations":[],"advisories":[]'*)
-        refresh_site
-        exit $?
-        ;;
+  if report="$("$BIN" "${ARGS[@]}" --json ${staged[@]+"${staged[@]}"} --changed-inputs-from - -- "$BUNDLE" < "$LIST" 2>/dev/null)"; then
+    case "$report" in
+      *'"violations":[],"advisories":[]'*) return 0 ;;
     esac
   fi
-  "$BIN" "${ARGS[@]}" --plain ${STAGED[@]+"${STAGED[@]}"} --changed-inputs-from - -- "$BUNDLE" < "$LIST" || exit $?
-  refresh_site
-  exit $?
-fi
+  "$BIN" "${ARGS[@]}" --plain ${staged[@]+"${staged[@]}"} --changed-inputs-from - -- "$BUNDLE" < "$LIST"
+}
 
-"$BIN" "${ARGS[@]}" --plain "$BUNDLE" || exit $?
+if [ "${LIVING_DOCS_CHECK_CHANGED_ONLY:-0}" = "1" ]; then
+  check_staged || exit $?
+else
+  check_bundle || exit $?
+  # The whole bundle passed, so this run only advises.
+  check_staged || true
+fi
 refresh_site
 exit $?

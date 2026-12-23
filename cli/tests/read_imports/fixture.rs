@@ -62,6 +62,7 @@ fn git(root: &Path, args: &[&str]) {
         .arg(root)
         .args(identity)
         .args(["-c", "commit.gpgsign=false"])
+        .args(["-c", "maintenance.auto=false"])
         .args(args)
         .env("GIT_CONFIG_GLOBAL", "/dev/null")
         .env("GIT_CONFIG_NOSYSTEM", "1")
