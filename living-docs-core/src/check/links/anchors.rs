@@ -113,18 +113,25 @@ fn is_markdown_inside(target: &str, bundle: &str) -> bool {
 /// The anchor of every heading of `markdown`, in document order, with a
 /// repeated anchor numbered the way GitHub numbers it.
 pub(super) fn heading_slugs(markdown: &str) -> Vec<String> {
+    let events: Vec<Event> = Parser::new(strip_frontmatter(markdown)).collect();
+    event_slugs(&events)
+}
+
+/// The anchor of every heading among the parsed `events`, as [`heading_slugs`]
+/// gives them.
+pub(crate) fn event_slugs(events: &[Event]) -> Vec<String> {
     let mut slugs: Vec<String> = Vec::new();
     let mut taken: HashSet<String> = HashSet::new();
     let mut text: Option<String> = None;
     let mut image_depth = 0;
-    for event in Parser::new(strip_frontmatter(markdown)) {
+    for event in events {
         match event {
             Event::Start(Tag::Heading { .. }) => text = Some(String::new()),
             Event::Start(Tag::Image { .. }) => image_depth += 1,
             Event::End(TagEnd::Image) => image_depth -= 1,
             Event::Text(t) | Event::Code(t) if image_depth == 0 => {
                 if let Some(buffer) = text.as_mut() {
-                    buffer.push_str(&t);
+                    buffer.push_str(t);
                 }
             }
             Event::End(TagEnd::Heading(_)) => {
@@ -164,7 +171,8 @@ pub(super) fn has_fragment(slugs: &HashSet<String>, fragment: &str) -> bool {
     slugs.contains(fragment) || slugs.contains(&percent_decode(fragment))
 }
 
-fn percent_decode(raw: &str) -> String {
+/// `raw` with each `%XX` turned back into its byte.
+pub(crate) fn percent_decode(raw: &str) -> String {
     let bytes = raw.as_bytes();
     let mut out: Vec<u8> = Vec::with_capacity(bytes.len());
     let mut i = 0;

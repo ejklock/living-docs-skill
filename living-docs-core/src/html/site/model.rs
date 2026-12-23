@@ -57,10 +57,13 @@ impl Model {
 
     /// The link to record `index`: its page and its fragment.
     pub fn href(&self, recs: &[Rec], index: usize) -> String {
-        format!(
-            "{}#{}",
-            self.types[self.type_of_rec[index]].page, recs[index].id
-        )
+        format!("{}#{}", self.type_of(index).page, recs[index].id)
+    }
+
+    /// Where the link `dest` to record `index` goes: its page and the heading
+    /// `dest` names, else the record.
+    pub fn href_of(&self, recs: &[Rec], index: usize, dest: &str) -> String {
+        format!("{}#{}", self.type_of(index).page, recs[index].landing(dest))
     }
 
     /// The type holding record `index`.

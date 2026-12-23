@@ -1,7 +1,7 @@
 //! The records of a bundle read for local HTML reading: the loaded records,
 //! their order and the links between them, shared by the site render.
 
-use crate::check::links::{link_destinations, resolve_destination};
+use crate::check::links::{link_destinations, percent_decode, resolve_destination};
 use crate::record::{self, ExtractedRecord};
 use crate::store::DocStore;
 use crate::{doc_type, frontmatter};
@@ -19,6 +19,27 @@ struct Rec {
     full: String,
     kind: String,
     record: ExtractedRecord,
+    /// The anchor of each heading its page shows, in document order.
+    anchors: Vec<String>,
+}
+
+impl Rec {
+    /// The id on the page of the heading `anchor`. A record's own id never
+    /// holds `_`, so no heading takes the id of a record.
+    fn heading_id(&self, anchor: &str) -> String {
+        format!("{}_{anchor}", self.id)
+    }
+
+    /// The id a link `dest` to this record lands on: the heading its fragment
+    /// names, else the record.
+    fn landing(&self, dest: &str) -> String {
+        let fragment = dest.split_once('#').map_or("", |(_, fragment)| fragment);
+        let decoded = percent_decode(fragment);
+        self.anchors
+            .iter()
+            .find(|anchor| *anchor == fragment || **anchor == decoded)
+            .map_or_else(|| self.id.clone(), |anchor| self.heading_id(anchor))
+    }
 }
 
 /// The loaded records with the links between them.
@@ -46,8 +67,12 @@ impl Graph {
         graph
     }
 
-    /// The record a link `dest` written in `recs[index]` names, if any.
+    /// The record a link `dest` written in `recs[index]` names, if any; a bare
+    /// `#fragment` names the record it is written in.
     fn target(&self, index: usize, dest: &str) -> Option<usize> {
+        if dest.starts_with('#') {
+            return Some(index);
+        }
         let resolved = resolve_destination(&self.recs[index].full, dest, &self.bundle)?;
         self.by_key.get(&resolved).copied()
     }
@@ -71,6 +96,7 @@ fn load(store: &dyn DocStore, bundle: &Path) -> Vec<Rec> {
             full: path.to_string_lossy().into_owned(),
             kind: frontmatter::read_scalar_from_str(&contents, "kind").unwrap_or_default(),
             rel,
+            anchors: markdown::shown_anchors(&record.body, &record.title),
             record,
         });
     }

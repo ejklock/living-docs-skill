@@ -20,6 +20,7 @@ use super::graph::{dirname_str, normpath};
 use super::Reporter;
 use crate::store::DocStore;
 use anchors::SlugCache;
+pub(crate) use anchors::{event_slugs, percent_decode};
 use pulldown_cmark::{Event, Parser, Tag};
 use std::path::{Path, PathBuf};
 
