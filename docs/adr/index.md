@@ -87,6 +87,7 @@ repo teaches. The decision *log* is this listing plus each record's `status` /
 * [0122 — The binary links the ael-ast crate to extract a repository's import graph](0122-the-binary-links-the-ael-ast-crate-to-extract-a-repository-s-import-graph.md) - Accepted
 * [0123 — read records --cites lists the live records that cite a repository path](0123-read-records-cites-lists-the-live-records-that-cite-a-repository-path.md) - Accepted
 * [0124 — read imports prints the import graph of a directory as Mermaid](0124-read-imports-prints-the-import-graph-of-a-directory-as-mermaid.md) - Accepted
+* [0125 — Each decision has one home by how long it holds, and a closed issue keeps none in force](0125-each-decision-has-one-home-by-how-long-it-holds-and-a-closed-issue-keeps-none-in-force.md) - Proposed
 
 ## Superseded
 

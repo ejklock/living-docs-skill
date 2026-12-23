@@ -29,15 +29,16 @@ pub(super) fn to_site_html(
     draw: &mut dyn FnMut(&str) -> String,
 ) -> String {
     let options = Options::ENABLE_TABLES | Options::ENABLE_STRIKETHROUGH;
-    let parsed = Parser::new_ext(body, options).collect();
+    let parsed = without_repeated_title(Parser::new_ext(body, options).collect(), title);
     let mut builder = Builder {
         resolve,
         draw,
+        top: outline_top(&parsed),
         events: Vec::new(),
         fence: None,
         html_block: None,
     };
-    for event in without_repeated_title(parsed, title) {
+    for event in parsed {
         builder.push(event);
     }
     let mut out = String::new();
@@ -45,11 +46,12 @@ pub(super) fn to_site_html(
     out
 }
 
-/// The events kept so far, with the state of the fence or raw-HTML block
-/// being read.
+/// The events kept so far, with the level the body's outline starts at and
+/// the state of the fence or raw-HTML block being read.
 struct Builder<'a, 'e> {
     resolve: &'a dyn Fn(&str) -> Option<String>,
     draw: &'a mut dyn FnMut(&str) -> String,
+    top: usize,
     events: Vec<Event<'e>>,
     fence: Option<String>,
     html_block: Option<String>,
@@ -78,7 +80,9 @@ impl<'e> Builder<'_, 'e> {
                 self.push_text(&raw);
             }
             Event::Html(text) | Event::InlineHtml(text) => self.push_text(&text),
-            other => self.events.extend(neutralise(other, self.resolve)),
+            other => self
+                .events
+                .extend(neutralise(other, self.top, self.resolve)),
         }
     }
 
@@ -150,7 +154,13 @@ fn without_repeated_title<'a>(mut events: Vec<Event<'a>>, title: &str) -> Vec<Ev
     events
 }
 
-fn neutralise<'a>(event: Event<'a>, resolve: &dyn Fn(&str) -> Option<String>) -> Option<Event<'a>> {
+/// `event` with its heading placed below the record's title, its link
+/// resolved, raw HTML turned into text and an image dropped.
+fn neutralise<'a>(
+    event: Event<'a>,
+    top: usize,
+    resolve: &dyn Fn(&str) -> Option<String>,
+) -> Option<Event<'a>> {
     match event {
         Event::Html(text) | Event::InlineHtml(text) => Some(Event::Text(text)),
         Event::Start(Tag::Image { .. }) | Event::End(TagEnd::Image) => None,
@@ -160,12 +170,14 @@ fn neutralise<'a>(event: Event<'a>, resolve: &dyn Fn(&str) -> Option<String>) ->
             classes,
             attrs,
         }) => Some(Event::Start(Tag::Heading {
-            level: below_title(level),
+            level: below_title(level, top),
             id,
             classes,
             attrs,
         })),
-        Event::End(TagEnd::Heading(level)) => Some(Event::End(TagEnd::Heading(below_title(level)))),
+        Event::End(TagEnd::Heading(level)) => {
+            Some(Event::End(TagEnd::Heading(below_title(level, top))))
+        }
         Event::Start(Tag::Link {
             link_type,
             dest_url,
@@ -181,16 +193,34 @@ fn neutralise<'a>(event: Event<'a>, resolve: &dyn Fn(&str) -> Option<String>) ->
     }
 }
 
-/// A body heading level shifted down by four so the body outline keeps its
-/// relative levels below the card title, capped at H6.
-fn below_title(level: HeadingLevel) -> HeadingLevel {
-    match level {
-        HeadingLevel::H1 => HeadingLevel::H5,
-        HeadingLevel::H2
-        | HeadingLevel::H3
-        | HeadingLevel::H4
-        | HeadingLevel::H5
-        | HeadingLevel::H6 => HeadingLevel::H6,
+/// The level the body's outline starts at: its shallowest heading, leaving
+/// out a first-level heading with no deeper one under it, such as a closing
+/// references section, which stands beside the sections and not above them.
+fn outline_top(events: &[Event]) -> usize {
+    let levels: Vec<usize> = events
+        .iter()
+        .filter_map(|event| match event {
+            Event::Start(Tag::Heading { level, .. }) => Some(*level as usize),
+            _ => None,
+        })
+        .collect();
+    let leads = |at: usize| levels.get(at + 1).is_some_and(|next| *next > 1);
+    (0..levels.len())
+        .filter(|&at| levels[at] > 1 || leads(at))
+        .map(|at| levels[at])
+        .min()
+        .unwrap_or(1)
+}
+
+/// `level` placed below the record's title: the outline starts at H3 whatever
+/// level `top` the body starts at, each deeper level is one step down, and
+/// anything past H6 stays at H6.
+fn below_title(level: HeadingLevel, top: usize) -> HeadingLevel {
+    match (level as usize).saturating_sub(top) {
+        0 => HeadingLevel::H3,
+        1 => HeadingLevel::H4,
+        2 => HeadingLevel::H5,
+        _ => HeadingLevel::H6,
     }
 }
 

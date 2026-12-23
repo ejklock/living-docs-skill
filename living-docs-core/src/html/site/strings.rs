@@ -45,7 +45,7 @@ const NAMES_EN: Names = [
     ("research", "Research"),
     ("view", "Architecture Views"),
     ("constitution", "Constitution"),
-    ("domain", "Domain glossary"),
+    ("domain", "Rules and terms"),
 ];
 
 const NAMES_PT_BR: Names = [
@@ -55,7 +55,7 @@ const NAMES_PT_BR: Names = [
     ("research", "Pesquisa"),
     ("view", "Visões de arquitetura"),
     ("constitution", "Constituição"),
-    ("domain", "Glossário do domínio"),
+    ("domain", "Regras e termos"),
 ];
 
 impl Strings {
