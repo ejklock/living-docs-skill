@@ -22,7 +22,14 @@ pub(super) fn record_body(
         index += 1;
         figure(render(source, &id, &config), &theme.light)
     };
-    to_site_html(&rec.record.body, &rec.record.title, resolve, &mut draw)
+    let ids = rec.anchors.iter().map(|anchor| rec.heading_id(anchor));
+    to_site_html(
+        &rec.record.body,
+        &rec.record.title,
+        ids.collect(),
+        resolve,
+        &mut draw,
+    )
 }
 
 fn figure(diagram: Diagram, light: &Palette) -> String {
