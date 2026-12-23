@@ -64,7 +64,7 @@ A plain `check` says nothing about hooks that are not armed.
 
 ### A commit prints only what it has to act on
 
-By default the hook judges the whole bundle. A failing check prints the full report. A passing one prints only the advisories of the staged files and of the views they feed, or nothing.
+By default the hook judges the whole bundle. A failing check prints the full report. A passing one prints only the advisories of the staged files, of the views they feed and of the records that cite them, or nothing.
 
 - **Not taken:** print the report on every commit; stay silent on every pass, which hides a stale view; stay silent only when the bundle has no advisory.
 - **Source:** owner, issue 0151, extended to the default mode on 2026-12-23.
@@ -76,9 +76,9 @@ The hook uses the release build of the repository when there is one, then `PATH`
 - **Not taken:** `PATH` first, where an older global binary would judge a newer bundle.
 - **Source:** owner, issue 0111.
 
-### A staged path outside the bundle only wakes stamped views
+### A staged path outside the bundle only brings advisories
 
-These paths arrive on standard input and match only the input globs of views.
+These paths arrive on standard input. They match the input globs of views and the citations ADR 0121 covers, and never bring in a violation.
 
 - **Not taken:** pass every staged path as `--changed-files`, which pulled in old violations and overflowed the argument list; ignore paths outside the bundle; a capped list.
 - **Source:** owner, issue 0151.

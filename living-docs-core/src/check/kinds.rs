@@ -20,6 +20,7 @@ pub const RECORD_TYPE: &str = "record-type";
 pub const TIMESTAMP: &str = "timestamp";
 pub const PATH_MISSING: &str = "path-missing";
 pub const STALE_VIEW: &str = "stale-view";
+pub const CITED_PATH_CHANGED: &str = "cited-path-changed";
 pub const STATE_MACHINE: &str = "state-machine";
 pub const DECISION_TABLE: &str = "decision-table";
 pub const SUPERSEDE_CYCLE: &str = "supersede-cycle";
@@ -78,6 +79,10 @@ pub const ALL: &[Kind] = &[
     Kind {
         name: STALE_VIEW,
         meaning: "an architecture view's stamped generated region records a hash that differs from the current hash of its inputs, or its stamp cannot be checked",
+    },
+    Kind {
+        name: CITED_PATH_CHANGED,
+        meaning: "a live architecture view, domain record, constitution or PRD cites, in inline code, a file named by `--changed-inputs-from`",
     },
     Kind {
         name: STATE_MACHINE,

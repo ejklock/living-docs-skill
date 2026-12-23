@@ -47,6 +47,10 @@ every advisory in full, and the JSON output always carries them all. The kinds:
   names the view, the opening marker's line and the globs. A malformed stamp or an unsupported glob is advised as a stamp that
   cannot be checked. An unstamped region is never judged, a retired view is, and the marker's command is never run. Without a
   repository the rule is skipped.
+- `CITED-PATH-CHANGED` — a live architecture view, domain record, constitution or PRD cites, in inline code, a file among the paths of
+  `--changed-inputs-from`: read the passage again and correct it if the change made it false. The advisory names each citation with its line, and the changed path when the
+  record spells it from a package root. ADRs, issues and research are not advised, nor a cited directory, a pattern or a changed record of the bundle;
+  `living-docs read records --cites <PATH>` lists them on request. A run without `--changed-inputs-from` never reports it, so the text report always lists it in full.
 - `STATE-MACHINE` (ADR 0102) — in each `stateDiagram` fence of an architecture view with `kind: state`: a state not reachable
   from the root `[*]` (a composite entered directly takes its own `[*]`; entering an inner state also reaches its enclosing composites but not their `[*]`), a state that is not final, has no outgoing transition and
   sits in no composite with one (a state whose only transition is to itself counts as having one; add `X --> [*]` if it is terminal), and a scope with more than one initial transition. Notes
