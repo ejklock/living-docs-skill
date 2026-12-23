@@ -15,6 +15,9 @@ const HOOKS: [&str; 2] = [
     "skills/living-docs/hooks/pre-commit",
 ];
 
+/// An index that fails the gate, so the hook prints the report and its header.
+const FAILING_INDEX: &str = "# Documents\n\n* [Gone](gone.md) - A missing page\n";
+
 fn hook_source(relative: &str) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
         .parent()
@@ -172,7 +175,7 @@ fn the_chosen_binary_exit_status_is_the_hook_verdict() {
     });
 }
 
-/// Initialises `repo` with a `docs` bundle and the distributed hook, and puts
+/// Initialises `repo` with a failing `docs` bundle and the distributed hook, and puts
 /// the real binary on the `PATH` the commit will see.
 fn arm_real_binary_hook(repo: &Path, root: &Path) {
     fs::create_dir_all(root.join("bin")).unwrap();
@@ -183,7 +186,7 @@ fn arm_real_binary_hook(repo: &Path, root: &Path) {
     .unwrap();
     fs::create_dir_all(repo.join("docs")).unwrap();
     fs::create_dir_all(repo.join("sub")).unwrap();
-    fs::write(repo.join("docs/index.md"), "# Documents\n").unwrap();
+    fs::write(repo.join("docs/index.md"), FAILING_INDEX).unwrap();
     isolated_git(repo, root, &["init", "-q"]);
     let installed = repo.join(".git/hooks/pre-commit");
     fs::copy(hook_source(HOOKS[1]), &installed).unwrap();
@@ -216,7 +219,7 @@ fn commit_printing(cwd: &str, bundle: Option<&Path>) -> String {
 }
 
 #[test]
-fn pre_commit_prints_a_relative_bundle_path() {
+fn a_failing_pre_commit_prints_a_relative_bundle_path() {
     for cwd in [".", "sub"] {
         let printed = commit_printing(cwd, None);
         assert!(
@@ -227,9 +230,9 @@ fn pre_commit_prints_a_relative_bundle_path() {
 }
 
 #[test]
-fn pre_commit_keeps_the_path_of_a_bundle_outside_the_repository() {
+fn a_failing_pre_commit_keeps_the_path_of_a_bundle_outside_the_repository() {
     let outside = common::Scratch::new("pre-commit-outside-bundle");
-    fs::write(outside.join("index.md"), "# Documents\n").unwrap();
+    fs::write(outside.join("index.md"), FAILING_INDEX).unwrap();
     let printed = commit_printing(".", Some(&outside));
     let expected = format!("bundle: {}", outside.display());
     assert!(printed.contains(&expected), "{printed}");
