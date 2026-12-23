@@ -24,7 +24,6 @@ one slice per fresh context, starting from the skeleton.
 * [0179 — The MCP instructions budget measures the scratch bundle path, not the guidance](0179-the-mcp-instructions-budget-measures-the-scratch-bundle-path-not-the-guidance.md) - open
 * [0180 — The session-context marker test fails on a BSD awk, the hook strips a byte order mark by octal regex](0180-the-session-context-marker-test-fails-on-a-bsd-awk-the-hook-strips-a-byte-order-mark-by-octal-regex.md) - open
 * [0183 — Measure the git program calls against a git library](0183-measure-the-git-program-calls-against-a-git-library.md) - open
-* [0188 — The reading site shows a record's groups, names the rules and drops an empty status](0188-the-reading-site-shows-a-record-s-groups-names-the-rules-and-drops-an-empty-status.md) - open
 
 ## Closed
 
@@ -196,3 +195,4 @@ one slice per fresh context, starting from the skeleton.
 * [0185 — Read the records that govern a file](0185-read-the-records-that-govern-a-file.md) - closed
 * [0186 — path-missing misses a cited path that left before the record's latest edit](0186-path-missing-misses-a-cited-path-that-left-before-the-record-s-latest-edit.md) - closed
 * [0187 — Symbol anchors that fail check when a cited symbol changes](0187-symbol-anchors-that-fail-check-when-a-cited-symbol-changes.md) - closed
+* [0188 — The reading site shows a record's groups, names the rules and drops an empty status](0188-the-reading-site-shows-a-record-s-groups-names-the-rules-and-drops-an-empty-status.md) - closed

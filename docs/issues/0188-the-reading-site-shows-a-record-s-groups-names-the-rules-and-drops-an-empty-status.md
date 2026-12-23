@@ -2,7 +2,7 @@
 type: Issue
 title: The reading site shows a record's groups, names the rules and drops an empty status
 description: Heading levels survive in the generated site, the domain type is named for its rules and terms, and a record without a status shows none.
-status: open
+status: closed
 timestamp: 2026-12-23T11:55:34Z
 ---
 
@@ -26,9 +26,9 @@ Out: a new visual design, a drawing of the described screen, a filter for rules,
 
 ### Acceptance
 
-- A1: a domain record with two `##` groups of `###` rules renders the group titles one level above the rule titles, and the two look different in the light and the dark theme.
-- A2: an ADR with a `###` under a `##` and an issue with a `####` under a `###` keep the same difference, and no body heading is at or above the level of the record's title.
-- A3: headings deeper than the site can show stop at `h6` and lose no text.
-- A4: the menu, the overview and the page title carry the new name in each locale.
-- A5: a record without a status has no `Status` line, and the overview has no column without a name; a record of a type with statuses renders as before.
-- A6: links from other records to a record, and a second run with no change in the bundle, work as before: no broken link and no file rewritten.
+- A1: a domain record with two `##` groups of `###` rules renders the group titles one level above the rule titles, and the two look different in the light and the dark theme. Proof: `a_group_of_rules_sits_one_level_above_its_rules` in `living-docs-core/src/html/site/tests/outline.rs`; both themes looked at in a site generated from 12 domain records.
+- A2: an ADR with a `###` under a `##` and an issue with a `####` under a `###` keep the same difference, and no body heading is at or above the level of the record's title. Proof: `a_body_that_starts_at_a_deeper_level_keeps_the_same_outline` and `a_body_whose_only_headings_are_first_level_sits_below_the_title`, same file.
+- A3: headings deeper than the site can show stop at `h6` and lose no text. Proof: `a_heading_deeper_than_the_page_can_show_stops_at_the_last_level_with_its_text`, same file.
+- A4: the menu, the overview and the page title carry the new name in each locale. Proof: `the_domain_page_is_named_for_its_rules_and_terms_in_each_locale`, same file.
+- A5: a record without a status has no `Status` line, and the overview has no column without a name; a record of a type with statuses renders as before. Proof: `a_record_without_a_status_shows_no_status_fact_and_one_with_it_does`, `the_overview_names_every_column_and_still_counts_a_record_without_a_status` and `a_blank_status_counts_as_no_status`, same file.
+- A6: links from other records to a record, and a second run with no change in the bundle, work as before: no broken link and no file rewritten. Proof: the generated site had 350 links and none broken, and a second run gave the same files; `cargo test -p living-docs --test manage_html --test manage_html_manifest`.
