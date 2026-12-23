@@ -14,14 +14,11 @@ one slice per fresh context, starting from the skeleton.
 * [0144 — Engineering-docs roadmap: domain language and rules, decision capture, issue waves, generated diagrams and a local HTML export](0144-engineering-docs-roadmap-domain-language-and-rules-decision-capture-issue-waves-generated-diagrams-and-a-local-html-export.md) - open
 * [0152 — Formal proofs of state and decision artifacts, model-checker export, and bounded model checking of the CLI](0152-formal-proofs-of-state-and-decision-artifacts-model-checker-export-and-bounded-model-checking-of-the-cli.md) - open
 * [0155 — check flags a hand-written index.md that holds prose or frontmatter](0155-check-flags-a-hand-written-index-md-that-holds-prose-or-frontmatter.md) - open
-* [0166 — check names a missing bundle by its bare name and ignores paths after the first](0166-check-names-a-missing-bundle-by-its-bare-name-and-ignores-paths-after-the-first.md) - open
-* [0167 — A session line test leaves its scratch directory behind](0167-a-session-line-test-leaves-its-scratch-directory-behind.md) - open
 * [0168 — An issue's Plan holds each slice's criteria and their proofs](0168-an-issue-s-plan-holds-each-slice-s-criteria-and-their-proofs.md) - open
 * [0169 — Measure cost and benefit per delivered slice before more process work](0169-measure-cost-and-benefit-per-delivered-slice-before-more-process-work.md) - open
 * [0171 — Make the site's SVG scrub read markup the way an HTML parser does](0171-make-the-site-s-svg-scrub-read-markup-the-way-an-html-parser-does.md) - open
 * [0173 — Stop doc drift that a consumer bundle accumulated without a failing gate](0173-stop-doc-drift-that-a-consumer-bundle-accumulated-without-a-failing-gate.md) - open
 * [0177 — check flags a dated note block in an Accepted ADR](0177-check-flags-a-dated-note-block-in-an-accepted-adr.md) - open
-* [0179 — The MCP instructions budget measures the scratch bundle path, not the guidance](0179-the-mcp-instructions-budget-measures-the-scratch-bundle-path-not-the-guidance.md) - open
 * [0180 — The session-context marker test fails on a BSD awk, the hook strips a byte order mark by octal regex](0180-the-session-context-marker-test-fails-on-a-bsd-awk-the-hook-strips-a-byte-order-mark-by-octal-regex.md) - open
 * [0183 — Measure the git program calls against a git library](0183-measure-the-git-program-calls-against-a-git-library.md) - open
 
@@ -185,12 +182,15 @@ one slice per fresh context, starting from the skeleton.
 * [0163 — Configure the manage html output path in the bundle root and refresh it from the pre-commit hook](0163-configure-the-manage-html-output-path-in-the-bundle-root-and-refresh-it-from-the-pre-commit-hook.md) - closed
 * [0164 — Give the generated HTML a sidebar navigation and a reading style](0164-give-the-generated-html-a-sidebar-navigation-and-a-reading-style.md) - closed
 * [0165 — Teach when each optional record type fits and advise on missing coverage in check](0165-teach-when-each-optional-record-type-fits-and-advise-on-missing-coverage-in-check.md) - closed
+* [0166 — check names a missing bundle by its bare name and ignores paths after the first](0166-check-names-a-missing-bundle-by-its-bare-name-and-ignores-paths-after-the-first.md) - closed
+* [0167 — A session line test leaves its scratch directory behind](0167-a-session-line-test-leaves-its-scratch-directory-behind.md) - closed
 * [0170 — Apply the MCP token-economy lessons to the living-docs server](0170-apply-the-mcp-token-economy-lessons-to-the-living-docs-server.md) - closed
 * [0172 — Make write set section refuse a heading it would duplicate](0172-make-write-set-section-refuse-a-heading-it-would-duplicate.md) - closed
 * [0174 — check advises on a heading repeated at the same level in one record](0174-check-advises-on-a-heading-repeated-at-the-same-level-in-one-record.md) - closed
 * [0175 — write set accepts every path form of a nested record and names the rule it breaks](0175-write-set-accepts-every-path-form-of-a-nested-record-and-names-the-rule-it-breaks.md) - closed
 * [0176 — write set reports whether it changed the record](0176-write-set-reports-whether-it-changed-the-record.md) - closed
 * [0178 — Decision section states only what holds now](0178-decision-section-states-only-what-holds-now.md) - closed
+* [0179 — The MCP instructions budget measures the scratch bundle path, not the guidance](0179-the-mcp-instructions-budget-measures-the-scratch-bundle-path-not-the-guidance.md) - closed
 * [0184 — Generate a module view from the import graph with a ready-made extractor](0184-generate-a-module-view-from-the-import-graph-with-a-ready-made-extractor.md) - closed
 * [0185 — Read the records that govern a file](0185-read-the-records-that-govern-a-file.md) - closed
 * [0186 — path-missing misses a cited path that left before the record's latest edit](0186-path-missing-misses-a-cited-path-that-left-before-the-record-s-latest-edit.md) - closed

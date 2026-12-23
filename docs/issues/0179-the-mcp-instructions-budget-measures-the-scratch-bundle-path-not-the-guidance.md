@@ -2,7 +2,7 @@
 type: Issue
 title: The MCP instructions budget measures the scratch bundle path, not the guidance
 description: The byte budget for the MCP server's discovery instructions serialises the text with the bundle path embedded, so the same server passes on one machine and fails on another whose temp directory is longer.
-status: open
+status: closed
 timestamp: 2026-12-10T01:03:29Z
 ---
 

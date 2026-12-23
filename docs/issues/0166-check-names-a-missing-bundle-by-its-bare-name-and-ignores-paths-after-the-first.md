@@ -2,7 +2,7 @@
 type: Issue
 title: check names a missing bundle by its bare name and ignores paths after the first
 description: living-docs check prints the bundle root as given rather than resolved, and check_bundle silently drops every path after the first.
-status: open
+status: closed
 timestamp: 2026-11-27T20:46:35Z
 ---
 
