@@ -69,19 +69,15 @@ A **PRD** is optional: a product/feature spec with who-asked and out-of-scope. B
 
 Draft the issue as `docs/issues/NNNN-slug.md` first, linked from the issues index. Launch on the tracker, stripping the OKF frontmatter so only the body is sent. Backfill the tracker number into the issue's frontmatter (`tracker`) and the index. The local file is the trace; the tracker is execution state.
 
-### 6. No comments in code
-
-Self-documenting names, small single-purpose functions, and extracted variables replace comments. A comment is permitted only for a constraint the code cannot express — a non-obvious external contract, a deliberate workaround with its reason. Never comment to narrate what the code does, restate history, or address a reviewer. No commented-out code. Never reference a project doc artifact from a docblock or comment — no ADR, PRD, issue, constitution article, research note, or delivery-slice name or number (for example `see ADR 0046` or `slice R2`); doc numbers are an artifact of the docs, not of the code, so the reference rots — state the invariant itself and let the docs carry the numbering. External specification identifiers (an RFC, a CVE) are stable and remain allowed.
-
-### 7. All internal artifacts in English
+### 6. All internal artifacts in English
 
 Code, documentation, commit messages, ADRs, and issue drafts are written in English. Conversation language follows the user.
 
-### 8. Generated artifact names describe what they do
+### 7. Generated artifact names describe what they do
 
 Migrations, scripts, and auto-named artifacts use descriptive names. For example: `--name <what_it_does>`, never auto-generated whimsical names. The name must let a future reader understand the artifact's purpose without opening it.
 
-### 9. Quality gates — all must pass before merge
+### 8. Quality gates — all must pass before merge
 
 All of the following must pass on every PR. No exceptions, no deferrals.
 
@@ -94,7 +90,7 @@ All of the following must pass on every PR. No exceptions, no deferrals.
 
 The docs-update rule from rule 1 is also a quality gate: a PR failing `living-docs check` does not merge.
 
-### 10. Author docs through the living-docs CLI — never hand-do deterministic steps
+### 9. Author docs through the living-docs CLI — never hand-do deterministic steps
 
 The dividing line is determinism: any documentation step with a single correct output given its inputs goes through the `living-docs` CLI; only the judgment prose (the "why") is authored by hand, directly in the file.
 
@@ -108,4 +104,4 @@ The dividing line is determinism: any documentation step with a single correct o
 This rule is enforced by one gate, not prose: `living-docs check` runs at commit and in CI, and a hand-written record fails there in the session that authored it. Wire it once per project with:
 
 - **`living-docs manage install hooks [--dir <path>] [--docs-dir <bundle>] [--dry-run]`** (every harness): materializes the session-teaching script, wires it into `.claude/settings.json`, and installs a `pre-commit` hook running `living-docs check <bundle>`. Remove everything it wrote with the sibling `living-docs manage uninstall hooks [--dir <path>] [--dry-run]`.
-- **Knobs:** `LIVING_DOCS_BUNDLE=<dir>` (docs bundle scope); the installed pre-commit hook also reads `LIVING_DOCS_CHECK_CHANGED_ONLY=1` (check only the staged records plus the type index of a staged or deleted record, and advise on a stamped view whose input globs match any staged path, so a bundle with legacy debt can arm the hook; a commit with no finding prints nothing) and `LIVING_DOCS_REQUIRE_OWNER=1` (require an owner on the records checked; off by default).
+- **Knobs:** `LIVING_DOCS_BUNDLE=<dir>` (docs bundle scope); the installed pre-commit hook also reads `LIVING_DOCS_CHECK_CHANGED_ONLY=1` (check only the staged records plus the type index of a staged or deleted record, and advise on a stamped view whose input globs match any staged path, so a bundle with legacy debt can arm the hook) and `LIVING_DOCS_REQUIRE_OWNER=1` (require an owner on the records checked; off by default). In every mode the hook prints the full report when the check fails, else only the advisories of the staged files, else nothing.

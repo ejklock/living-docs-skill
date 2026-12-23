@@ -189,7 +189,7 @@ Records already `Superseded` stay valid and read as before: their `status`,
 LIVING_DOCS_CHECK_CHANGED_ONLY=1 git commit -m "docs: update the crate graph"
 ```
 
-The hook reports only the findings of the staged records, plus `stale-view` when a commit changes, deletes or renames a view's input; it prints nothing when `check` finds nothing. It runs on every commit with anything staged, so a missing bundle blocks the commit (the hook exits 2). The same filter is available to any script, with NUL-separated paths on stdin:
+By default the hook judges the whole bundle; with this variable it judges only the staged records. In both modes a commit that passes prints only the advisories of the staged records, plus `stale-view` when it changes, deletes or renames a view's input, and prints nothing when there are none. The hook runs on every commit with anything staged, so a missing bundle blocks the commit (the hook exits 2). The same filter is available to any script, with NUL-separated paths on stdin:
 
 ```bash
 git diff --cached --name-only -z | living-docs check --changed-inputs-from - -- docs
