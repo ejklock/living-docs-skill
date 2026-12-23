@@ -11,7 +11,7 @@ timestamp: 2026-12-14T04:30:22Z
 
 ## Context
 
-An agent about to edit a file has no command that lists the decisions citing it. `read records --topic` matches words, and `--links-to` and `--impact` follow links between records, not citations of code. `check` already extracts the paths a record cites in inline code, and [ADR 0121](0121-check-advises-when-a-commit-changes-a-code-path-that-a-live-record-cites.md) defines when a cited path matches a repository path: by suffix, because a record often cites a path from a package root. [Issue 0185](../issues/0185-read-the-records-that-govern-a-file.md) carries the work.
+An agent about to edit a file has no command that lists the decisions citing it. `read records --topic` matches words, and `--links-to` and `--impact` follow links between records, not citations of code. `check` already extracts the paths a record cites in inline code, and [ADR 0121](0121-check-advises-when-a-commit-changes-a-file-that-a-view-domain-record-constitution-or-prd-cites.md) defines when a cited path matches a repository path: by suffix, because a record often cites a path from a package root. [Issue 0185](../issues/0185-read-the-records-that-govern-a-file.md) carries the work.
 
 ## Decision
 
@@ -19,7 +19,7 @@ We will add `--cites <PATH>` to `read records`: it lists every live record that 
 
 1. **Match.** A citation matches under the suffix rule of ADR 0121, so a record citing `src/x.ts` is listed for `pkg/src/x.ts`.
 2. **Directory.** When the path is a directory, the read lists every record that cites the directory itself or any path below it.
-3. **Scope.** Live records of every type; a retired record and a terminal issue are skipped, as in ADR 0121.
+3. **Scope.** Live records of every type; a retired record and a terminal issue are skipped. The advisory of ADR 0121 covers fewer types.
 4. **No match.** The read prints no record and exits 0.
 
 Rejected alternatives:

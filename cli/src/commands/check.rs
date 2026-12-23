@@ -20,7 +20,7 @@ pub(crate) struct Verbosity {
 }
 
 /// The paths `check` narrows its report to: records, and where to read the
-/// repository paths that only keep a stale view in scope.
+/// repository paths that only reach a stale view or a citation of them.
 pub(crate) struct Changes<'a> {
     pub(crate) files: &'a [PathBuf],
     pub(crate) inputs_from: Option<&'a str>,
@@ -209,20 +209,25 @@ fn read_inputs(source: Option<&str>) -> std::io::Result<Option<Vec<String>>> {
 }
 
 /// The bundle's report, narrowed to `changed_files` and to the stale views
-/// `inputs` reach when the caller named either. With neither it is the
-/// unscoped gate, not an empty scope; an `inputs` source naming no path
-/// narrows to nothing.
+/// `inputs` reach when the caller named either, plus the live records that
+/// cite one of `inputs`. With neither it is the unscoped gate, not an empty
+/// scope; an `inputs` source naming no path narrows to nothing.
 fn compile_scoped(
     bundle: &Path,
     require_owner: bool,
     changed_files: &[PathBuf],
     inputs: Option<&[String]>,
 ) -> Option<Report> {
-    let report = check::compile(build_store(bundle).as_ref(), bundle, require_owner)?;
+    let store = build_store(bundle);
+    let report = check::compile(store.as_ref(), bundle, require_owner)?;
     if changed_files.is_empty() && inputs.is_none() {
         return Some(report);
     }
-    Some(report.scoped_to_changes(changed_files, inputs.unwrap_or_default()))
+    let inputs = inputs.unwrap_or_default();
+    let mut report = report.scoped_to_changes(changed_files, inputs);
+    let cited = check::changed_citations(store.as_ref(), bundle, inputs);
+    report.advisories.extend(cited);
+    Some(report)
 }
 
 /// `check --mermaid-only [paths...]`: compiles the mermaid-fence report

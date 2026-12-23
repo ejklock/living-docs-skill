@@ -23,7 +23,7 @@ This repository's own rule forbids that judgment inside the binary: [ADR 0001](0
 
 ## Decision
 
-> Amended by [ADR 0119](0119-accepted-adrs-are-living-records-edited-in-place-and-supersede-leaves-the-write-surface-while-existing-superseded-records-stay-readable.md) (2026-11-29): Accepted ADRs are living records, judged by their anchors like any record kept in place, not by adherence only. [ADR 0121](0121-check-advises-when-a-commit-changes-a-code-path-that-a-live-record-cites.md) adds the deterministic `cited-path-changed` advisory this record deferred.
+> Amended by [ADR 0119](0119-accepted-adrs-are-living-records-edited-in-place-and-supersede-leaves-the-write-surface-while-existing-superseded-records-stay-readable.md) (2026-11-29): Accepted ADRs are living records, judged by their anchors like any record kept in place, not by adherence only. [ADR 0121](0121-check-advises-when-a-commit-changes-a-file-that-a-view-domain-record-constitution-or-prd-cites.md) adds the deterministic `cited-path-changed` advisory this record deferred.
 
 We will detect doc-to-code drift with a `living-docs-drift` skill that ships beside the `living-docs` skill and runs outside the binary. Its driver script reads the bundle, resolves the code anchors each in-scope record cites, sends one versioned JSON payload per record on stdin to a configurable judge command (default `claude -p --tools ""`; `codex exec`, pi or any script by configuration), validates every answer against a fixed schema, and writes a dated advisory report outside the bundle.
 

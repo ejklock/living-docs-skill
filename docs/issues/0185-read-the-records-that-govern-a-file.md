@@ -10,7 +10,7 @@ timestamp: 2026-12-14T03:58:53Z
 
 ## Context
 
-An agent about to edit a file has no command that lists the decisions citing it. `read records --topic` matches words, and `--links-to` and `--impact` follow links between records, not citations of code. `check` already extracts the paths a record cites in inline code (`living-docs-core/src/check/path_missing.rs`). The `cited-path-changed` advisory of [ADR 0121](../adr/0121-check-advises-when-a-commit-changes-a-code-path-that-a-live-record-cites.md), which needs the same match between a cited path and a repository path, is Accepted and not yet in the code.
+An agent about to edit a file has no command that lists the decisions citing it. `read records --topic` matches words, and `--links-to` and `--impact` follow links between records, not citations of code. `check` already extracts the paths a record cites in inline code (`living-docs-core/src/check/path_missing.rs`). The `cited-path-changed` advisory of [ADR 0121](../adr/0121-check-advises-when-a-commit-changes-a-file-that-a-view-domain-record-constitution-or-prd-cites.md), which needs the same match between a cited path and a repository path, is Accepted and not yet in the code.
 
 ## Scope
 

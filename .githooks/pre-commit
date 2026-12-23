@@ -9,8 +9,9 @@
 # is resolvable (CI still gates); never bypass a real failure with --no-verify.
 #
 # The commit prints only what it has to act on: the full report when the check
-# fails, else the advisories of the staged records and of the stamped views
-# whose input globs match a staged path. With none, it prints nothing; an
+# fails, else the advisories of the staged records, of the stamped views
+# whose input globs match a staged path and of the records describing the
+# code of today that cite a staged path. With none, it prints nothing; an
 # advisory never fails the commit. `living-docs check` lists every advisory.
 #
 # LIVING_DOCS_BUNDLE=<dir> sets the docs bundle (default docs).
@@ -94,9 +95,9 @@ check_staged() {
     staged+=("--changed-files=$(dirname -- "$path")/index.md")
   done < <(git diff --cached --name-only -z --diff-filter=D -- "$BUNDLE" 2>/dev/null)
   # Every staged path goes to the CLI on standard input, which matches it
-  # against the input globs stamped in the views and nothing else, so a path
-  # outside the bundle never reaches a record and a large commit never grows
-  # the argument list.
+  # against the input globs stamped in the views and the files records cite,
+  # so a path outside the bundle never brings in a violation and a large
+  # commit never grows the argument list.
   LIST="$(mktemp)" || { echo "living-docs pre-commit: no temporary file — the staged files were not checked, CI will check them." >&2; return 0; }
   trap 'rm -f "$LIST"' EXIT
   git diff --cached --name-only -z --no-renames > "$LIST"

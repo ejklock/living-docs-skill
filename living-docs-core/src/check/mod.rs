@@ -10,6 +10,8 @@
 mod callout;
 mod cancellable;
 pub(crate) mod canonical;
+mod cited_path;
+pub use cited_path::changed_citations;
 mod coverage;
 pub use coverage::{missing_coverage, Coverage, Gap};
 mod dependencies;

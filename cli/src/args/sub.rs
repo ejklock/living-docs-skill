@@ -58,7 +58,9 @@ pub(crate) struct CheckArgs {
     /// Reads NUL-separated paths, each relative to the repository root (an
     /// absolute path matches nothing), from this file, or
     /// from standard input for `-`, and keeps a view's `stale-view` advisory
-    /// when one matches an input glob stamped in the view. These paths reach
+    /// when one matches an input glob stamped in the view. A live view, domain
+    /// record, constitution or PRD that cites one gets a `cited-path-changed`
+    /// advisory, always listed in full. These paths reach
     /// no other finding, so any staged path can be listed without bringing a
     /// record's violation into scope.
     #[arg(long, value_name = "PATH")]

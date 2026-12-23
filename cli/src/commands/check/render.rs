@@ -1,9 +1,10 @@
 //! Text rendering of the `check` report: violations first, advisories
 //! collapsed to one summary line per kind, and the full advisory list only on
-//! request, so a bundle with legacy debt keeps its violations readable.
+//! request, so a bundle with legacy debt keeps its violations readable. An
+//! advisory about the change being checked is always listed.
 
 use crate::output::{self, ColorMode, Style};
-use living_docs_core::check::{Advisory, Report};
+use living_docs_core::check::{kinds, Advisory, Report};
 use std::collections::BTreeMap;
 use std::path::Path;
 
@@ -23,6 +24,9 @@ pub(super) fn render_text(report: &Report, color: ColorMode, list_advisories: bo
     render_verdict(report, color);
 }
 
+/// The summary, then the advisories in full: every one on request, else only
+/// `cited-path-changed`, which a later run without the changed paths could
+/// not list again.
 fn render_advisories(report: &Report, color: ColorMode, list_advisories: bool) {
     if !report.violations.is_empty() {
         output::outln!();
@@ -30,12 +34,23 @@ fn render_advisories(report: &Report, color: ColorMode, list_advisories: bool) {
     for line in summary_lines(&report.advisories) {
         output::outln!("{}", output::paint(color, Style::Yellow, &line));
     }
-    if !list_advisories {
+    let (always, on_request): (Vec<&Advisory>, Vec<&Advisory>) = report
+        .advisories
+        .iter()
+        .partition(|advisory| advisory.kind == kinds::CITED_PATH_CHANGED);
+    let listed = if list_advisories {
+        report.advisories.iter().collect()
+    } else {
+        always
+    };
+    if !list_advisories && !on_request.is_empty() {
         output::outln!("  run with --advisories to list each one");
+    }
+    if listed.is_empty() {
         return;
     }
     output::outln!();
-    for advisory in &report.advisories {
+    for advisory in listed {
         let line = finding_line(report, &advisory.file, &advisory.message);
         output::outln!("{}", output::paint(color, Style::Yellow, &line));
     }

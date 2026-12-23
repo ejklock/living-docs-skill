@@ -78,14 +78,23 @@ fn names_a_repository_path(store: &dyn DocStore, path: &str) -> bool {
 /// Fenced blocks are code blocks to the parser, so they never surface. The
 /// gate and `read records --cites` share this one definition of a citation.
 pub(crate) fn candidate_paths(body: &str) -> Vec<String> {
-    let mut found: Vec<String> = Vec::new();
-    for event in Parser::new(body) {
+    cited_paths(body)
+        .into_iter()
+        .map(|(path, _)| path)
+        .collect()
+}
+
+/// [`candidate_paths`], each with the byte offset in `body` of the first
+/// token that spells it.
+pub(super) fn cited_paths(body: &str) -> Vec<(String, usize)> {
+    let mut found: Vec<(String, usize)> = Vec::new();
+    for (event, span) in Parser::new(body).into_offset_iter() {
         let Event::Code(token) = event else {
             continue;
         };
         if let Some(path) = path_of(&token) {
-            if !found.contains(&path) {
-                found.push(path);
+            if !found.iter().any(|(known, _)| *known == path) {
+                found.push((path, span.start));
             }
         }
     }
