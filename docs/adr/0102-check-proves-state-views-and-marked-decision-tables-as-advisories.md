@@ -3,7 +3,7 @@ type: ADR
 title: check proves state views and marked decision tables as advisories
 description: check reports unreachable states, dead ends and multiple initial transitions in state views, and missing, contradictory or shadowed cases in marked decision tables of domain records.
 owner: Evaldo Klock
-status: Proposed
+status: Accepted
 timestamp: 2026-11-23T08:14:35Z
 ---
 
