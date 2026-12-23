@@ -8,7 +8,7 @@ timestamp: 2026-11-23T02:28:27Z
 
 ## 0150. Domain records in docs/context nested by folder, and anchor-checked links
 
-Implements [ADR 0099](../adr/0099-domain-records-are-a-registry-type-in-docs-context-nested-in-folders-by-bounded-context.md) and [ADR 0100](../adr/0100-check-resolves-a-link-s-anchor-against-a-heading-of-its-target-as-an-advisory.md), the S2 step of [issue 0144](0144-engineering-docs-roadmap-domain-language-and-rules-decision-capture-issue-waves-generated-diagrams-and-a-local-html-export.md).
+Implements [ADR 0099](../adr/0099-domain-records-are-a-registry-type-in-docs-context-nested-in-folders-by-bounded-context.md) and [ADR 0100](../adr/0100-check-resolves-a-link-s-anchor-against-a-heading-of-its-target.md), the S2 step of [issue 0144](0144-engineering-docs-roadmap-domain-language-and-rules-decision-capture-issue-waves-generated-diagrams-and-a-local-html-export.md).
 
 ### Scope
 

@@ -2,7 +2,7 @@
 type: Issue
 title: A session line test leaves its scratch directory behind
 description: hook_exits_zero_and_stays_one_line_without_a_cli creates target/tmp/session-context-no-cli and never removes it.
-status: open
+status: closed
 timestamp: 2026-11-27T20:46:57Z
 ---
 

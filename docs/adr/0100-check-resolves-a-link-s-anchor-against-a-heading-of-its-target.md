@@ -1,13 +1,13 @@
 ---
 type: ADR
-title: check resolves a link's anchor against a heading of its target, as an advisory
-description: A local markdown link whose fragment matches no heading slug of its target is reported as an anchor-missing advisory.
+title: check resolves a link's anchor against a heading of its target
+description: "check verifies that the #fragment of a local markdown link matches a heading of the target record, and fails on a link whose fragment matches none (anchor-missing)."
 owner: Evaldo Klock
-status: Proposed
+status: Accepted
 timestamp: 2026-11-23T02:23:42Z
 ---
 
-# 0100. check resolves a link's anchor against a heading of its target, as an advisory
+# 0100. check resolves a link's anchor against a heading of its target
 
 ## Context
 
@@ -15,7 +15,7 @@ A business rule in a domain record is a heading (ADR 0099), and an issue or anot
 
 ## Decision
 
-We will have `check` resolve the fragment of a local markdown link whose target is a markdown file inside the bundle: the fragment must equal the slug of a heading in the target, computed as GitHub computes heading anchors (lowercase, punctuation dropped, spaces as hyphens, a `-1`, `-2` suffix for a repeated heading). A link whose fragment matches no heading is reported under a new advisory kind, `anchor-missing`, naming the link and the target. Following ADR 0095, it starts as an advisory and becomes a violation only by a later ADR that counts it over real bundles.
+We will have `check` resolve the fragment of a local markdown link whose target is a markdown file inside the bundle: the fragment must equal the slug of a heading in the target, computed as GitHub computes heading anchors (lowercase, punctuation dropped, spaces as hyphens, a `-1`, `-2` suffix for a repeated heading). A link whose fragment matches no heading is reported as `anchor-missing`, naming the link and the target. It is a violation: it started as an advisory under ADR 0095, and [ADR 0120](0120-anchor-missing-becomes-a-check-violation-and-path-missing-judges-a-cited-path-by-its-history-before-it-gates.md) promoted it after counting it over real bundles.
 
 ## Consequences
 

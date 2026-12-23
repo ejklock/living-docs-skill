@@ -3,7 +3,7 @@ type: ADR
 title: Domain records are a registry type in docs/context, nested in folders by bounded context
 description: write new domain scaffolds a living Context record with Terms and Rules under any folder depth of docs/context, the glossary stays as a record, and manage index generates the context index.
 owner: Evaldo Klock
-status: Proposed
+status: Accepted
 timestamp: 2026-11-23T02:23:42Z
 ---
 
