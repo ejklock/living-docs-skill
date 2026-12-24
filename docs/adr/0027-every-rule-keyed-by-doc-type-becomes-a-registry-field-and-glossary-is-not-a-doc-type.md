@@ -1,7 +1,7 @@
 ---
 type: ADR
 title: Every rule keyed by doc type becomes a registry field, and glossary is not a doc type
-description: A row is a doc type the tool creates, numbers or places; a field is any rule it applies once the type is known — so the body-size rule moves into DocTypeSpec and glossary stays out.
+description: A row is a doc type the tool creates, numbers or places; a field is any rule it applies once the type is known, so the body-size rule lives in DocTypeSpec and a glossary is a domain record, not a row.
 owner: Evaldo Klock
 status: Accepted
 timestamp: 2026-07-30T20:19:45Z
@@ -13,118 +13,82 @@ timestamp: 2026-07-30T20:19:45Z
 
 [ADR 0026](0026-a-single-doctype-registry-replaces-nine-hand-synced-enumerations-and-research-and-constitution-enter-as-rows.md)
 replaced nine hand-synced doc-type enumerations with one compile-time `DocTypeSpec`
-registry, and deliberately left two questions open. Both are the same question — what
-belongs in the registry — and they answer in opposite directions, which is why they are
-settled together.
+registry. It left two questions open. Both ask what belongs in the registry. They answer in
+opposite directions, so they are settled together.
 
-The first is `check::size::has_size_target`, deciding whether a record's body is measured
-against the 100/120-line target:
+The first was the body-size rule: is a record's body measured against the 100/120-line
+target? The check module answered it with its own list of type names, a tenth enumeration.
+It failed open. Some of the other lists panicked or refused when a type was missing. A type
+missing here was silently exempt, and no reader was told that a decision had been made for
+them.
+Its guard test iterated the same literal list, so it could not fail when a type was added.
 
-```rust
-fn has_size_target(doc_type: &str) -> bool {
-    matches!(doc_type, "ADR" | "BDR" | "PRD" | "Issue")
-}
-```
+ADR 0026 deferred the question because a size target encodes an epistemic category, not
+identity. That reason does not hold for the registry as built. `DocTypeSpec` already carries
+`frontmatter`, `template` and the index metadata, and none of them is identity either.
+`Identity` carries identity. The rest of the row is this kind of rule.
 
-This is a tenth enumeration, and the worst-behaved of the ten, because it fails *open*.
-Every list ADR 0026 absorbed announced a missing type loudly — a panic, an unresolvable
-directory, a missing index row. This one announces nothing: a new row is silently exempt,
-and no reader is told a decision was made on their behalf. The test meant to guard it,
-`every_decision_and_execution_record_type_carries_the_target`, iterates the literal
-`["ADR", "BDR", "PRD", "Issue"]` — mirroring the implementation instead of constraining
-it, so it cannot fail when a type is added.
-
-ADR 0026 deferred it because a size target "encodes an epistemic category, not identity".
-That reason does not survive contact with the registry as built: `DocTypeSpec` already
-carries `frontmatter`, `template` and the index metadata, none of which are identity
-either, and the row's own docblock says it holds everything a doc-type consumer needs.
-`Identity` carries identity — the rest of the row is precisely this kind of rule.
-
-The second is the `glossary` template, which ships under `skills/living-docs/templates/`
-with no way to create the record it describes — the half-wired state `constitution` was in
-before ADR 0026. The obvious move is to make it a row. Reading it first says otherwise:
-
-```yaml
-type: Context
-title: "Glossary"
-```
-
-It declares `type: Context`, not `type: Glossary`, and `Context` is a category with many
-members: the shipped `context-index.md` states that each group file "owns one coherent
-slice of the vocabulary". A glossary is one such slice, not a type of its own, and it has
-no number and no fixed path — `context/glossary.md` and `context/billing.md` are peers.
-
-`Identity` cannot express that shape. `Numbered { dir }` gives a directory and an `NNNN`
-prefix; `Singleton { file }` gives one fixed path. A Context group file is plural like the
-first and unnumbered like the second: an author-named record inside a directory. Wiring
-`glossary` does not need a row, it needs a third identity variant — a larger decision,
-with its own consequences for `new`, `index` and `check`, that this ADR does not make.
-
-The two remaining unwired templates are not candidates at all: `architecture-index.md` and
-`context-index.md` each declare themselves OKF reserved `index.md` files carrying no
-frontmatter — directory scaffolds, not records.
+The second question was the glossary. A `glossary` template shipped with no way to create
+its record. The obvious move was to give it a row. But it declared `type: Context`, and
+`Context` is a category with many members: each context file owns one slice of the
+vocabulary. A glossary is one such slice, not a type of its own. It has no number and no
+fixed path. `Identity` then had only a numbered directory and a single fixed file, and
+neither could place an author-named record in a directory.
 
 ## Decision
 
-We will move every rule keyed by doc type into `DocTypeSpec`, beginning with the body-size
-rule, and we will not make `glossary` a registry row.
+A rule keyed by doc type belongs in `DocTypeSpec`, beginning with the body-size rule.
+`glossary` is not a registry row.
 
-> Amended by [ADR 0099](0099-domain-records-are-a-registry-type-in-docs-context-nested-in-folders-by-bounded-context.md): the context files, the glossary among them, became records of a `domain` row in `docs/context/`. The size-target decision below stands.
+The body-size rule is the row's `body_size` field. It is an enum (`Targeted` or `Exempt`),
+not a `bool`, so that a call site reads as a rule and a third rule stays representable.
+`check::size` reads the field through the registry instead of matching on type names. Its
+guard test iterates `DOC_TYPES`, not a literal list, which is the fitness-function shape of
+ADR 0026. The field is required, so a new row does not compile until it states its
+body-size rule. A silent default becomes a decision.
 
-`has_size_target` becomes a `body_size` field on the row, typed as an enum rather than a
-`bool` so that a call site reads as a rule and a future third rule stays representable.
-`check::size` reads that rule through the registry instead of matching on strings, and its
-guard test iterates `DOC_TYPES` rather than a literal list — the fitness-function shape
-ADR 0026 established. Because the field is required, a new row cannot compile without
-stating its body-size rule, which turns a silent default into a decision.
+The registry's boundary applies to each new candidate without deriving it again: **a row is
+a doc type the tool creates, numbers or places; a field is a rule the tool applies once it
+knows the type.** `Identity` decides the first. Everything else on the row is the second.
 
-The registry's boundary is thereby stated positively, and applies to the next candidate
-without re-deriving it: **a row is a doc type the tool creates, numbers or places; a field
-is any rule the tool applies once it knows the type.**
+Not every rule keyed by type is a field. Some checks compare type names or tokens in their
+own modules, among them the liveness, dated-note, dependency, cited-path and coverage
+checks.
 
-`Identity` decides the first; everything else on the row is the second. `glossary` fails
-the row test — the tool cannot place it, because its placement is the author's choice —
-so it stays unwired until `Identity` grows a variant for an author-named record in a
-directory.
+A glossary is a record of the `domain` row, whose records are the files under
+`docs/context/` with `type: Context`
+([ADR 0099](0099-domain-records-are-a-registry-type-in-docs-context-nested-in-folders-by-bounded-context.md)).
+`Identity` can place author-named records, for that row and for architecture views
+([ADR 0036](0036-architecture-views-are-a-registry-doc-type-on-a-named-identity-with-a-kind-sequenced-generated-index.md)).
 
 ## Consequences
 
 **Easier / gained:**
-- Adding a doc type is still one row, and it will not compile until its body-size rule is
-  stated — the one list that could fail open no longer can.
-- "Is a Research doc exempt?" is answered by reading the Research row rather than by
-  grepping the check module, and the next unwired template is decided by a stated
-  admission rule rather than by argument.
+- A new row cannot leave its body-size rule unstated, so this rule no longer fails open.
+- "Is a Research doc exempt?" is answered by reading the Research row, not by searching the
+  check module.
+- The next candidate type is decided by a stated admission rule, not by argument.
 
 **Harder / accepted trade-offs:**
-- The `Context` and `Architecture View` families stay hand-authored, so the gap ADR 0026
-  closed for `constitution` stays open for `glossary`. Accepted rather than force a shape
-  the registry cannot hold: a wrong row costs more than a missing one, because it becomes
-  a premise every consumer reads as true.
-- A registry row now carries a check-layer concern. Deliberate coupling — rules keyed by
-  type are cheaper to keep honest in one table than in N modules, and `check::size` still
-  owns the thresholds themselves.
-
-**Follow-ups:**
-- [Issue 0018](../issues/0018-identity-cannot-express-an-author-named-record-in-a-directory-so-glossary-and-the-context-family-stay-hand-authored.md)
-  for the third `Identity` variant, which is what `glossary` and the wider `Context` and
-  `Architecture View` families are waiting on.
-- The 100/120-line thresholds stay global constants in `check::size`. Per-type thresholds
-  become representable in the new field, but no type wants them and inventing the need
-  would reintroduce the configurability this registry exists to avoid.
+- A registry row carries a check-layer concern. The coupling is deliberate: rules keyed by
+  type are cheaper to keep honest in one table than in many modules. `check::size` still
+  owns the thresholds.
+- A shape the registry cannot hold is not forced into it. A wrong row costs more than a
+  missing one, because every consumer reads it as true.
+- The 100/120-line thresholds are global constants in `check::size`. The field could express
+  per-type thresholds, but no type wants them, and inventing the need would bring back the
+  configurability the registry exists to avoid.
 
 ## Verification
 
-**Implementation impact:** `living-docs-core/src/{doc_type.rs, check/size.rs}`.
+**Implementation impact:** `living-docs-core/src/{doc_type.rs, doc_type/domain.rs, check/size.rs}`.
 
 **Verification criteria:**
-- `has_size_target` no longer exists, and no literal doc-type list or `matches!` over type
-  names remains anywhere in `living-docs-core/src/check/size.rs`.
+- `living-docs-core/src/check/size.rs` holds no literal doc-type list and no `matches!` over
+  type names.
 - Fitness function: a test iterates `DOC_TYPES` and asserts, for every row, that a body one
-  line over the warn threshold is flagged exactly when that row's `body_size` rule says it
-  should be — replacing `every_decision_and_execution_record_type_carries_the_target`, not
-  sitting beside it. Adding a row without deciding fails to compile; deciding wrongly
-  fails this test.
-- `living-docs check docs` and `living-docs check examples/linkly/docs` report the same
-  violation counts as before — a refactor of where the rule lives, not of what it decides.
+  line over the warn threshold is flagged exactly when the row's `body_size` is `Targeted`.
+  A row with no `body_size` does not compile. The test proves that the check reads the
+  registry, not that each row's verdict is right. Separate tests pin some verdicts, such as
+  ADR targeted, and Research and `domain` exempt.
 - `DOC_TYPES` contains no `glossary` row.

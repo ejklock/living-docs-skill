@@ -8,7 +8,7 @@ timestamp: 2026-12-24T11:18:07Z
 
 ## 0189. check names an amendment left beside the text of an Accepted ADR in every form in use
 
-The `dated-note` advisory names an amendment left beside the text of an Accepted ADR only when it opens with a date. On 2026-12-24, in three bundles with 213 Accepted ADRs, 48 carried such an amendment and the advisory named 3. It misses a quote that opens with "Amended by" and no date, and a dated heading such as `## Annotation 2026-10-15`. This is the first step of [ADR 0126](../adr/0126-read-consolidation-gives-the-facts-to-rewrite-an-accepted-adr-and-names-what-left-its-text.md) and does not depend on the rest of it.
+The `dated-note` advisory names an amendment left beside the text of an Accepted ADR only when it opens with a date. On 2026-12-24, in three bundles with 213 Accepted ADRs, 48 carried such an amendment and the advisory named 3. It misses a quote that opens with "Amended by" and no date, and a dated heading such as `## Annotation 2026-10-15`. This is the first step of [ADR 0126](../adr/0126-an-accepted-adr-is-consolidated-by-an-agent-that-follows-a-guide-topic-on-the-records-check-names.md) and does not depend on the rest of it.
 
 ### Scope
 
