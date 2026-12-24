@@ -7,7 +7,6 @@ one slice per fresh context, starting from the skeleton.
 
 ## Open
 
-* [0121 — read --all does not show which listed records are retired](0121-read-all-does-not-show-which-listed-records-are-retired.md) - open
 * [0122 — Docs subagent on a cheaper model: exploration recipe now, drafting only after measured authoring cost](0122-docs-subagent-on-a-cheaper-model-exploration-recipe-now-drafting-only-after-measured-authoring-cost.md) - open
 * [0126 — Implement ADR 0093: the opt-in decision prompt Stop hook and its installation](0126-implement-adr-0083-the-opt-in-decision-prompt-stop-hook-and-its-installation.md) - open
 * [0132 — The HTML renderer duplicates the record reader and link graph of read records](0132-the-html-renderer-duplicates-the-record-reader-and-link-graph-of-read-records.md) - open
@@ -18,8 +17,6 @@ one slice per fresh context, starting from the skeleton.
 * [0169 — Measure cost and benefit per delivered slice before more process work](0169-measure-cost-and-benefit-per-delivered-slice-before-more-process-work.md) - open
 * [0171 — Make the site's SVG scrub read markup the way an HTML parser does](0171-make-the-site-s-svg-scrub-read-markup-the-way-an-html-parser-does.md) - open
 * [0173 — Stop doc drift that a consumer bundle accumulated without a failing gate](0173-stop-doc-drift-that-a-consumer-bundle-accumulated-without-a-failing-gate.md) - open
-* [0177 — check flags a dated note block in an Accepted ADR](0177-check-flags-a-dated-note-block-in-an-accepted-adr.md) - open
-* [0180 — The session-context marker test fails on a BSD awk, the hook strips a byte order mark by octal regex](0180-the-session-context-marker-test-fails-on-a-bsd-awk-the-hook-strips-a-byte-order-mark-by-octal-regex.md) - open
 * [0183 — Measure the git program calls against a git library](0183-measure-the-git-program-calls-against-a-git-library.md) - open
 
 ## Closed
@@ -144,6 +141,7 @@ one slice per fresh context, starting from the skeleton.
 * [0118 — The size gates pass when find fails to read part of the tree](0118-the-size-gates-pass-when-find-fails-to-read-part-of-the-tree.md) - closed
 * [0119 — The doc-trail gate reads a fixture path in a test as a record citation](0119-the-doc-trail-gate-reads-a-fixture-path-in-a-test-as-a-record-citation.md) - closed
 * [0120 — Two parity test helpers exceed the function line cap and fail clippy](0120-two-parity-test-helpers-exceed-the-function-line-cap-and-fail-clippy.md) - closed
+* [0121 — read --all does not show which listed records are retired](0121-read-all-does-not-show-which-listed-records-are-retired.md) - closed
 * [0123 — MCP discovery instructions lack the mid-work decision teaching the session line gained](0123-mcp-discovery-instructions-lack-the-mid-work-decision-teaching-the-session-line-gained.md) - closed
 * [0124 — session-context.sh header comment understates what the session line teaches](0124-session-context-sh-header-comment-understates-what-the-session-line-teaches.md) - closed
 * [0125 — Implement ADR 0092: blocked_by validation in check, write-time refusal and renumber rewrite](0125-implement-adr-0082-blocked-by-validation-in-check-write-time-refusal-and-renumber-rewrite.md) - closed
@@ -189,8 +187,10 @@ one slice per fresh context, starting from the skeleton.
 * [0174 — check advises on a heading repeated at the same level in one record](0174-check-advises-on-a-heading-repeated-at-the-same-level-in-one-record.md) - closed
 * [0175 — write set accepts every path form of a nested record and names the rule it breaks](0175-write-set-accepts-every-path-form-of-a-nested-record-and-names-the-rule-it-breaks.md) - closed
 * [0176 — write set reports whether it changed the record](0176-write-set-reports-whether-it-changed-the-record.md) - closed
+* [0177 — check flags a dated note block in an Accepted ADR](0177-check-flags-a-dated-note-block-in-an-accepted-adr.md) - closed
 * [0178 — Decision section states only what holds now](0178-decision-section-states-only-what-holds-now.md) - closed
 * [0179 — The MCP instructions budget measures the scratch bundle path, not the guidance](0179-the-mcp-instructions-budget-measures-the-scratch-bundle-path-not-the-guidance.md) - closed
+* [0180 — The session-context marker test fails on a BSD awk, the hook strips a byte order mark by octal regex](0180-the-session-context-marker-test-fails-on-a-bsd-awk-the-hook-strips-a-byte-order-mark-by-octal-regex.md) - closed
 * [0184 — Generate a module view from the import graph with a ready-made extractor](0184-generate-a-module-view-from-the-import-graph-with-a-ready-made-extractor.md) - closed
 * [0185 — Read the records that govern a file](0185-read-the-records-that-govern-a-file.md) - closed
 * [0186 — path-missing misses a cited path that left before the record's latest edit](0186-path-missing-misses-a-cited-path-that-left-before-the-record-s-latest-edit.md) - closed

@@ -2,7 +2,7 @@
 type: Issue
 title: read --all does not show which listed records are retired
 description: The read view gains a per-record status or retired marker, so a reader of --all output can tell history from live records.
-status: open
+status: closed
 timestamp: 2026-11-16T04:27:19Z
 ---
 

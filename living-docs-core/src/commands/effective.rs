@@ -21,6 +21,7 @@ pub use cites::Cites;
 pub use dependents::{resolve_dependents, Dependents};
 use json::json_of;
 pub use render::empty_topic_note;
+use standing::Standing;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
@@ -30,6 +31,7 @@ mod cites;
 mod dependents;
 mod json;
 mod render;
+mod standing;
 mod topic;
 
 /// Everything `effective` needs from the CLI front.
@@ -60,6 +62,9 @@ pub(crate) struct View {
     /// The record's citations that match the queried path, in document order;
     /// set only under `Options::cites`.
     pub cites: Option<Vec<String>>,
+    /// Whether the record is history; set only under `Options::all`, the one
+    /// read that lists retired records beside live ones.
+    pub standing: Option<Standing>,
 }
 
 /// A read record paired with its `bundle`-prefixed path.
@@ -94,6 +99,7 @@ pub(crate) fn collect(
                 .cites
                 .as_ref()
                 .map(|q| q.cited_in(&records[index].1.body)),
+            standing: options.all.then(|| Standing::of(&records[index].1)),
             ..view_of(&records[index].1, &by_key, options.contract)
         })
         .collect();
@@ -158,10 +164,11 @@ pub fn read(store: &dyn DocStore, bundle: &Path, options: &Options, json: bool) 
 
 /// Minified-JSON counterpart of [`compile`]:
 /// `{"withheld":N,"records":[{"type","number","title","description",
-/// "lineage","body"?,"distance"?,"cites"?}]}` — `body` appears under
+/// "lineage","body"?,"distance"?,"cites"?,"status"?,"retired"?}]}` — `body` appears under
 /// `options.full` and under `options.contract`, the latter without
 /// detail-tier sections; `distance` appears only under `Dependents::Impact`
-/// and `cites` only under `options.cites`.
+/// and `cites` only under `options.cites`; `status`, `null` for a record
+/// without one, and `retired` appear only under `options.all`.
 pub fn compile_json(store: &dyn DocStore, bundle: &Path, options: &Options) -> String {
     read(store, bundle, options, true).output
 }
@@ -183,6 +190,7 @@ fn view_of(record: &ExtractedRecord, by_key: &RecordsByKey, contract: bool) -> V
         lineage: lineage_of(record, by_key),
         distance: None,
         cites: None,
+        standing: None,
     }
 }
 

@@ -40,7 +40,8 @@ measured `merman-core` against our own fixture corpus.
 We will replace the Docker `mermaid-cli` shell-out with **`merman-core`** (the parser crate of the
 `merman` project, MIT OR Apache-2.0), used **parse-only**: `Engine::new().parse_diagram_sync(text,
 ParseOptions::strict())`, where `Err` marks an invalid diagram and `Ok(Some(_))` a valid one. No
-rendering, no layout, no Docker, no JS engine.
+rendering, no layout, no Docker, no JS engine. The version is 0.11, the core `manage html` renders
+diagrams with (ADR 0116); `check` shares that core and draws nothing.
 
 The decision is **bounded by a conformance corpus, not by trust in an alpha crate.** The existing
 `10-mermaid-valid` / `11-mermaid-invalid` fixtures (expanded to cover each diagram type the corpus
@@ -59,8 +60,6 @@ Rejected alternatives:
   design goal — reimplementing that is cost with no benefit and a larger drift surface.
 - **Keep Docker, degrade gracefully.** Rejected: the objective is to remove the runtime Docker
   dependency, not to soften it.
-
-Note (2026-11-28, ADR 0116): the parser is `merman-core` 0.11, and `manage html` renders diagrams with the same 0.11 core through `merman`; parse-only and no rendering still describe `check`, which shares the core with the render but draws nothing.
 
 ## Consequences
 
