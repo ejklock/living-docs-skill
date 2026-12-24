@@ -44,7 +44,7 @@ We will serve an MCP front from a workspace crate `mcp`, through the `living-doc
 - **The server says what it is at discovery.** The `instructions` field names the bundle, gives one clause per tool in the ADR 0076 vocabulary, including the read-before-deciding rule, forbids writing a record file directly, and points to the `guide` for the authoring rules. The session hook `session-context.sh` states the authoring contract and teaches the read verbs.
 - **Dual-era protocol.** The server serves revision 2026-07-28 and answers the 2025-11-25 `initialize` handshake, so clients that have not moved to the stateless revision still connect.
 - **Skills, records and long checks.** The server publishes the embedded skills over the MCP skills extension and as `skill://` resources ([ADR 0110](0110-the-mcp-server-publishes-the-embedded-skills-over-the-mcp-skills-extension-with-skill-resources-as-fallback.md)). Records are resources, and their changes reach `subscriptions/listen` listeners ([ADR 0111](0111-records-are-mcp-resources-and-change-events-reach-subscribers-from-server-writes-and-a-bundle-file-watcher.md)) and, on the `initialize` revision, `resources/subscribe` subscribers. `check` runs as a task on a large bundle when the client declared the Tasks extension ([ADR 0112](0112-the-mcp-check-tool-runs-as-a-task-on-a-bundle-above-a-measured-record-threshold.md)).
-- **Out of the front.** `install`, `uninstall` and `completions` place files on a host and stay CLI-only. `manage html` is CLI-only too. The Streamable HTTP transport is not part of this decision.
+- **Out of the front.** `install`, `uninstall` and `completions` place files on a host and stay CLI-only. `manage html` is CLI-only too: it generates files for a person to read. The Streamable HTTP transport is not part of this decision.
 
 Rejected alternatives:
 
@@ -63,7 +63,7 @@ Rejected alternatives:
 - `check` violations reach the model as structured data.
 
 **Harder / accepted trade-offs:**
-- The tool schemas are a second public contract next to the CLI's JSON shapes. The rule is that a parameter is added, never renamed or removed. The `supersede` operation has left the `write` tool ([ADR 0119](0119-accepted-adrs-are-living-records-edited-in-place-and-supersede-leaves-the-write-surface-while-existing-superseded-records-stay-readable.md)).
+- The tool schemas are a second public contract next to the CLI's JSON shapes. An operation or a parameter is added, never renamed, and leaves only with an ADR that records the removal, as the `supersede` operation left the `write` tool ([ADR 0119](0119-accepted-adrs-are-living-records-edited-in-place-and-supersede-leaves-the-write-surface-while-existing-superseded-records-stay-readable.md)).
 - The binary gains an async runtime (`tokio`) and `rmcp`; build time and binary size grow.
 - A flat schema does not say which parameters an operation needs. A wrong call costs one round trip and returns an error that teaches the rule.
 - The MCP front does not stop a model with file tools from writing a record by hand; `check` remains what catches it.

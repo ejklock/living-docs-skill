@@ -28,7 +28,7 @@ We will hold the record lifecycle's transition rule in the core (`living-docs-co
 - A record that superseded another may be set to `Deprecated`: retiring a decision with no replacement is an ordinary move, so a chain may end in a retired record.
 - `check` reports a cycle of `superseded_by` links, which a hand edit can still produce, as the advisory `supersede-cycle` ([ADR 0095](0095-a-new-check-rule-starts-as-an-advisory-and-becomes-a-violation-only-by-a-later-adr-that-counts-it-over-real-bundles.md)). A chain ending in a retired record is not reported.
 
-The table is a contract: each refusal is part of its verb's exit-code behavior, and loosening or tightening a row needs a later ADR.
+The table is a contract: each refusal is part of its verb's exit-code behavior, and loosening or tightening a row is decided in this ADR, edited in place, before the code changes.
 
 ## Consequences
 
