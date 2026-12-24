@@ -49,7 +49,7 @@ Rejected alternatives:
 - **A standing `check` advisory for closed issues with decisions.** It would fire on every issue closed before this decision.
 - **An advisory on rule length.** ADR 0057 removed word budgets; the guide's limit alone held in 190 of 190 rules.
 - **A page made by hand for people,** with a numbered drawing of the screen. One was made on 2026-12-23 and read well, but someone would have to redraw it at each change of the screen.
-- **A `consolidate` verb that judges and rewrites.** That work is judgement, which the binary does not do ([ADR 0001](0001-living-docs-cli.md)). [ADR 0126](0126-read-consolidation-gives-the-facts-to-rewrite-an-accepted-adr-and-names-what-left-its-text.md) proposes the mechanical part for an Accepted ADR: the facts before the rewrite and the comparison after it.
+- **A `consolidate` verb that judges and rewrites.** That work is judgement, which the binary does not do ([ADR 0001](0001-living-docs-cli.md)). For an Accepted ADR, [ADR 0126](0126-an-accepted-adr-is-consolidated-by-an-agent-that-follows-a-guide-topic-on-the-records-check-names.md) measured an operation that gathers the facts and compares the texts, and it did not give a better one.
 - **A formal proof for each decision.** Most are choices of design or taste with nothing to prove. A rule that has an executable check cites its path.
 
 ## Consequences

@@ -66,7 +66,7 @@ repo teaches. The decision *log* is this listing plus each record's `status` /
 * [0101 — Generated view regions carry a hash of their inputs, stamped by manage view --splice and checked for staleness](0101-generated-view-regions-carry-a-hash-of-their-inputs-stamped-by-manage-view-splice-and-checked-for-staleness.md) - Accepted
 * [0102 — check proves state views and marked decision tables as advisories](0102-check-proves-state-views-and-marked-decision-tables-as-advisories.md) - Accepted
 * [0103 — manage view exports a flat state view as a TLA+ module for the project's model checker](0103-manage-view-exports-a-flat-state-view-as-a-tla-module-for-the-project-s-model-checker.md) - Accepted
-* [0104 — The record lifecycle is one transition table that set status and supersede consult before any write](0104-the-record-lifecycle-is-one-transition-table-that-set-status-and-supersede-consult-before-any-write.md) - Accepted
+* [0104 — The record lifecycle is one transition table that set status consults before any write](0104-the-record-lifecycle-is-one-transition-table-that-set-status-consults-before-any-write.md) - Accepted
 * [0105 — Write new adr asks whether the decision contradicts a record in force](0105-write-new-adr-asks-whether-the-decision-contradicts-a-record-in-force.md) - Accepted
 * [0106 — Write new adr lists in-force ADRs that share rare words with the new one](0106-write-new-adr-lists-in-force-adrs-that-share-rare-words-with-the-new-one.md) - Accepted
 * [0107 — The npm package installs with no install script and the shim downloads the verified binary on first run](0107-the-npm-package-installs-with-no-install-script-and-the-shim-downloads-the-verified-binary-on-first-run.md) - Accepted
@@ -88,7 +88,7 @@ repo teaches. The decision *log* is this listing plus each record's `status` /
 * [0123 — read records --cites lists the live records that cite a repository path](0123-read-records-cites-lists-the-live-records-that-cite-a-repository-path.md) - Accepted
 * [0124 — read imports prints the import graph of a directory as Mermaid](0124-read-imports-prints-the-import-graph-of-a-directory-as-mermaid.md) - Accepted
 * [0125 — Each decision has one home by how long it holds, and a closed issue keeps none in force](0125-each-decision-has-one-home-by-how-long-it-holds-and-a-closed-issue-keeps-none-in-force.md) - Proposed
-* [0126 — read consolidation gives the facts to rewrite an Accepted ADR and names what left its text](0126-read-consolidation-gives-the-facts-to-rewrite-an-accepted-adr-and-names-what-left-its-text.md) - Proposed
+* [0126 — An Accepted ADR is consolidated by an agent that follows a guide topic, on the records check names](0126-an-accepted-adr-is-consolidated-by-an-agent-that-follows-a-guide-topic-on-the-records-check-names.md) - Proposed
 
 ## Superseded
 
