@@ -167,12 +167,18 @@ invoke() { # invoke <ENV=val>... -- <script args...>
   done
   shift
   reset_state
-  OUT="$(env "${envs[@]}" PATH="$STUB_BIN:$PATH" CURL_LOG="$CURL_LOG" \
+  local runner=(bash "$SCRIPT")
+  [[ "${PIPED:-0}" == 1 ]] && runner=(bash -s --)
+  OUT="$(cd "$TMP" && env "${envs[@]}" PATH="$STUB_BIN:$PATH" CURL_LOG="$CURL_LOG" \
     CARGO_LOG="$CARGO_LOG" CURL_LATEST_JSON="$LATEST_JSON" REAL_UNAME="$REAL_UNAME" \
-    bash "$SCRIPT" "$@" 2>&1)"
+    "${runner[@]}" "$@" < <(cat "$SCRIPT") 2>&1)"
   RC=$?
   CURLLOG=""
   [[ -f "$CURL_LOG" ]] && CURLLOG="$(cat "$CURL_LOG")"
+}
+
+invoke_piped() { # invoke_piped <ENV=val>... -- <script args...>
+  PIPED=1 invoke "$@"
 }
 
 check() { # check <name> <ok:0|1>
@@ -222,6 +228,18 @@ assert_file_exists() { # assert_file_exists <name> <path>
   check "$1" "$ok"
 }
 
+assert_file_absent() { # assert_file_absent <name> <path>
+  local ok=1
+  [[ -e "$2" ]] && ok=0
+  check "$1" "$ok"
+}
+
+assert_no_cargo() { # assert_no_cargo <name>
+  local ok=1
+  [[ -s "$CARGO_LOG" ]] && ok=0
+  check "$1" "$ok"
+}
+
 echo "install.sh fixtures (ADR 0041)"
 echo
 
@@ -263,6 +281,48 @@ echo "case 5: any target other than cli exits non-zero with a usage error"
 invoke -- claude
 assert_exit    "5-exit-1"        1
 assert_out_has "5-names-cli"     "cli is the only target"
+
+NEEDS_CHECKOUT="a source build needs a checkout"
+
+echo "case 6: piped into bash, the script installs the verified release binary"
+DEST="$TMP/dest-6"
+invoke_piped -- --dir "$DEST"
+assert_exit        "6-exit-0"         0
+assert_log_has     "6-downloads-latest" "/download/$TAG/"
+assert_file_exists "6-installed"      "$DEST/living-docs"
+assert_no_cargo    "6-no-cargo"
+
+echo "case 7: piped, a checksum mismatch stops instead of building from source"
+DEST="$TMP/dest-7"
+invoke_piped "CURL_FORCE_MISMATCH=1" -- --dir "$DEST"
+assert_exit        "7-exit-1"         1
+assert_out_has     "7-needs-checkout" "$NEEDS_CHECKOUT"
+assert_file_absent "7-not-installed"  "$DEST/living-docs"
+assert_no_cargo    "7-no-cargo"
+
+echo "case 8: piped, --from-source stops and names the checkout"
+DEST="$TMP/dest-8"
+invoke_piped -- --from-source --dir "$DEST"
+assert_exit        "8-exit-1"         1
+assert_out_has     "8-needs-checkout" "$NEEDS_CHECKOUT"
+assert_no_cargo    "8-no-cargo"
+
+echo "case 9: piped, --dry-run changes nothing"
+DEST="$TMP/dest-9"
+invoke_piped -- --dry-run --dir "$DEST"
+assert_exit        "9-exit-0"         0
+assert_out_has     "9-says-dry-run"   "[dry-run] would download"
+assert_file_absent "9-not-installed"  "$DEST"
+
+echo "case 10: piped, --help points to the usage"
+invoke_piped -- --help
+assert_exit        "10-exit-0"        0
+assert_out_has     "10-points-to-usage" "https://github.com/ejklock/living-docs-skill#installation"
+
+echo "case 11: run from a file, --help prints the usage"
+invoke -- --help
+assert_exit        "11-exit-0"        0
+assert_out_has     "11-prints-usage"  "--from-source    skip the release asset"
 
 echo
 if ((fail == 0)); then

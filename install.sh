@@ -26,6 +26,7 @@
 #   LIVING_DOCS_VERSION   pin an exact release tag instead of resolving latest
 #
 # Examples:
+#   curl -fsSL https://raw.githubusercontent.com/ejklock/living-docs-skill/main/install.sh | bash
 #   ./install.sh                       # download the CLI to ~/.local/bin
 #   ./install.sh --dir /usr/local/bin  # install to a custom directory
 #   ./install.sh --from-source         # build the CLI with cargo instead
@@ -33,7 +34,12 @@
 
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# Both stay empty when bash reads this script from a pipe, which has no path.
+SCRIPT_PATH="${BASH_SOURCE[0]:-}"
+SCRIPT_DIR=""
+if [[ -n "$SCRIPT_PATH" ]]; then
+  SCRIPT_DIR="$(cd "$(dirname "$SCRIPT_PATH")" && pwd)"
+fi
 
 UNINSTALL=0
 DRYRUN=0
@@ -48,7 +54,13 @@ run()  { if [[ $DRYRUN -eq 1 ]]; then log "  [dry-run] $*"; else eval "$*"; fi; 
 note() { if [[ $DRYRUN -eq 1 ]]; then log "  [dry-run] would install: $*"; else log "installed: $*"; fi; }
 die()  { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 
-usage() { sed -n '2,32p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
+usage() {
+  if [[ -z "$SCRIPT_PATH" ]]; then
+    log "usage and options: https://github.com/$CLI_REPO#installation"
+    return
+  fi
+  sed -n '2,33p' "$SCRIPT_PATH" | sed 's/^# \{0,1\}//'
+}
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -93,6 +105,8 @@ cli_verify_sha256() {
 
 build_cli_from_source() {
   local dest="$1"
+  [[ -n "$SCRIPT_DIR" ]] \
+    || die "a source build needs a checkout: clone https://github.com/$CLI_REPO and run ./install.sh there"
   command -v cargo >/dev/null 2>&1 \
     || die "cargo not found; install Rust or drop --from-source once a release asset exists"
   run "cargo build --release --manifest-path '$SCRIPT_DIR/cli/Cargo.toml'"
