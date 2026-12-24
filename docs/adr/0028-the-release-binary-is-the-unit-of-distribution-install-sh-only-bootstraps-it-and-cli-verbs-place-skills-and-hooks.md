@@ -48,8 +48,8 @@ because a CI job that cannot pin is not reproducible.
 When the platform has no prebuilt binary, the tag cannot be resolved, or the asset cannot be
 downloaded and verified, it builds from source with `cargo`. `--from-source` asks for that build,
 and `--uninstall` removes the binary. The download path needs no clone; the source build needs a checkout.
-The script is meant to be piped from `curl` into `bash`. That does not work today, and
-[issue 0190](../issues/0190-install-sh-fails-when-it-is-piped-from-curl-the-fallback-the-npm-package-prints.md) holds the defect.
+The script can be piped from `curl` into `bash`. Read from a pipe it has no checkout, so it stops
+with an error where it would build from source.
 
 **The npm package is a second way to get the same binary.** `@ejklock/living-docs` downloads the
 release asset on first run and verifies it
@@ -112,6 +112,6 @@ packaging step in `.github/workflows/release.yml` and two names in the release a
   does not prove the part about the working tree.
 - Fitness function: the fixture suite `scripts/tests/install/run.sh`, run by `make check` with a
   stubbed `curl` and no network. It covers the latest tag, a pinned version, a checksum mismatch,
-  an unknown platform and a target other than `cli`. It does not cover an absent release or a
+  an unknown platform, a target other than `cli`, and the script read from a pipe. It does not cover an absent release or a
   shadowing binary. The suite has negative cases because an installer without them is a gate
   nobody has seen fail.

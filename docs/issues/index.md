@@ -18,7 +18,6 @@ one slice per fresh context, starting from the skeleton.
 * [0171 — Make the site's SVG scrub read markup the way an HTML parser does](0171-make-the-site-s-svg-scrub-read-markup-the-way-an-html-parser-does.md) - open
 * [0173 — Stop doc drift that a consumer bundle accumulated without a failing gate](0173-stop-doc-drift-that-a-consumer-bundle-accumulated-without-a-failing-gate.md) - open
 * [0183 — Measure the git program calls against a git library](0183-measure-the-git-program-calls-against-a-git-library.md) - open
-* [0190 — install.sh fails when it is piped from curl, the fallback the npm package prints](0190-install-sh-fails-when-it-is-piped-from-curl-the-fallback-the-npm-package-prints.md) - open
 
 ## Closed
 
@@ -198,3 +197,4 @@ one slice per fresh context, starting from the skeleton.
 * [0187 — Symbol anchors that fail check when a cited symbol changes](0187-symbol-anchors-that-fail-check-when-a-cited-symbol-changes.md) - closed
 * [0188 — The reading site shows a record's groups, names the rules and drops an empty status](0188-the-reading-site-shows-a-record-s-groups-names-the-rules-and-drops-an-empty-status.md) - closed
 * [0189 — check names an amendment left beside the text of an Accepted ADR in every form in use](0189-check-names-an-amendment-left-beside-the-text-of-an-accepted-adr-in-every-form-in-use.md) - closed
+* [0190 — install.sh fails when it is piped from curl, the fallback the npm package prints](0190-install-sh-fails-when-it-is-piped-from-curl-the-fallback-the-npm-package-prints.md) - closed
