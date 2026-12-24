@@ -18,6 +18,7 @@ one slice per fresh context, starting from the skeleton.
 * [0171 — Make the site's SVG scrub read markup the way an HTML parser does](0171-make-the-site-s-svg-scrub-read-markup-the-way-an-html-parser-does.md) - open
 * [0173 — Stop doc drift that a consumer bundle accumulated without a failing gate](0173-stop-doc-drift-that-a-consumer-bundle-accumulated-without-a-failing-gate.md) - open
 * [0183 — Measure the git program calls against a git library](0183-measure-the-git-program-calls-against-a-git-library.md) - open
+* [0190 — install.sh fails when it is piped from curl, the fallback the npm package prints](0190-install-sh-fails-when-it-is-piped-from-curl-the-fallback-the-npm-package-prints.md) - open
 
 ## Closed
 

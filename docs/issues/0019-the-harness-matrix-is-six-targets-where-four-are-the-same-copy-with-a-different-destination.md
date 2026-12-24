@@ -13,7 +13,7 @@ timestamp: 2026-07-30T22:34:18Z
 
 ## The harness matrix is six targets where four are the same copy
 
-Follow-up from [ADR 0028](../adr/0028-the-release-binary-is-the-unit-of-distribution-install-sh-only-bootstraps-it-and-every-placement-becomes-a-cli-verb.md).
+Follow-up from [ADR 0028](../adr/0028-the-release-binary-is-the-unit-of-distribution-install-sh-only-bootstraps-it-and-cli-verbs-place-skills-and-hooks.md).
 
 `living-docs skill install` covers six harness targets. Four of them — Claude, opencode,
 Codex, and pi — are the same operation with a different destination: copy the skill
