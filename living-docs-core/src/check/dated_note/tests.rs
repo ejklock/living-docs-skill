@@ -46,8 +46,38 @@ fn every_way_agents_open_a_dated_note_is_found() {
         "> **Corrected on 2026-11-28** x",
         "NOTE — 2026-11-28 — x",
         "> [!NOTE]\n> Update (2026-11-28): x",
+        "Annotation 2026-11-28: x",
     ] {
         assert_eq!(advised(opening).len(), 1, "{opening}");
+    }
+}
+
+#[test]
+fn a_quote_that_says_it_was_amended_needs_no_date() {
+    for quote in [
+        "> Amended by [the next decision](0002-x.md): x",
+        "> **Amended by [the slice](../issues/x.md):** x",
+        "> **Amended** ([the slice](../issues/x.md)): x",
+        "> **Amended by the slice S10:** x",
+        "> Amended: x",
+        "> [!NOTE]\n> Amended by the owner.",
+        "- A rule.\n\n  > Amended by [the next decision](0002-x.md): x",
+    ] {
+        assert_eq!(advised(quote).len(), 1, "{quote}");
+    }
+}
+
+#[test]
+fn a_heading_that_opens_with_an_amendment_word_and_a_date_is_a_note() {
+    for heading in [
+        "### Update (2026-11-28)",
+        "## Annotation 2026-10-15: the packages move",
+        "### Amendment — 2026-10-24: the floor is 80%",
+        "## Amended 2026-09-28",
+    ] {
+        let found = advised(&format!("Prose.\n\n{heading}\n\nMore."));
+        assert_eq!(found.len(), 1, "{heading}");
+        assert!(found[0].contains("line 11"), "{found:?}");
     }
 }
 
@@ -58,12 +88,19 @@ fn prose_that_only_holds_a_date_or_the_word_is_not_a_note() {
         "Notes (2026-11-28) live elsewhere.",
         "Measured on 2026-11-28 over three bundles.",
         "The parser moved. Note (2026-11-28) x",
-        "> Amended by [the next decision](0002-x.md).",
+        "Amended by [the next decision](0002-x.md).",
+        "> Amended contracts need a notary.",
+        "> Amendments go to the owner.",
+        "> Updated by [the next decision](0002-x.md).",
+        "> Prose.\n>\n> - Amended by the owner",
         "Note (2026): x",
         "- Update (2026-11-28): a dated bullet",
         "- Update (2026-11-28): a loose bullet\n\n- Another",
         "```\nNote (2026-11-28): x\n```",
-        "### Update (2026-11-28)",
+        "## Amendment log",
+        "## Verification 2026-10-24",
+        "### Locked decisions (2026-06-09)",
+        "```\n## Update (2026-11-28)\n```",
     ] {
         assert!(advised(text).is_empty(), "{text}");
     }

@@ -115,7 +115,7 @@ pub const ALL: &[Kind] = &[
     },
     Kind {
         name: DATED_NOTE,
-        meaning: "an Accepted decision holds a paragraph opening with a dated note (`Note (YYYY-MM-DD)`) instead of an edit in place",
+        meaning: "an Accepted decision holds a paragraph, quote or heading opening with a dated note (`Note (YYYY-MM-DD)`), or a quote opening with `Amended by`, instead of an edit in place",
     },
 ];
 

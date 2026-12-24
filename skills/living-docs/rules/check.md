@@ -71,7 +71,7 @@ every advisory in full, and the JSON output always carries them all. The kinds:
 - `COVERAGE-DOMAIN` (ADR 0117) — the bundle has enough ADRs and issues in force and no domain record (thresholds in `check/coverage.rs`). Anchored on the
   bundle-root `index.md`; the exit code stays put.
 - `DUPLICATE-HEADING` (ADR 0095) — a record holds the same heading text twice at one level under one parent section; edit the body so each section exists once. The exit code stays put.
-- `DATED-NOTE` (ADR 0095, ADR 0119) — an Accepted ADR holds a paragraph or quote that opens as a dated note: `Note`, `Update`, `Amended` or `Correction`, then a `YYYY-MM-DD` date. Write what holds now into the ADR's own text and drop the note; git history keeps the earlier text. A dated bullet, a dated sentence such as `Measured on 2026-11-28` and any other record type are not judged.
+- `DATED-NOTE` (ADR 0095, ADR 0119) — an Accepted ADR holds an amendment beside its text: a paragraph, quote or heading that opens with `Note`, `Update`, `Amended`, `Correction` or `Annotation` and then a `YYYY-MM-DD` date, or a quote that opens with `Amended` or `Amended by`, dated or not. Write what holds now into the ADR's own text and drop the amendment; git history keeps the earlier text. A dated bullet, a dated sentence such as `Measured on 2026-11-28` and any other record type are not judged.
 - `LIVENESS` (`stale-proposed`, ADR 0049, ADR 0079) — an ADR still at its seed status (`Proposed`)
   that an issue already `closed`/`done`/`Superseded` declares it implements: the issue body
   holds `Implements` (any case) followed by a link to the ADR, so the work landed but the record
