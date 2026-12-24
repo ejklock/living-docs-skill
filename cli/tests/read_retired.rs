@@ -1,7 +1,7 @@
 //! End-to-end `read records` retirement: every record its doc type retires is
 //! withheld and counted, and `--all` brings them back.
 
-use serde_json::Value;
+use serde_json::{json, Value};
 use std::path::Path;
 use std::process::Output;
 
@@ -70,6 +70,72 @@ fn all_lists_every_record_and_withholds_none() {
     assert_eq!(titles(&value).len(), 10);
     assert_eq!(value["withheld"], 0);
     assert_eq!(lineage_of_head(&value), "supersedes 0003");
+}
+
+/// The retired mark and the status `--all` gives the record titled `title`.
+fn standing(value: &Value, title: &str) -> (Value, Value) {
+    let records = value["records"].as_array().unwrap();
+    let record = records.iter().find(|r| r["title"] == title).unwrap();
+    (record["retired"].clone(), record["status"].clone())
+}
+
+#[test]
+fn all_tells_history_from_live_records_in_json() {
+    let bundle = temp_bundle("read-retired", "standing");
+    write_bundle(&bundle);
+
+    let value = read_json(&bundle, &["--all"]);
+
+    for (title, retired, status) in [
+        ("Open one", false, json!("open")),
+        ("Zebrafish shut", true, json!("closed")),
+        ("Finished", true, json!("done")),
+        ("Dropped rule", true, json!("Deprecated")),
+        ("Old rule", true, json!("Superseded")),
+        ("Unregistered", false, json!("closed")),
+        ("Statusless", false, Value::Null),
+    ] {
+        assert_eq!(standing(&value, title), (json!(retired), status), "{title}");
+    }
+}
+
+#[test]
+fn a_read_without_all_carries_no_standing() {
+    let bundle = temp_bundle("read-retired", "no-standing");
+    write_bundle(&bundle);
+
+    let value = read_json(&bundle, &[]);
+
+    for record in value["records"].as_array().unwrap() {
+        assert!(record.get("retired").is_none(), "{record}");
+        assert!(record.get("status").is_none(), "{record}");
+    }
+    assert!(!stdout_of(&read(&bundle, &["--plain"])).contains("[retired"));
+}
+
+#[test]
+fn all_marks_only_the_retired_records_in_text() {
+    let bundle = temp_bundle("read-retired", "marked");
+    write_bundle(&bundle);
+
+    let index = stdout_of(&read(&bundle, &["--all", "--plain"]));
+    let full = stdout_of(&read(&bundle, &["--all", "--full", "--plain"]));
+
+    let row = |title: &str| index.lines().find(|line| line.contains(title)).unwrap();
+    assert!(
+        row("Zebrafish shut").ends_with("[retired: closed]"),
+        "{index}"
+    );
+    assert!(
+        row("Old rule").ends_with("[retired: Superseded]"),
+        "{index}"
+    );
+    assert_eq!(index.matches("[retired: ").count(), 5, "{index}");
+    assert!(
+        full.contains("Zebrafish shut\n_retired: closed_\n"),
+        "{full}"
+    );
+    assert_eq!(full.matches("\n_retired: ").count(), 5, "{full}");
 }
 
 #[test]

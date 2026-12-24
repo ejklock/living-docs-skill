@@ -14,6 +14,7 @@ mod cited_path;
 pub use cited_path::changed_citations;
 mod coverage;
 pub use coverage::{missing_coverage, Coverage, Gap};
+mod dated_note;
 mod dependencies;
 mod duplicate_headings;
 mod duplicate_numbers;

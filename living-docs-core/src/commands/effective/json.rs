@@ -17,6 +17,14 @@ struct RecordJson {
     distance: Option<usize>,
     #[serde(skip_serializing_if = "Option::is_none")]
     cites: Option<Vec<String>>,
+    #[serde(flatten)]
+    standing: Option<StandingJson>,
+}
+
+#[derive(Serialize)]
+struct StandingJson {
+    status: Option<String>,
+    retired: bool,
 }
 
 #[derive(Serialize)]
@@ -37,6 +45,10 @@ pub(super) fn json_of(withheld: usize, views: Vec<View>, options: &Options) -> S
             body: (options.full || options.contract).then_some(view.body),
             distance: view.distance,
             cites: view.cites,
+            standing: view.standing.map(|standing| StandingJson {
+                status: standing.status,
+                retired: standing.retired,
+            }),
         })
         .collect();
     serde_json::to_string(&EffectiveJson { withheld, records })

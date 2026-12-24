@@ -3,7 +3,7 @@
 //! and `--contract`; a contract body arrives already filtered to its tier.
 //! No token budget — the view is the active set, read whole.
 
-use super::View;
+use super::{Standing, View};
 use std::path::Path;
 
 /// What an empty topic answer tells the caller: how many records are in force,
@@ -47,6 +47,10 @@ fn withheld_line(withheld: usize) -> String {
     )
 }
 
+fn retired_by(view: &View) -> Option<&str> {
+    view.standing.as_ref().and_then(Standing::retired_by)
+}
+
 fn index_line(view: &View) -> String {
     let mut line = format!("- [{}] {}", label(view), view.title);
     if !view.description.is_empty() {
@@ -61,11 +65,17 @@ fn index_line(view: &View) -> String {
     if let Some(cites) = &view.cites {
         line.push_str(&format!(" [cites {}]", cites.join(", ")));
     }
+    if let Some(status) = retired_by(view) {
+        line.push_str(&format!(" [retired: {status}]"));
+    }
     line
 }
 
 fn full_block(view: &View) -> String {
     let mut header = format!("## [{}] {}", label(view), view.title);
+    if let Some(status) = retired_by(view) {
+        header.push_str(&format!("\n_retired: {status}_"));
+    }
     if let Some(lineage) = &view.lineage {
         header.push_str(&format!("\n_{lineage}_"));
     }

@@ -2,7 +2,7 @@
 type: Issue
 title: The session-context marker test fails on a BSD awk, the hook strips a byte order mark by octal regex
 description: has_okf_marker strips one leading byte order mark with an octal regex the macOS awk does not interpret, so the two-byte-order-mark case prints the session line where the test expects silence.
-status: open
+status: closed
 timestamp: 2026-12-10T01:11:35Z
 ---
 

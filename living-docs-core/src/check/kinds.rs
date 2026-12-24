@@ -28,6 +28,7 @@ pub const COVERAGE_CONSTITUTION: &str = "coverage-constitution";
 pub const COVERAGE_VIEW: &str = "coverage-view";
 pub const COVERAGE_DOMAIN: &str = "coverage-domain";
 pub const DUPLICATE_HEADING: &str = "duplicate-heading";
+pub const DATED_NOTE: &str = "dated-note";
 
 /// Every kind an advisory can carry, in a stable order.
 pub const ALL: &[Kind] = &[
@@ -111,6 +112,10 @@ pub const ALL: &[Kind] = &[
     Kind {
         name: DUPLICATE_HEADING,
         meaning: "a record holds the same heading text twice at one level under one parent section",
+    },
+    Kind {
+        name: DATED_NOTE,
+        meaning: "an Accepted decision holds a paragraph opening with a dated note (`Note (YYYY-MM-DD)`) instead of an edit in place",
     },
 ];
 
