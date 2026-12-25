@@ -98,6 +98,16 @@ pub trait DocStore {
         None
     }
 
+    /// Whether a file the repository holds today, tracked or new but not
+    /// ignored, is `cited` or ends with it on a path component boundary, or
+    /// lies below a directory that does. A trailing `/` on `cited` is
+    /// ignored. `None` means unknown: no repository root is known or git
+    /// cannot list the files; the default knows no root.
+    fn repository_holds_path_ending(&self, cited: &str) -> Option<bool> {
+        let _ = cited;
+        None
+    }
+
     /// The entries `globs` match under the repository root that the
     /// repository's `.gitignore` files do not exclude, each as its
     /// `/`-separated path from that root with its content bytes, in no
@@ -152,6 +162,10 @@ macro_rules! delegate_repository_reads {
             cited: &str,
         ) -> Option<$crate::store::CitedPathHistory> {
             self.$inner.cited_path_at_record_commit(record, cited)
+        }
+
+        fn repository_holds_path_ending(&self, cited: &str) -> Option<bool> {
+            self.$inner.repository_holds_path_ending(cited)
         }
 
         fn repository_files(&self, globs: &[String]) -> Option<$crate::store::RepositoryFiles> {

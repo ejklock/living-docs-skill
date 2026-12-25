@@ -58,6 +58,7 @@ pub struct FsStore {
     root: PathBuf,
     trees: Arc<Mutex<Lru<TreePaths>>>,
     shallow: Arc<OnceLock<bool>>,
+    files: Arc<OnceLock<Option<Vec<String>>>>,
 }
 
 impl FsStore {
@@ -69,6 +70,7 @@ impl FsStore {
             root: bundle.into(),
             trees: Arc::new(Mutex::new(Lru::new(TREE_CACHE_LIMIT))),
             shallow: Arc::default(),
+            files: Arc::default(),
         }
     }
 
@@ -129,6 +131,13 @@ impl DocStore for FsStore {
                 Some(git::resolve_in_tree(&tree, cited))
             }
         }
+    }
+
+    fn repository_holds_path_ending(&self, cited: &str) -> Option<bool> {
+        let root = repository::repository_root(&self.root)?;
+        let files = self.files.get_or_init(|| git::working_files(&root));
+        let mut files = files.as_ref()?.iter();
+        Some(files.any(|file| git::is_or_lies_below(file, cited)))
     }
 
     fn repository_files(&self, globs: &[String]) -> Option<RepositoryFiles> {

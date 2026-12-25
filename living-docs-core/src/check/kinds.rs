@@ -75,7 +75,7 @@ pub const ALL: &[Kind] = &[
     },
     Kind {
         name: PATH_MISSING,
-        meaning: "a live record names, in inline code, a repository path that does not exist and, when git history is available, existed at the commit where the record first named it",
+        meaning: "a live record names, in inline code, a repository path that does not exist and, when git history is available, existed at the commit where the record first named it; a violation instead in a view or domain record when history shows the path was there and no file of the repository ends with it today",
     },
     Kind {
         name: STALE_VIEW,
