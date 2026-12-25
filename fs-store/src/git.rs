@@ -4,6 +4,7 @@
 
 use living_docs_core::doc_type::spec_for;
 use living_docs_core::store::CitedPathHistory;
+use std::collections::HashSet;
 use std::path::Path;
 use std::process::{Command, Output};
 
@@ -164,6 +165,42 @@ pub(crate) fn tree_paths(root: &Path, commit: &str) -> Option<Vec<String>> {
     let listing = String::from_utf8_lossy(&output.stdout);
     let paths = listing.split('\0').filter(|path| !path.is_empty());
     Some(paths.map(str::to_owned).collect())
+}
+
+/// Every file the repository at `root` holds today: the tracked files not
+/// deleted from disk, plus the new ones `.gitignore` does not exclude. A
+/// tracked file that a sparse checkout leaves out is held. A submodule is one
+/// entry, its own path. `None` when a listing fails.
+pub(crate) fn working_files(root: &Path) -> Option<Vec<String>> {
+    let deleted: HashSet<String> = list_files(root, &["--deleted"])?.into_iter().collect();
+    let mut files = list_files(root, &["--cached", "--others", "--exclude-standard"])?;
+    files.retain(|file| !deleted.contains(file));
+    Some(files)
+}
+
+/// The paths `git ls-files` prints for `selection`, from the repository
+/// `root`. `None` when the listing fails.
+fn list_files(root: &Path, selection: &[&str]) -> Option<Vec<String>> {
+    let output = Command::new("git")
+        .arg("-C")
+        .arg(root)
+        .args(["ls-files", "-z"])
+        .args(selection)
+        .output()
+        .ok()?;
+    if !output.status.success() {
+        return None;
+    }
+    let listing = String::from_utf8_lossy(&output.stdout);
+    let files = listing.split('\0').filter(|file| !file.is_empty());
+    Some(files.map(str::to_owned).collect())
+}
+
+/// Whether `file` is `cited`, ends with it on a path component boundary, or
+/// lies below a directory that does. A trailing `/` on `cited` is ignored.
+pub(crate) fn is_or_lies_below(file: &str, cited: &str) -> bool {
+    let wanted = format!("/{}/", cited.trim_end_matches('/'));
+    format!("/{file}/").contains(&wanted)
 }
 
 /// Which path of `tree` `cited` names: itself when present, else the one path

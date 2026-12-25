@@ -89,6 +89,7 @@ repo teaches. The decision *log* is this listing plus each record's `status` /
 * [0124 — read imports prints the import graph of a directory as Mermaid](0124-read-imports-prints-the-import-graph-of-a-directory-as-mermaid.md) - Accepted
 * [0125 — Each decision has one home by how long it holds, and a closed issue keeps none in force](0125-each-decision-has-one-home-by-how-long-it-holds-and-a-closed-issue-keeps-none-in-force.md) - Proposed
 * [0126 — An Accepted ADR is consolidated by an agent that follows a guide topic, on the records check names](0126-an-accepted-adr-is-consolidated-by-an-agent-that-follows-a-guide-topic-on-the-records-check-names.md) - Proposed
+* [0127 — path-missing is a violation in the records that state how the code is now](0127-path-missing-is-a-violation-in-the-records-that-state-how-the-code-is-now.md) - Accepted
 
 ## Superseded
 

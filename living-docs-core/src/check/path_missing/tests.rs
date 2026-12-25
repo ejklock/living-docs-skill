@@ -168,7 +168,8 @@ impl DocStore for Remembering {
 }
 
 fn finding_with(history: Option<crate::store::CitedPathHistory>) -> Option<String> {
-    finding(&Remembering(history), Path::new("r.md"), "src/x.ts")
+    let found = finding(&Remembering(history), Path::new("r.md"), "src/x.ts");
+    found.map(|finding| finding.message)
 }
 
 #[test]

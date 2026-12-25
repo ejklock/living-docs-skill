@@ -1,7 +1,7 @@
 ---
 type: ADR
 title: check advises on an inline-code repository path that no longer exists
-description: A path-missing advisory for a live record naming, in inline code, a repository-relative path that is gone, judged by existence in the working tree and, when available, by git history; it never fails the gate.
+description: A path-missing finding for a live record naming, in inline code, a repository-relative path that is gone, judged by existence in the working tree and, when available, by git history; an advisory, except where ADR 0127 makes it a violation.
 owner: Evaldo Klock
 status: Accepted
 timestamp: 2026-11-20T16:30:40Z
@@ -19,12 +19,12 @@ The filesystem store is rooted at the bundle ([ADR 0073](0073-the-filesystem-sto
 
 ## Decision
 
-We will have `check` report a `path-missing` advisory for a live record that names, in inline code outside a fenced block, a repository-relative path that does not exist. The advisory never fails the gate.
+We will have `check` report a `path-missing` advisory for a live record that names, in inline code outside a fenced block, a repository-relative path that does not exist. The advisory does not fail the gate; [ADR 0127](0127-path-missing-is-a-violation-in-the-records-that-state-how-the-code-is-now.md) names the one case that is a violation instead.
 
 - A token is a path when it holds only `A-Z a-z 0-9 _ . / @ + ~ -`, contains a `/`, does not start with `/`, has no `..` segment, and its first segment is an entry of the repository root. A leading `./` and a trailing `:<line>` or `:<line>:<column>` are dropped. The first-segment rule drops record references such as `adr/0001` and word pairs such as `write/read`.
 - The repository root is the nearest ancestor of the bundle that holds a `.git` entry. With none, the rule is skipped.
 - The probe of the working tree answers existence only, never contents. A path whose resolution leaves the repository root is not reported.
-- When git history is available, a missing path is reported only if it existed at the commit where the record first named it. A path written relative to a package root resolves when exactly one tracked path at that commit ends with it, and it is reported when that resolved path is gone too. A citation that no commit of a committed record holds yet is not reported. [ADR 0120](0120-anchor-missing-becomes-a-check-violation-and-path-missing-judges-a-cited-path-by-its-history-before-it-gates.md) decides this judgment and the condition for making the advisory a violation.
+- When git history is available, a missing path is reported only if it existed at the commit where the record first named it. A path written relative to a package root resolves when exactly one tracked path at that commit ends with it, and it is reported when that resolved path is gone too. A citation that no commit of a committed record holds yet is not reported. [ADR 0120](0120-anchor-missing-becomes-a-check-violation-and-path-missing-judges-a-cited-path-by-its-history-before-it-gates.md) decides this judgment.
 - Without history (a shallow clone, a record with no commit, git that cannot be read), existence today decides, and the message says so.
 - Retired records and index files are not examined.
 

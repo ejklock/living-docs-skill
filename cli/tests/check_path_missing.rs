@@ -1,6 +1,6 @@
 //! The `path-missing` advisory: a live record naming, in inline code, a
-//! repository path that does not exist. It never fails the gate and is
-//! skipped when the bundle sits in no repository.
+//! repository path that does not exist. It does not fail the gate for the
+//! records here and is skipped when the bundle sits in no repository.
 
 use serde_json::Value;
 use std::fs;
