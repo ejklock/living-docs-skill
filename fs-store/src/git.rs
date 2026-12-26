@@ -112,6 +112,14 @@ pub(crate) fn working_files(root: &Path) -> Option<Vec<String>> {
     Some(files)
 }
 
+/// The tracked files a sparse checkout leaves off the disk, from the repository
+/// `root`. Empty when there are none or the listing fails.
+pub(crate) fn left_out_files(root: &Path) -> Vec<String> {
+    let tagged = list_files(root, &["-t"]).unwrap_or_default();
+    let left_out = tagged.iter().filter_map(|line| line.strip_prefix("S "));
+    left_out.map(str::to_owned).collect()
+}
+
 /// The paths `git ls-files` prints for `selection`, from the repository
 /// `root`. `None` when the listing fails.
 fn list_files(root: &Path, selection: &[&str]) -> Option<Vec<String>> {

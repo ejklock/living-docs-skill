@@ -189,12 +189,14 @@ fn a_copy_git_ignores_does_not_soften_the_violation() {
 }
 
 #[test]
-fn a_tracked_file_a_sparse_checkout_leaves_out_is_only_advised() {
+fn a_tracked_file_a_sparse_checkout_leaves_out_gives_no_finding() {
     let bundle = citing_gone("sparse", (RULE, "Context"));
     let root = bundle.parent().unwrap();
     git(root, &["update-index", "--skip-worktree", "src/gone.rs"]);
     fs::remove_file(root.join("src/gone.rs")).unwrap();
-    assert_only_advised(&check(&bundle));
+    let verdict = check(&bundle);
+    assert!(verdict.violations.is_empty(), "{:?}", verdict.violations);
+    assert!(verdict.advisories.is_empty(), "{:?}", verdict.advisories);
 }
 
 #[test]

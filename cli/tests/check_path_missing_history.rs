@@ -6,6 +6,7 @@
 //! existence check and says so.
 
 use std::fs;
+use std::path::Path;
 
 mod common;
 use common::git_history::{
@@ -166,6 +167,38 @@ fn suffix_matches_only_on_a_path_component_boundary() {
     delete_and_commit(&bundle, "packages/app/mysrc/x.ts");
     let found = findings(&bundle);
     assert!(found.is_empty(), "{found:?}");
+}
+
+/// Takes `file` off the disk while git keeps tracking it, as a sparse checkout
+/// does.
+fn leave_out(bundle: &Path, file: &str) {
+    let root = bundle.parent().unwrap();
+    git(root, &["update-index", "--skip-worktree", file]);
+    fs::remove_file(root.join(file)).unwrap();
+    let _ = fs::remove_dir(root.join(file).parent().unwrap());
+}
+
+#[test]
+fn sparse_a_file_or_directory_left_out_of_the_checkout_is_not_advised() {
+    let body = "See `src/gone.rs`, `pkg/deep` and `pkg/deep/`.";
+    let bundle = committed(
+        "sparse",
+        &["src/gone.rs", "pkg/deep/x.rs", "pkg/y.rs"],
+        body,
+    );
+    leave_out(&bundle, "src/gone.rs");
+    leave_out(&bundle, "pkg/deep/x.rs");
+    let found = findings(&bundle);
+    assert!(found.is_empty(), "{found:?}");
+}
+
+#[test]
+fn sparse_a_deleted_file_beside_ones_left_out_is_still_advised() {
+    let files = ["src/gone.rs", "src/gone.rs.bak"];
+    let bundle = committed("sparse-deleted", &files, "See `src/gone.rs`.");
+    delete_and_commit(&bundle, "src/gone.rs");
+    leave_out(&bundle, "src/gone.rs.bak");
+    assert_advised(&bundle, "src/gone.rs");
 }
 
 #[test]

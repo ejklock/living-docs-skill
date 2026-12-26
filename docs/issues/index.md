@@ -198,3 +198,4 @@ one slice per fresh context, starting from the skeleton.
 * [0188 — The reading site shows a record's groups, names the rules and drops an empty status](0188-the-reading-site-shows-a-record-s-groups-names-the-rules-and-drops-an-empty-status.md) - closed
 * [0189 — check names an amendment left beside the text of an Accepted ADR in every form in use](0189-check-names-an-amendment-left-beside-the-text-of-an-accepted-adr-in-every-form-in-use.md) - closed
 * [0190 — install.sh fails when it is piped from curl, the fallback the npm package prints](0190-install-sh-fails-when-it-is-piped-from-curl-the-fallback-the-npm-package-prints.md) - closed
+* [0191 — path-missing reads a file left out by a sparse checkout as gone](0191-path-missing-reads-a-file-left-out-by-a-sparse-checkout-as-gone.md) - closed
