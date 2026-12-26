@@ -3,21 +3,26 @@
 //! Diagram labels are HTML, so images, remote links, scripts, animations and
 //! event handlers can arrive inside the SVG. Only what is known safe stays:
 //! reference attributes keep a `#fragment`, any CSS or attribute value that
-//! names a resource outside the document is removed after its escapes are
-//! decoded, and elements that can fetch or rewrite references are dropped.
-//! All of it happens in one walk over the markup.
+//! names a resource outside the document is removed after its character
+//! references and CSS escapes are decoded, and elements that can fetch or
+//! rewrite references are dropped. A browser reads some markup one way in SVG
+//! and another in HTML, so no `<` survives inside a tag or a style rule, and
+//! comments and declarations go. All of it happens in one walk over the markup.
+
+mod css;
+mod markup;
 
 use crate::settings::Palette;
-use std::iter::Peekable;
-use std::ops::Range;
-use std::str::Chars;
+use css::reaches_outside;
+use htmlize::{unescape, unescape_attribute};
+use markup::{next_piece, Attr, Piece, Tag};
 
 type Entries<'a> = [(&'static str, &'a str); 13];
 
 /// Elements that fetch, run or rewrite references, dropped whole.
 const DROPPED_TAGS: &str = "img image script iframe object embed link meta base video audio source set animate animatemotion animatetransform discard";
 /// Attributes that name a resource; each keeps only a `#fragment` value.
-const LINK_ATTRS: &str = "href xlink:href src srcset background action formaction poster data";
+const LINK_ATTRS: &str = "href xlink:href src srcset background action formaction poster data ping";
 const COLOUR_ATTRS: &str = "fill stroke color stop-color flood-color style";
 /// Text colours the renderer derives as near-black; they follow `--text` so
 /// they stay readable in the dark theme.
@@ -31,132 +36,60 @@ pub(super) fn scrub(svg: &str, light: &Palette) -> String {
     let entries = light.entries();
     let mut out = String::with_capacity(svg.len());
     let mut rest = svg;
-    while let Some(open) = rest.find('<') {
-        out.push_str(&rest[..open]);
-        let tail = &rest[open..];
-        let tag = &tail[..tag_len(tail)];
-        rest = &tail[tag.len()..];
-        out.push_str(&clean_tag(tag, &entries));
-        if opens_style(tag) {
-            let css = rest.to_ascii_lowercase().find("</style");
-            let (css, after) = rest.split_at(css.unwrap_or(rest.len()));
-            out.push_str(&style_text(css, &entries));
-            rest = after;
+    while !rest.is_empty() {
+        let (piece, after) = next_piece(rest);
+        rest = after;
+        match piece {
+            Piece::Skipped => {}
+            Piece::Text(text) => out.push_str(text),
+            Piece::Tag(tag) if tag.name == "style" && !tag.closes => {
+                let (css, after) = rest.split_at(style_len(rest));
+                if !tag.source.ends_with("/>") {
+                    out.push_str(&clean_tag(&tag, &entries));
+                    out.push_str(&style_rules(css, &entries));
+                    rest = after;
+                }
+            }
+            Piece::Tag(tag) => out.push_str(&clean_tag(&tag, &entries)),
         }
     }
-    out.push_str(rest);
     out
 }
 
-/// The byte length of the tag, comment or declaration at the start of `tail`;
-/// a `>` inside a quoted attribute value does not end it.
-fn tag_len(tail: &str) -> usize {
-    if tail.starts_with("<!--") {
-        return tail.find("-->").map_or(tail.len(), |at| at + 3);
-    }
-    let mut quote = None;
-    for (at, ch) in tail.char_indices().skip(1) {
-        match (quote, ch) {
-            (Some(open), _) if ch == open => quote = None,
-            (Some(_), _) => {}
-            (None, '"' | '\'') => quote = Some(ch),
-            (None, '>') => return at + 1,
-            (None, _) => {}
-        }
-    }
-    tail.len()
+/// The length of the style text that `rest` opens with, up to its end tag.
+fn style_len(rest: &str) -> usize {
+    const END: &str = "</style";
+    let lower = rest.to_ascii_lowercase();
+    let ends = |at: &usize| {
+        let next = lower.as_bytes().get(at + END.len());
+        next.is_none_or(|b| b.is_ascii_whitespace() || matches!(b, b'/' | b'>'))
+    };
+    let mut found = lower.match_indices(END).map(|(at, _)| at);
+    found.find(ends).unwrap_or(rest.len())
 }
 
-fn tag_name(tag: &str) -> String {
-    let body = tag.trim_start_matches('<').trim_start_matches('/');
-    let name = body
-        .chars()
-        .take_while(|ch| ch.is_ascii_alphanumeric() || matches!(ch, ':' | '-'));
-    name.collect::<String>().to_ascii_lowercase()
-}
-
-fn opens_style(tag: &str) -> bool {
-    !tag.starts_with("</") && !tag.ends_with("/>") && tag_name(tag) == "style"
-}
-
-fn clean_tag(tag: &str, entries: &Entries) -> String {
-    if tag.starts_with("<!") || tag.starts_with("<?") {
-        return tag.to_string();
-    }
-    let name = tag_name(tag);
-    if listed(DROPPED_TAGS, &name) {
+/// The text of a style element. SVG decodes character references in it and
+/// HTML does not, so it is judged both ways.
+fn style_rules(css: &str, entries: &Entries) -> String {
+    if css.contains('<') || reaches_outside(&unescape(css)) {
         return String::new();
     }
-    if tag.starts_with("</") {
-        return tag.to_string();
+    style_text(css, entries)
+}
+
+fn clean_tag(tag: &Tag, entries: &Entries) -> String {
+    if listed(DROPPED_TAGS, &tag.name) || tag.name.contains('<') {
+        return String::new();
     }
-    let mut out = String::with_capacity(tag.len());
+    let mut out = String::with_capacity(tag.source.len());
     let mut done = 0;
-    for attr in attributes(tag, 1 + name.len()) {
-        out.push_str(&tag[done..attr.start]);
-        out.push_str(&clean_attr(tag, &attr, entries));
-        done = attr.end;
+    for attr in &tag.attrs {
+        out.push_str(&tag.source[done..attr.range.start]);
+        out.push_str(&clean_attr(tag.source, attr, entries));
+        done = attr.range.end;
     }
-    out.push_str(&tag[done..]);
+    out.push_str(&tag.source[done..]);
     out
-}
-
-/// One attribute of a tag: its byte range, lowercase name and value range.
-struct Attr {
-    start: usize,
-    end: usize,
-    name: String,
-    value: Option<Range<usize>>,
-}
-
-fn attributes(tag: &str, from: usize) -> Vec<Attr> {
-    let bytes = tag.as_bytes();
-    let blank = |b: u8| b.is_ascii_whitespace() || b == b'/';
-    let mut attrs = Vec::new();
-    let mut at = from;
-    while let Some(start) = (at..bytes.len()).find(|&i| !blank(bytes[i])) {
-        if bytes[start] == b'>' {
-            break;
-        }
-        let stop = |b: u8| b.is_ascii_whitespace() || matches!(b, b'=' | b'>' | b'/');
-        let name_end = (start..bytes.len())
-            .find(|&i| stop(bytes[i]))
-            .unwrap_or(bytes.len());
-        let name_end = name_end.max(start + 1);
-        let (value, end) = attribute_value(bytes, name_end);
-        let name = tag[start..name_end].to_ascii_lowercase();
-        attrs.push(Attr {
-            start,
-            end,
-            name,
-            value,
-        });
-        at = end;
-    }
-    attrs
-}
-
-/// The value range after the name that ends at `at` and the index where the
-/// attribute ends; no value when there is no `=`.
-fn attribute_value(bytes: &[u8], at: usize) -> (Option<Range<usize>>, usize) {
-    let first = |from: usize| (from..bytes.len()).find(|&i| !bytes[i].is_ascii_whitespace());
-    let Some(eq) = first(at).filter(|&i| bytes[i] == b'=') else {
-        return (None, at);
-    };
-    let begin = first(eq + 1).unwrap_or(bytes.len());
-    match bytes.get(begin) {
-        Some(&quote) if quote == b'"' || quote == b'\'' => {
-            let close = (begin + 1..bytes.len()).find(|&i| bytes[i] == quote);
-            let close = close.unwrap_or(bytes.len());
-            (Some(begin + 1..close), (close + 1).min(bytes.len()))
-        }
-        _ => {
-            let end =
-                (begin..bytes.len()).find(|&i| bytes[i].is_ascii_whitespace() || bytes[i] == b'>');
-            let end = end.unwrap_or(bytes.len());
-            (Some(begin..end), end)
-        }
-    }
 }
 
 fn listed(list: &str, name: &str) -> bool {
@@ -164,21 +97,27 @@ fn listed(list: &str, name: &str) -> bool {
 }
 
 fn clean_attr(tag: &str, attr: &Attr, entries: &Entries) -> String {
-    let whole = &tag[attr.start..attr.end];
+    let whole = &tag[attr.range.clone()];
+    if whole.contains('<') || attr.name.starts_with("on") {
+        return String::new();
+    }
     let Some(range) = attr.value.clone() else {
         return whole.to_string();
     };
     let value = &tag[range.clone()];
-    let local = value.trim_start().starts_with('#');
-    let link = listed(LINK_ATTRS, &attr.name);
-    if attr.name.starts_with("on") || reaches_outside(value) || (link && !local) {
+    let decoded = unescape_attribute(value);
+    let local = decoded.trim_start().starts_with('#');
+    if reaches_outside(&decoded) || (listed(LINK_ATTRS, &attr.name) && !local) {
         return String::new();
     }
     if !listed(COLOUR_ATTRS, &attr.name) {
         return whole.to_string();
     }
-    let (head, tail) = (&tag[attr.start..range.start], &tag[range.end..attr.end]);
-    format!("{head}{}{tail}", style_text(value, entries))
+    let (head, tail) = (
+        &tag[attr.range.start..range.start],
+        &tag[range.end..attr.range.end],
+    );
+    format!("{head}{}{tail}", recolour(value, entries))
 }
 
 /// CSS or a colour value with palette colours turned into variables; a value
@@ -188,57 +127,6 @@ fn style_text(css: &str, entries: &Entries) -> String {
         true => String::new(),
         false => recolour(css, entries),
     }
-}
-
-/// Whether `value`, with its CSS escapes decoded, holds an `@import`, an
-/// `image-set(`, or a `url(` or `src(` whose target is not a `#fragment`.
-fn reaches_outside(value: &str) -> bool {
-    let plain = decode_css(value).to_ascii_lowercase();
-    let remote = |open: &str| {
-        plain.match_indices(open).any(|(at, _)| {
-            let target = plain[at + open.len()..].split(')').next().unwrap_or("");
-            !target
-                .trim()
-                .trim_matches(['"', '\''])
-                .trim_start()
-                .starts_with('#')
-        })
-    };
-    plain.contains("@import") || plain.contains("image-set(") || remote("url(") || remote("src(")
-}
-
-/// `text` with CSS escapes replaced by the characters they stand for, so an
-/// escaped spelling of `url(` is read as `url(`.
-fn decode_css(text: &str) -> String {
-    let mut out = String::with_capacity(text.len());
-    let mut chars = text.chars().peekable();
-    while let Some(ch) = chars.next() {
-        match ch {
-            '\\' => out.extend(escaped(&mut chars)),
-            _ => out.push(ch),
-        }
-    }
-    out
-}
-
-/// The character after a backslash: one to six hex digits and an optional
-/// space give a code point; any other character stands for itself.
-fn escaped(chars: &mut Peekable<Chars>) -> Option<char> {
-    let mut digits = String::new();
-    while digits.len() < 6 {
-        let Some(digit) = chars.next_if(|c| c.is_ascii_hexdigit()) else {
-            break;
-        };
-        digits.push(digit);
-    }
-    if digits.is_empty() {
-        return chars.next().filter(|c| *c != '\n');
-    }
-    chars.next_if(|c| c.is_ascii_whitespace());
-    let code = u32::from_str_radix(&digits, 16)
-        .ok()
-        .and_then(char::from_u32);
-    Some(code.unwrap_or('\u{FFFD}'))
 }
 
 fn recolour(text: &str, entries: &Entries) -> String {

@@ -2313,6 +2313,8 @@ dependencies = [
 name = "living-docs-core"
 version = "0.1.0"
 dependencies = [
+ "html5ever",
+ "htmlize",
  "merman",
  "merman-core",
  "merman-model",

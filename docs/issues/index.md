@@ -15,7 +15,6 @@ one slice per fresh context, starting from the skeleton.
 * [0155 — check flags a hand-written index.md that holds prose or frontmatter](0155-check-flags-a-hand-written-index-md-that-holds-prose-or-frontmatter.md) - open
 * [0168 — An issue's Plan holds each slice's criteria and their proofs](0168-an-issue-s-plan-holds-each-slice-s-criteria-and-their-proofs.md) - open
 * [0169 — Measure cost and benefit per delivered slice before more process work](0169-measure-cost-and-benefit-per-delivered-slice-before-more-process-work.md) - open
-* [0171 — Make the site's SVG scrub read markup the way an HTML parser does](0171-make-the-site-s-svg-scrub-read-markup-the-way-an-html-parser-does.md) - open
 * [0173 — Stop doc drift that a consumer bundle accumulated without a failing gate](0173-stop-doc-drift-that-a-consumer-bundle-accumulated-without-a-failing-gate.md) - open
 * [0183 — Measure the git program calls against a git library](0183-measure-the-git-program-calls-against-a-git-library.md) - open
 
@@ -183,6 +182,7 @@ one slice per fresh context, starting from the skeleton.
 * [0166 — check names a missing bundle by its bare name and ignores paths after the first](0166-check-names-a-missing-bundle-by-its-bare-name-and-ignores-paths-after-the-first.md) - closed
 * [0167 — A session line test leaves its scratch directory behind](0167-a-session-line-test-leaves-its-scratch-directory-behind.md) - closed
 * [0170 — Apply the MCP token-economy lessons to the living-docs server](0170-apply-the-mcp-token-economy-lessons-to-the-living-docs-server.md) - closed
+* [0171 — Make the site's SVG scrub read markup the way an HTML parser does](0171-make-the-site-s-svg-scrub-read-markup-the-way-an-html-parser-does.md) - closed
 * [0172 — Make write set section refuse a heading it would duplicate](0172-make-write-set-section-refuse-a-heading-it-would-duplicate.md) - closed
 * [0174 — check advises on a heading repeated at the same level in one record](0174-check-advises-on-a-heading-repeated-at-the-same-level-in-one-record.md) - closed
 * [0175 — write set accepts every path form of a nested record and names the rule it breaks](0175-write-set-accepts-every-path-form-of-a-nested-record-and-names-the-rule-it-breaks.md) - closed
