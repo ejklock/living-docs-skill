@@ -48,7 +48,7 @@ In: analysing the findings of research 0007 and proposing, as decisions in this 
 
 - A1 — Each drift class of research 0007 §Findings has a decision here: prevented by a gate, surfaced by a tool on a named cadence, or accepted, with its reason.
 - A2 — Each defect D2 to D7 is fixed or has its own issue.
-- A3 — The instruction texts that agents receive name the real verbs (`living-docs write set`, not `living-docs set`).
+- A3 — The instruction texts that agents receive name the real verbs (`living-docs write set`, not `living-docs set`). Met on 2026-12-25: se-configs merged the corrected texts and installed them (its pull request 341), and a search for the removed top-level verbs over the installed skills and hooks finds none.
 
 ### Plan
 
@@ -65,4 +65,4 @@ In: analysing the findings of research 0007 and proposing, as decisions in this 
 - S10: a hint on a removed top-level verb (`living-docs set` → `living-docs write set`) and a note under `check --advisories` when an installed hook differs from the embedded one | files: `cli/src/args/`, `cli/src/commands/check.rs`, tests | after: none
 - S12: the evals `supersede-adr` scenario and the scale scoring accept a `Deprecated` retirement plus the replacement linked in the body as the catch; the stub runners stop writing a `Superseded` end state (`evals/tests/runners/link-superseded.sh` goes) | files: `evals/` | after: S8
 - S13: `path-missing` is a violation in views and domain records | files: `living-docs-core/src/check/path_missing.rs`, `living-docs-core/src/store.rs`, `fs-store/src/`, `skills/living-docs/rules/check.md`, tests | after: S6
-- Outside this repository: an se-configs issue for the stale hook texts and a reinstall of its hooks (A3).
+- Outside this repository: an se-configs issue for the stale hook texts and a reinstall of its hooks (A3) — done.
