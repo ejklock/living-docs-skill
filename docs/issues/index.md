@@ -12,7 +12,6 @@ one slice per fresh context, starting from the skeleton.
 * [0132 — The HTML renderer duplicates the record reader and link graph of read records](0132-the-html-renderer-duplicates-the-record-reader-and-link-graph-of-read-records.md) - open
 * [0144 — Engineering-docs roadmap: domain language and rules, decision capture, issue waves, generated diagrams and a local HTML export](0144-engineering-docs-roadmap-domain-language-and-rules-decision-capture-issue-waves-generated-diagrams-and-a-local-html-export.md) - open
 * [0152 — Formal proofs of state and decision artifacts, model-checker export, and bounded model checking of the CLI](0152-formal-proofs-of-state-and-decision-artifacts-model-checker-export-and-bounded-model-checking-of-the-cli.md) - open
-* [0155 — check flags a hand-written index.md that holds prose or frontmatter](0155-check-flags-a-hand-written-index-md-that-holds-prose-or-frontmatter.md) - open
 * [0168 — An issue's Plan holds each slice's criteria and their proofs](0168-an-issue-s-plan-holds-each-slice-s-criteria-and-their-proofs.md) - open
 * [0169 — Measure cost and benefit per delivered slice before more process work](0169-measure-cost-and-benefit-per-delivered-slice-before-more-process-work.md) - open
 * [0171 — Make the site's SVG scrub read markup the way an HTML parser does](0171-make-the-site-s-svg-scrub-read-markup-the-way-an-html-parser-does.md) - open
@@ -169,6 +168,7 @@ one slice per fresh context, starting from the skeleton.
 * [0151 — Living diagrams: stamped generated view regions, splice and stale-view](0151-living-diagrams-stamped-generated-view-regions-splice-and-stale-view.md) - closed
 * [0153 — Measure how often a stale or contradicted decision is caught as the log grows past 60 records](0153-measure-how-often-a-stale-or-contradicted-decision-is-caught-as-the-log-grows-past-60-records.md) - closed
 * [0154 — Make the record lifecycle an explicit transition table and refuse illegal supersede transitions](0154-make-the-record-lifecycle-an-explicit-transition-table-and-refuse-illegal-supersede-transitions.md) - closed
+* [0155 — check advises on a hand-written index.md that holds more than a list](0155-check-advises-on-a-hand-written-index-md-that-holds-more-than-a-list.md) - closed
 * [0156 — Ship living-docs as a Claude Code plugin from a marketplace at the repository root](0156-ship-living-docs-as-a-claude-code-plugin-from-a-marketplace-at-the-repository-root.md) - closed
 * [0157 — The session-context tests read the host's git configuration](0157-the-session-context-tests-read-the-host-s-git-configuration.md) - closed
 * [0158 — manage fmt reports success on a bundle root that is a regular file](0158-manage-fmt-reports-success-on-a-bundle-root-that-is-a-regular-file.md) - closed

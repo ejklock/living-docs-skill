@@ -8,9 +8,10 @@
 use super::Report;
 use super::{
     callout, canonical, coverage, dated_note, decision_table, dependencies, duplicate_headings,
-    duplicate_numbers, frontmatter_advice, graph, index_drift, line_endings, link_style, links,
-    liveness, mermaid, moved_source, path_missing, placeholder, read_once::ReadOnceStore, records,
-    sections, size, stale_view, state_machine, supersede_cycle, supersede_links, Reporter,
+    duplicate_numbers, frontmatter_advice, graph, index_content, index_drift, line_endings,
+    link_style, links, liveness, mermaid, moved_source, path_missing, placeholder,
+    read_once::ReadOnceStore, records, sections, size, stale_view, state_machine, supersede_cycle,
+    supersede_links, Reporter,
 };
 use crate::line_ending::LineEndingStore;
 use crate::store::DocStore;
@@ -54,6 +55,7 @@ const PASSES: &[Pass] = &[
     |r, rep| graph::check_directory_membership(r.raw, r.bundle, &r.all_md, rep),
     |r, rep| graph::check_reachability(r.raw, r.bundle, &r.root_index, &r.all_md, rep),
     |r, rep| index_drift::check_index_drift(r.raw, r.bundle, rep),
+    |r, rep| index_content::check_index_content(r.store, r.bundle, &r.all_md, rep),
     |r, rep| links::check_links(r.store, r.bundle, &r.all_md, rep),
     |r, rep| link_style::check_link_style(r.store, r.bundle, &r.all_md, rep),
     |r, rep| duplicate_numbers::check_duplicate_numbers(r.bundle, &r.all_md, rep),

@@ -29,6 +29,7 @@ pub const COVERAGE_VIEW: &str = "coverage-view";
 pub const COVERAGE_DOMAIN: &str = "coverage-domain";
 pub const DUPLICATE_HEADING: &str = "duplicate-heading";
 pub const DATED_NOTE: &str = "dated-note";
+pub const INDEX_CONTENT: &str = "index-content";
 
 /// Every kind an advisory can carry, in a stable order.
 pub const ALL: &[Kind] = &[
@@ -116,6 +117,10 @@ pub const ALL: &[Kind] = &[
     Kind {
         name: DATED_NOTE,
         meaning: "an Accepted decision holds a paragraph, quote or heading opening with a dated note (`Note (YYYY-MM-DD)`), or a quote opening with `Amended by`, instead of an edit in place",
+    },
+    Kind {
+        name: INDEX_CONTENT,
+        meaning: "a hand-written index.md below the bundle root holds content other than headings, one opening paragraph and entries or table rows that link a document",
     },
 ];
 

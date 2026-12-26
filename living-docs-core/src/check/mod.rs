@@ -22,6 +22,7 @@ mod frontmatter_advice;
 mod graph;
 pub(crate) use graph::{normpath, reachable_index_set};
 mod decision_table;
+mod index_content;
 mod index_drift;
 pub mod kinds;
 mod line_endings;
