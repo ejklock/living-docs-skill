@@ -10,6 +10,7 @@ mod deterministic;
 mod diagrams;
 mod hostile;
 mod outline;
+mod scrub;
 
 const BUNDLE: &str = "/private/secret-location/docs";
 const TOKENS: [&str; 7] = [
