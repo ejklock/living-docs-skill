@@ -28,6 +28,7 @@ graph TD
   lib
   lifecycle
   line_ending
+  link_graph
   paths
   record
   sections
@@ -62,6 +63,7 @@ graph TD
   commands --> inputs_hash
   commands --> lifecycle
   commands --> line_ending
+  commands --> link_graph
   commands --> paths
   commands --> record
   commands --> sections
@@ -71,8 +73,10 @@ graph TD
   generated_region --> fence
   guide --> frontmatter
   html --> check
+  html --> commands
   html --> doc_type
   html --> frontmatter
+  html --> link_graph
   html --> record
   html --> settings
   html --> store
@@ -81,6 +85,7 @@ graph TD
   lifecycle --> doc_type
   lifecycle --> record
   line_ending --> store
+  link_graph --> check
   paths --> doc_type
   paths --> exhaustive
   record --> doc_type

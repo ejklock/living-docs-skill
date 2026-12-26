@@ -16,6 +16,7 @@ pub mod imports;
 pub mod inputs_hash;
 mod lifecycle;
 mod line_ending;
+mod link_graph;
 pub mod paths;
 pub mod record;
 mod sections;

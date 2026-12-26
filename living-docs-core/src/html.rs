@@ -1,12 +1,13 @@
 //! The records of a bundle read for local HTML reading: the loaded records,
 //! their order and the links between them, shared by the site render.
 
-use crate::check::links::{link_destinations, percent_decode, resolve_destination};
-use crate::record::{self, ExtractedRecord};
+use crate::check::links::percent_decode;
+use crate::commands::in_force::typed_records_with;
+use crate::link_graph::LinkGraph;
+use crate::record::ExtractedRecord;
 use crate::store::DocStore;
 use crate::{doc_type, frontmatter};
-use std::collections::HashMap;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 pub mod diagram;
 mod markdown;
@@ -16,7 +17,7 @@ pub mod site;
 struct Rec {
     id: String,
     rel: String,
-    full: String,
+    path: PathBuf,
     kind: String,
     record: ExtractedRecord,
     /// The anchor of each heading its page shows, in document order.
@@ -45,26 +46,16 @@ impl Rec {
 /// The loaded records with the links between them.
 struct Graph {
     recs: Vec<Rec>,
-    by_key: HashMap<String, usize>,
-    inbound: Vec<Vec<usize>>,
-    bundle: String,
+    links: LinkGraph,
 }
 
 impl Graph {
-    fn new(recs: Vec<Rec>, bundle: &str) -> Self {
-        let by_key = recs
+    fn new(recs: Vec<Rec>, bundle: &Path) -> Self {
+        let linked = recs
             .iter()
-            .enumerate()
-            .map(|(index, rec)| (key_of(&rec.full), index))
-            .collect();
-        let mut graph = Self {
-            recs,
-            by_key,
-            inbound: Vec::new(),
-            bundle: bundle.to_string(),
-        };
-        graph.inbound = inbound_links(&graph);
-        graph
+            .map(|rec| (rec.path.as_path(), rec.record.body.as_str()));
+        let links = LinkGraph::new(linked, bundle);
+        Self { recs, links }
     }
 
     /// The record a link `dest` written in `recs[index]` names, if any; a bare
@@ -73,42 +64,36 @@ impl Graph {
         if dest.starts_with('#') {
             return Some(index);
         }
-        let resolved = resolve_destination(&self.recs[index].full, dest, &self.bundle)?;
-        self.by_key.get(&resolved).copied()
+        self.links.target(index, dest)
     }
 }
 
 /// Every record of the bundle in page order: type by the registry's order,
 /// then status by the type's vocabulary, then view kind, number and path.
 fn load(store: &dyn DocStore, bundle: &Path) -> Vec<Rec> {
-    let mut recs = Vec::new();
-    for path in store.list(bundle).unwrap_or_default() {
-        let Ok(contents) = store.read(&path) else {
-            continue;
-        };
-        let record = record::extract_record(&path, &contents);
-        if record.doc_type.is_empty() || is_reserved(&path) {
-            continue;
-        }
-        let rel = relative(&path, bundle);
-        recs.push(Rec {
-            id: format!("rec-{}", slug(&rel)),
-            full: path.to_string_lossy().into_owned(),
-            kind: frontmatter::read_scalar_from_str(&contents, "kind").unwrap_or_default(),
-            rel,
-            anchors: markdown::shown_anchors(&record.body, &record.title),
-            record,
-        });
-    }
+    let all_md = store.list(bundle).unwrap_or_default();
+    let kind_of = |contents: &str, record| {
+        let kind = frontmatter::read_scalar_from_str(contents, "kind");
+        (kind.unwrap_or_default(), record)
+    };
+    let mut recs: Vec<Rec> = typed_records_with(store, &all_md, kind_of)
+        .into_iter()
+        .map(|(path, (kind, record))| rec_of(path, kind, record, bundle))
+        .collect();
     recs.sort_by_cached_key(sort_key);
     recs
 }
 
-fn is_reserved(path: &Path) -> bool {
-    matches!(
-        path.file_name().and_then(|name| name.to_str()),
-        Some("index.md" | "log.md")
-    )
+fn rec_of(path: PathBuf, kind: String, record: ExtractedRecord, bundle: &Path) -> Rec {
+    let rel = relative(&path, bundle);
+    Rec {
+        id: format!("rec-{}", slug(&rel)),
+        path,
+        kind,
+        rel,
+        anchors: markdown::shown_anchors(&record.body, &record.title),
+        record,
+    }
 }
 
 type SortKey = (usize, usize, String, usize, i32, String);
@@ -159,33 +144,6 @@ fn slug(rel: &str) -> String {
             }
         })
         .collect()
-}
-
-/// A record path in the normalized form `resolve_destination` returns, so a
-/// record and a link resolved to it compare equal.
-fn key_of(full: &str) -> String {
-    let name = Path::new(full)
-        .file_name()
-        .map(|name| name.to_string_lossy().into_owned())
-        .unwrap_or_default();
-    resolve_destination(full, &name, "").unwrap_or_default()
-}
-
-/// For each record, the records whose body links it, each listed once in
-/// page order.
-fn inbound_links(graph: &Graph) -> Vec<Vec<usize>> {
-    let mut inbound = vec![Vec::new(); graph.recs.len()];
-    for (source, rec) in graph.recs.iter().enumerate() {
-        for dest in link_destinations(&rec.record.body) {
-            let target = graph.target(source, &dest);
-            if let Some(target) = target.filter(|target| *target != source) {
-                if inbound[target].last() != Some(&source) {
-                    inbound[target].push(source);
-                }
-            }
-        }
-    }
-    inbound
 }
 
 /// The record that replaces `recs[index]`: the one its `superseded_by` names,

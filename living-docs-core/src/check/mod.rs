@@ -55,7 +55,7 @@ use std::process::ExitCode;
 use cancellable::run_all_checks;
 pub use cancellable::{compile_cancellable, Checked};
 pub use mermaid::{MermaidError, MermaidReport};
-pub(crate) use records::is_retired_record;
+pub(crate) use records::{is_reserved, is_retired_record};
 pub use report::{Advisory, Report, Violation};
 
 /// `check --mermaid-only [paths...]` — validates ONLY the mermaid fences under `paths`, skipping every other

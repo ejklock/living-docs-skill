@@ -1,10 +1,9 @@
 //! Who depends on a record: the live records whose body links it, directly
 //! or through a chain of links, a retired record passing the chain on without
-//! being listed. The link graph is built per run from the records `read`
-//! already loaded and never persisted.
+//! being listed.
 
 use super::Entry;
-use crate::check::links::{link_destinations, resolve_destination};
+use crate::link_graph::LinkGraph;
 use crate::store::DocStore;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -49,11 +48,14 @@ pub(super) fn narrow(
         Dependents::LinksTo(path) => (path, Some(1), false),
         Dependents::Impact(path) => (path, None, true),
     };
-    let inbound = inbound_links(records, bundle);
-    let Some(start) = index_of(records, target) else {
+    let bodies = records
+        .iter()
+        .map(|(path, record)| (path.as_path(), record.body.as_str()));
+    let links = LinkGraph::new(bodies, bundle);
+    let Some(start) = links.index_of(target) else {
         return Vec::new();
     };
-    let distances = distances_from(&inbound, start, depth);
+    let distances = distances_from(&links, start, depth);
     let mut found: Vec<(usize, usize)> = ranked
         .into_iter()
         .filter_map(|index| Some((index, *distances.get(&index)?)))
@@ -67,47 +69,10 @@ pub(super) fn narrow(
         .collect()
 }
 
-/// The path in the normalized form `resolve_destination` returns, so a
-/// record path and a resolved link compare equal.
-fn key_of(path: &Path) -> String {
-    let name = path.file_name().map(|n| n.to_string_lossy());
-    resolve_destination(&path.to_string_lossy(), name.as_deref().unwrap_or(""), "")
-        .unwrap_or_default()
-}
-
-fn index_of(records: &[Entry], target: &Path) -> Option<usize> {
-    let wanted = key_of(target);
-    records.iter().position(|(path, _)| key_of(path) == wanted)
-}
-
-/// For each record, the records whose body links it, retired ones included so
-/// a chain passes through them. A link counts when `check` resolves it to
-/// another record of the bundle.
-fn inbound_links(records: &[Entry], bundle: &Path) -> HashMap<usize, Vec<usize>> {
-    let by_path: HashMap<String, usize> = records
-        .iter()
-        .enumerate()
-        .map(|(index, (path, _))| (key_of(path), index))
-        .collect();
-    let bundle = bundle.to_string_lossy();
-    let mut inbound: HashMap<usize, Vec<usize>> = HashMap::new();
-    for (source, (path, record)) in records.iter().enumerate() {
-        let file = path.to_string_lossy();
-        for destination in link_destinations(&record.body) {
-            let resolved = resolve_destination(&file, &destination, &bundle);
-            let target = resolved.and_then(|resolved| by_path.get(&resolved).copied());
-            if let Some(target) = target.filter(|target| *target != source) {
-                inbound.entry(target).or_default().push(source);
-            }
-        }
-    }
-    inbound
-}
-
 /// Breadth-first walk over inbound links from `start`: each reached record
 /// once, at its shortest distance, the start itself excluded.
 fn distances_from(
-    inbound: &HashMap<usize, Vec<usize>>,
+    links: &LinkGraph,
     start: usize,
     max_depth: Option<usize>,
 ) -> HashMap<usize, usize> {
@@ -118,7 +83,7 @@ fn distances_from(
         depth += 1;
         let mut next = Vec::new();
         for node in frontier {
-            for &source in inbound.get(&node).into_iter().flatten() {
+            for &source in links.inbound(node) {
                 if source != start && !distances.contains_key(&source) {
                     distances.insert(source, depth);
                     next.push(source);
