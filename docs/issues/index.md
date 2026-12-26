@@ -17,7 +17,6 @@ one slice per fresh context, starting from the skeleton.
 * [0169 — Measure cost and benefit per delivered slice before more process work](0169-measure-cost-and-benefit-per-delivered-slice-before-more-process-work.md) - open
 * [0171 — Make the site's SVG scrub read markup the way an HTML parser does](0171-make-the-site-s-svg-scrub-read-markup-the-way-an-html-parser-does.md) - open
 * [0173 — Stop doc drift that a consumer bundle accumulated without a failing gate](0173-stop-doc-drift-that-a-consumer-bundle-accumulated-without-a-failing-gate.md) - open
-* [0183 — Measure the git program calls against a git library](0183-measure-the-git-program-calls-against-a-git-library.md) - open
 
 ## Closed
 
@@ -191,6 +190,7 @@ one slice per fresh context, starting from the skeleton.
 * [0178 — Decision section states only what holds now](0178-decision-section-states-only-what-holds-now.md) - closed
 * [0179 — The MCP instructions budget measures the scratch bundle path, not the guidance](0179-the-mcp-instructions-budget-measures-the-scratch-bundle-path-not-the-guidance.md) - closed
 * [0180 — The session-context marker test fails on a BSD awk, the hook strips a byte order mark by octal regex](0180-the-session-context-marker-test-fails-on-a-bsd-awk-the-hook-strips-a-byte-order-mark-by-octal-regex.md) - closed
+* [0183 — Measure the git program calls against a git library](0183-measure-the-git-program-calls-against-a-git-library.md) - closed
 * [0184 — Generate a module view from the import graph with a ready-made extractor](0184-generate-a-module-view-from-the-import-graph-with-a-ready-made-extractor.md) - closed
 * [0185 — Read the records that govern a file](0185-read-the-records-that-govern-a-file.md) - closed
 * [0186 — path-missing misses a cited path that left before the record's latest edit](0186-path-missing-misses-a-cited-path-that-left-before-the-record-s-latest-edit.md) - closed
