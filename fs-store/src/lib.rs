@@ -4,6 +4,7 @@
 
 pub mod git;
 mod lru;
+mod record_history;
 mod repository;
 
 use std::fs;
@@ -12,6 +13,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, OnceLock};
 
 use lru::Lru;
+use record_history::{EntryCommit, RecordHistory};
 
 use living_docs_core::store::{CitedPathHistory, DocStore, GlobReaches, RepositoryFiles};
 
@@ -51,12 +53,17 @@ pub fn repository_root_or_current(bundle: &Path) -> PathBuf {
 /// listing is dropped first.
 const TREE_CACHE_LIMIT: usize = 16;
 
+/// How many records' histories a store keeps. `check` asks about one record at
+/// a time, so the current one is enough.
+const HISTORY_CACHE_LIMIT: usize = 1;
+
 /// `DocStore` implementation backed by the local filesystem, built for one
 /// bundle directory.
 #[derive(Debug, Clone)]
 pub struct FsStore {
     root: PathBuf,
     trees: Arc<Mutex<Lru<TreePaths>>>,
+    histories: Arc<Mutex<Lru<Arc<RecordHistory>>>>,
     shallow: Arc<OnceLock<bool>>,
     files: Arc<OnceLock<Option<Vec<String>>>>,
 }
@@ -69,6 +76,7 @@ impl FsStore {
         Self {
             root: bundle.into(),
             trees: Arc::new(Mutex::new(Lru::new(TREE_CACHE_LIMIT))),
+            histories: Arc::new(Mutex::new(Lru::new(HISTORY_CACHE_LIMIT))),
             shallow: Arc::default(),
             files: Arc::default(),
         }
@@ -79,6 +87,15 @@ impl FsStore {
     fn tree_at(&self, repository: &Path, commit: &str) -> Option<TreePaths> {
         let mut trees = self.trees.lock().ok()?;
         trees.get_or_insert(commit, || git::tree_paths(repository, commit).map(Arc::new))
+    }
+
+    /// The history of `record`, a path from `repository`, kept for the
+    /// [`HISTORY_CACHE_LIMIT`] records asked about last.
+    fn history_of(&self, repository: &Path, record: &Path) -> Option<Arc<RecordHistory>> {
+        let mut histories = self.histories.lock().ok()?;
+        histories.get_or_insert(&record.to_string_lossy(), || {
+            RecordHistory::read(repository, record).map(Arc::new)
+        })
     }
 }
 
@@ -124,9 +141,9 @@ impl DocStore for FsStore {
         }
         let relative = fs::canonicalize(record).ok()?;
         let relative = relative.strip_prefix(&root).ok()?;
-        match git::first_commit_naming(&root, relative, cited)? {
-            git::EntryCommit::NotYet => Some(CitedPathHistory::Absent),
-            git::EntryCommit::At(commit) => {
+        match self.history_of(&root, relative)?.first_naming(cited)? {
+            EntryCommit::NotYet => Some(CitedPathHistory::Absent),
+            EntryCommit::At(commit) => {
                 let tree = self.tree_at(&root, &commit)?;
                 Some(git::resolve_in_tree(&tree, cited))
             }
