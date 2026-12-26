@@ -9,7 +9,6 @@ one slice per fresh context, starting from the skeleton.
 
 * [0122 — Docs subagent on a cheaper model: exploration recipe now, drafting only after measured authoring cost](0122-docs-subagent-on-a-cheaper-model-exploration-recipe-now-drafting-only-after-measured-authoring-cost.md) - open
 * [0126 — Implement ADR 0093: the opt-in decision prompt Stop hook and its installation](0126-implement-adr-0083-the-opt-in-decision-prompt-stop-hook-and-its-installation.md) - open
-* [0132 — The HTML renderer duplicates the record reader and link graph of read records](0132-the-html-renderer-duplicates-the-record-reader-and-link-graph-of-read-records.md) - open
 * [0144 — Engineering-docs roadmap: domain language and rules, decision capture, issue waves, generated diagrams and a local HTML export](0144-engineering-docs-roadmap-domain-language-and-rules-decision-capture-issue-waves-generated-diagrams-and-a-local-html-export.md) - open
 * [0152 — Formal proofs of state and decision artifacts, model-checker export, and bounded model checking of the CLI](0152-formal-proofs-of-state-and-decision-artifacts-model-checker-export-and-bounded-model-checking-of-the-cli.md) - open
 * [0155 — check flags a hand-written index.md that holds prose or frontmatter](0155-check-flags-a-hand-written-index-md-that-holds-prose-or-frontmatter.md) - open
@@ -150,6 +149,7 @@ one slice per fresh context, starting from the skeleton.
 * [0129 — manage install mermaid has no end-to-end test of its success path](0129-manage-install-mermaid-has-no-end-to-end-test-of-its-success-path.md) - closed
 * [0130 — Renumbering renames the record before rewriting references, so a failed rewrite leaves the bundle half-renumbered](0130-renumbering-renames-the-record-before-rewriting-references-so-a-failed-rewrite-leaves-the-bundle-half-renumbered.md) - closed
 * [0131 — The canonical writer leaves zero-padded numeric strings unquoted](0131-the-canonical-writer-leaves-zero-padded-numeric-strings-unquoted.md) - closed
+* [0132 — The HTML renderer duplicates the record reader and link graph of read records](0132-the-html-renderer-duplicates-the-record-reader-and-link-graph-of-read-records.md) - closed
 * [0133 — Implement ADR 0086 and 0087: blocked_by advice for free-form items and a once-per-commit decision prompt](0133-implement-adr-0086-and-0087-blocked-by-advice-for-free-form-items-and-a-once-per-commit-decision-prompt.md) - closed
 * [0134 — The check rule lists only some advisory kinds](0134-the-check-rule-lists-only-some-advisory-kinds.md) - closed
 * [0135 — blocked_by cannot hold an item YAML reads as another type](0135-blocked-by-cannot-hold-an-item-yaml-reads-as-another-type.md) - closed

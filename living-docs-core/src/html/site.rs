@@ -45,7 +45,7 @@ struct Ctx<'a> {
 /// new` token) and the files under `assets/`. Nothing is written; the caller
 /// writes `Site::files`.
 pub fn render_site(store: &dyn DocStore, bundle: &Path, settings: &Settings) -> Site {
-    let graph = Graph::new(load(store, bundle), &bundle.to_string_lossy());
+    let graph = Graph::new(load(store, bundle), bundle);
     let ctx = Ctx {
         model: Model::new(&graph.recs),
         graph,

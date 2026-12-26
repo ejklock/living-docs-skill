@@ -2,6 +2,7 @@
 //! are records and which of them their doc type has retired. Every front that
 //! lists or reads records goes through it, so none can disagree.
 
+use crate::check::{file_name_str, is_reserved};
 use crate::doc_type;
 use crate::record::{self, ExtractedRecord};
 use crate::store::DocStore;
@@ -21,22 +22,25 @@ pub fn in_force_records(store: &dyn DocStore, bundle: &Path) -> Vec<Located> {
 
 /// Every record among `all_md`, retired ones included.
 pub(crate) fn typed_records(store: &dyn DocStore, all_md: &[PathBuf]) -> Vec<Located> {
+    typed_records_with(store, all_md, |_, record| record)
+}
+
+/// [`typed_records`], each record passed through `take` with the text of its
+/// file, for a caller that needs more of the text than the record keeps.
+pub(crate) fn typed_records_with<T>(
+    store: &dyn DocStore,
+    all_md: &[PathBuf],
+    take: impl Fn(&str, ExtractedRecord) -> T,
+) -> Vec<(PathBuf, T)> {
     all_md
         .iter()
-        .filter(|path| !is_reserved(path))
+        .filter(|path| !is_reserved(&file_name_str(path)))
         .filter_map(|path| {
             let contents = store.read(path).ok()?;
             let record = record::extract_record(path, &contents);
-            (!record.doc_type.is_empty()).then(|| (path.clone(), record))
+            (!record.doc_type.is_empty()).then(|| (path.clone(), take(&contents, record)))
         })
         .collect()
-}
-
-fn is_reserved(path: &Path) -> bool {
-    matches!(
-        path.file_name().and_then(|n| n.to_str()),
-        Some("index.md") | Some("log.md")
-    )
 }
 
 /// Whether the record's doc type retires its status; an unregistered type or

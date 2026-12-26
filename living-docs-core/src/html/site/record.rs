@@ -60,7 +60,10 @@ fn main_column(ctx: &Ctx, index: usize) -> String {
 fn side_rail(ctx: &Ctx, index: usize) -> String {
     let rec = &ctx.graph.recs[index];
     let s = &ctx.strings;
-    let linked: String = ctx.graph.inbound[index]
+    let linked: String = ctx
+        .graph
+        .links
+        .inbound(index)
         .iter()
         .map(|&at| format!("<li>{}</li>", link(ctx, at)))
         .collect();
