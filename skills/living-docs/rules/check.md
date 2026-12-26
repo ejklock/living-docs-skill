@@ -75,6 +75,7 @@ every advisory in full, and the JSON output always carries them all. The kinds:
   bundle-root `index.md`; the exit code stays put.
 - `DUPLICATE-HEADING` (ADR 0095) — a record holds the same heading text twice at one level under one parent section; edit the body so each section exists once. The exit code stays put.
 - `DATED-NOTE` (ADR 0095, ADR 0119) — an Accepted ADR holds an amendment beside its text: a paragraph, quote or heading that opens with `Note`, `Update`, `Amended`, `Correction` or `Annotation` and then a `YYYY-MM-DD` date, or a quote that opens with `Amended` or `Amended by`, dated or not. Write what holds now into the ADR's own text and drop the amendment; git history keeps the earlier text. A dated bullet, a dated sentence such as `Measured on 2026-11-28` and any other record type are not judged.
+- `INDEX-CONTENT` (ADR 0095) — an `index.md` written by hand below the bundle root holds more than a list of documents. It may hold headings, one opening paragraph, entries that open with a link and tables whose rows hold one. Move anything else to a document of its own and link it. The bundle-root `index.md` and the generated type indexes are not judged; the exit code stays put.
 - `LIVENESS` (`stale-proposed`, ADR 0049, ADR 0079) — an ADR still at its seed status (`Proposed`)
   that an issue already `closed`/`done`/`Superseded` declares it implements: the issue body
   holds `Implements` (any case) followed by a link to the ADR, so the work landed but the record
