@@ -38,7 +38,8 @@ every advisory in full, and the JSON output always carries them all. The kinds:
 - `PATH-MISSING` — a live record names, in inline code outside a fenced block, a repository path that
   does not exist (`src/gone.rs`, with an optional `:LINE`). A token counts as a path when it holds only
   letters, digits and `_ . / @ + ~ -`, contains a `/`, and its first segment is an entry of the repository
-  root (the nearest ancestor of the bundle holding `.git`); only existence is probed. An absolute token
+  root (the nearest ancestor of the bundle holding `.git`); only existence is probed, and a tracked file that a sparse checkout
+  leaves out exists. An absolute token
   (`/login`) and a token with a `..` segment are not paths, and neither is one that resolves outside
   the repository (a symlink leaving it); none of them is advised. Without a repository the rule is skipped;
   retired records and index files are not examined. With git history, only a path that existed when the record first named it

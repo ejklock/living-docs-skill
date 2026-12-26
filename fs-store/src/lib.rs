@@ -66,6 +66,7 @@ pub struct FsStore {
     histories: Arc<Mutex<Lru<Arc<RecordHistory>>>>,
     shallow: Arc<OnceLock<bool>>,
     files: Arc<OnceLock<Option<Vec<String>>>>,
+    left_out: Arc<OnceLock<Vec<String>>>,
 }
 
 impl FsStore {
@@ -79,6 +80,7 @@ impl FsStore {
             histories: Arc::new(Mutex::new(Lru::new(HISTORY_CACHE_LIMIT))),
             shallow: Arc::default(),
             files: Arc::default(),
+            left_out: Arc::default(),
         }
     }
 
@@ -96,6 +98,17 @@ impl FsStore {
         histories.get_or_insert(&record.to_string_lossy(), || {
             RecordHistory::read(repository, record).map(Arc::new)
         })
+    }
+
+    /// Whether `relative` is, or is a directory above, a tracked file that a
+    /// sparse checkout leaves off the disk.
+    fn is_left_out(&self, repository: &Path, relative: &Path) -> bool {
+        let files = self
+            .left_out
+            .get_or_init(|| git::left_out_files(repository));
+        files
+            .iter()
+            .any(|file| Path::new(file).starts_with(relative))
     }
 }
 
@@ -131,7 +144,8 @@ impl DocStore for FsStore {
 
     fn repository_entry_exists(&self, relative: &Path) -> Option<bool> {
         let root = repository::repository_root(&self.root)?;
-        repository::entry_exists(&root, relative)
+        let on_disk = repository::entry_exists(&root, relative)?;
+        Some(on_disk || self.is_left_out(&root, relative))
     }
 
     fn cited_path_at_record_commit(&self, record: &Path, cited: &str) -> Option<CitedPathHistory> {

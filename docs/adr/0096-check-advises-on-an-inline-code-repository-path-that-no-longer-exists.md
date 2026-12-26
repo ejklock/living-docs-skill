@@ -23,7 +23,7 @@ We will have `check` report a `path-missing` advisory for a live record that nam
 
 - A token is a path when it holds only `A-Z a-z 0-9 _ . / @ + ~ -`, contains a `/`, does not start with `/`, has no `..` segment, and its first segment is an entry of the repository root. A leading `./` and a trailing `:<line>` or `:<line>:<column>` are dropped. The first-segment rule drops record references such as `adr/0001` and word pairs such as `write/read`.
 - The repository root is the nearest ancestor of the bundle that holds a `.git` entry. With none, the rule is skipped.
-- The probe of the working tree answers existence only, never contents. A path whose resolution leaves the repository root is not reported.
+- The probe of the working tree answers existence only, never contents. A file that git tracks and a sparse checkout leaves off the disk exists. A path whose resolution leaves the repository root is not reported.
 - When git history is available, a missing path is reported only if it existed at the commit where the record first named it. A path written relative to a package root resolves when exactly one tracked path at that commit ends with it, and it is reported when that resolved path is gone too. A citation that no commit of a committed record holds yet is not reported. [ADR 0120](0120-anchor-missing-becomes-a-check-violation-and-path-missing-judges-a-cited-path-by-its-history-before-it-gates.md) decides this judgment.
 - Without history (a shallow clone, a record with no commit, git that cannot be read), existence today decides, and the message says so.
 - Retired records and index files are not examined.

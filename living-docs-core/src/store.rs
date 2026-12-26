@@ -71,7 +71,8 @@ pub trait DocStore {
     fn rename(&self, from: &Path, to: &Path) -> io::Result<()>;
 
     /// Whether `relative`, a path from the repository root, names an existing
-    /// entry. The answer is existence only, never contents. `Some(false)` is
+    /// entry; one that git tracks and a sparse checkout leaves off the disk
+    /// exists. The answer is existence only, never contents. `Some(false)` is
     /// for a path inside the repository that does not exist. `None` means
     /// unknown: no repository root is known, or the store refuses the path
     /// (absolute, a `..` segment, or resolving outside the repository), so
